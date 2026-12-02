@@ -36,6 +36,26 @@
 //  split of the seat depth between lower and upper deck, where the right wall steps up (+17 deg), roof truss spacing, the roof arch size, bay
 //  positions of entrances, scoreboard face bottom (72 ft, +-15), lamp-bank count at the sides, drum 34 ft, pavilions 28-40, the gate canopy
 //  positions and sizes (red patches on the sheet), left-field red canopy name, outfield rear concourse (not built), seat colours.
+// LEVEL 5 (wide sheet /home/claude/refs/WSH/wide.png, north up, 1.6404 ft/px; home plate (1150,956), second base (1197.5,884.5) in that image):
+//  A SURROUNDINGS (all in ctx.parts.surroundings through ctx.tools.env; positions traced on the sheet and converted by O()):
+//   streets: South Capitol Street (92 ft, 6 lanes, west of the park), Half Street (60 ft, east), the oval with its star plaza and lawn, the
+//   south-west boulevard and Potomac Ave diagonal (72-84 ft), M and N Streets, about 12 side streets; plazas (north, east and south of the park),
+//   5 parking lots, gravel lots, lawns; the Anacostia River (shore traced, far edge pushed to 2,400 ft), the Navy Yard shore walk and the pier at
+//   the end of Half Street; the Navy Yard rail spur (2 tracks); the Frederick Douglass Memorial Bridge (two white steel arches, 100 ft deck,
+//   rising ramp from the oval); about 110 buildings (glass and precast blocks, brick row houses grouped in strips, garages, the two long gray-roofed
+//   blocks north of the park, the round Navy Yard tower, Audi Field with its stands at the lower edge of the sheet); about 600 street and yard
+//   trees; street lamps on South Capitol and Half Street. The Capitol dome (6,200 ft north, outside the sheet) is a forced-perspective model at
+//   38 % scale placed 2,350 ft out on the true bearing. Views: district (Neighborhood, moved to the south over the oval and the river) and river
+//   (street level from the Half Street pier).
+//   Height method: shadow length on the sheet is about 0.37 of the height (sun about 70 degrees up; calibrated on a 110 ft Navy Yard block whose
+//   shadow is 30 px = 49 ft... roughly 0.4), the stadium's own 96 ft roof band could not be used (oblique image); floors were counted for rows
+//   (3 storeys, 33 ft), mid-rises (8-10 floors, 90-110 ft) and towers (12 floors, 130 ft). Heights are +-20 %.
+//  C MATERIALS: facade stone base = stone; precast panels = precast; glass wall and press glass = dark glass; panel band, canopies, frames, light
+//   banks, scoreboard frame = steel; roof band = metalRoof; low roofs, entrance roofs and drum roof = membrane; terrace and concrete base =
+//   concrete; batter's eye = grass. Seat, wall and eye tints were lifted so that nothing is black under the sun. sweepSolid groups are merged
+//   per material and primitives lose their face groups, so draw calls are one per material.
+//  STILL ESTIMATED (level 5): all building heights, the Audi Field far end and stands (the pitch is cut off by the sheet), row-house footprints
+//   (grouped strips), tree positions inside blocks, the far river bank, the bridge arch rise, the Capitol's size and place.
 const D2R = Math.PI / 180;
 const UT = [0.05, 0.95];                 // upper-deck extent along the foul line (t)
 const BASE_H = 18, GLASS_H = 60, BAND_H = 78;   // stone base, glass wall top, metal band top (photo 1)
@@ -66,25 +86,38 @@ export default {
         depth: [[0, 30], [0.1, 40], [0.3, 44], [0.4, 54], [0.5, 66], [0.6, 54], [0.7, 44], [0.9, 40], [1, 30]], slope: 0.55, extent: UT },
       outfield: { depth: 76, slope: 0.45, spans: [[-45, -14, 80, 0.45], [7, 45, 96, 0.42]], eye: null },
       skip: { canopy: true, scoreboard: true, lights: true },
-      colors: { seat: '#2f3f63', facade: '#b4aea0', wall: '#26343f', cream: '#d9d3c1' },
+      colors: { seat: '#3d527f', facade: '#b4aea0', wall: '#35493f', cream: '#d9d3c1' },
     };
   },
 
   build(ctx) {
     const { THREE, G, parts, views, dims, paths, tools, spec } = ctx;
-    const { sweepSolid, clamp, wallR, wallH } = tools;
+    const { clamp, wallR, wallH } = tools;
+    // sweepSolid with its triangle groups merged per material index (one draw call per material instead of one per edge)
+    const compact = (geo) => {
+      if (!geo.groups || geo.groups.length < 2) return geo;
+      const n = geo.index ? geo.index.count : geo.attributes.position.count, by = new Map();
+      for (const g of geo.groups) { const e = Math.min(g.start + g.count, n); if (!by.has(g.materialIndex)) by.set(g.materialIndex, []); const L = by.get(g.materialIndex); for (let i = g.start; i < e; i++) L.push(geo.index ? geo.index.getX(i) : i); }
+      const out = []; geo.clearGroups();
+      [...by.keys()].sort((a, b) => a - b).forEach((mi) => { const a = by.get(mi); geo.addGroup(out.length, a.length, mi); for (let i = 0; i < a.length; i++) out.push(a[i]); });
+      geo.setIndex(out); return geo;
+    };
+    const sweepSolid = (...a) => compact(tools.sweepSolid(...a));
     const { bPts, bN } = paths;
     const { dL, lowTop, d0, h0, dEnd, hTop, ofSlope } = dims;
     const low = ctx.lod === 'low';
     const N1 = bPts.length - 1;
     const lam = ctx.lam;
+    const add1 = (g, m, par) => { g.clearGroups(); return ctx.add(g, m, par); };   // one draw call per single-material primitive
     const basic = (c) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide });
     const lerp = (a, b, w) => a + (b - a) * w;
     const smooth = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
 
     // palette
-    const mGran = lam('#b9b3a4'), mGranL = lam('#cbc5b6'), mSteel = lam('#4a5157'), mGlass = lam('#5b7c86'), mGlassD = lam('#3d5762');
-    const mRoof = lam('#d3d5d1'), mUnder = lam('#6b7176'), mFasc = lam('#8d9498'), mTerr = lam('#b7ad98'), mWhite = lam('#dcdcd6');
+    // LEVEL 5 materials: library kinds tinted with the module's muted colours (precast panels, painted steel, dark glass, metal roof)
+    const M5 = ctx.mat;
+    const mGran = M5('precast', '#b9b3a4'), mGranL = M5('precast', '#cbc5b6'), mSteel = M5('steel', '#4a5157'), mGlass = M5('glass', '#3f5a65'), mGlassD = M5('glass', '#2c424b');
+    const mRoof = M5('metalRoof', '#d3d5d1', { scale: 1.5 }), mUnder = M5('steel', '#9aa0a4'), mFasc = M5('steel', '#8d9498'), mTerr = M5('concrete', '#b7ad98'), mWhite = M5('precast', '#dcdcd6');
 
     // ---- instancing helpers
     const tmp = new THREE.Object3D();
@@ -96,7 +129,7 @@ export default {
       tmp.position.copy(A).add(B).multiplyScalar(0.5); tmp.quaternion.setFromUnitVectors(Y, dir.normalize()); tmp.scale.set(th, len, th); tmp.updateMatrix();
       const m = tmp.matrix.clone(); tmp.quaternion.identity(); return m;
     };
-    const steel = [], lampHouse = [], lampFace = [], granB = [], granLB = [], glassB = [], glassDB = [], whiteB = [], redB = [];
+    const steel = [], lampHouse = [], lampFace = [], granB = [], granLB = [], glassB = [], glassDB = [], whiteB = [], canopyRoofB = [], canopyFascB = [];
 
     // =====================================================================================================
     // RING: the measured facade / roof edge line, smoothed, with outward normals and arc samples
@@ -141,7 +174,7 @@ export default {
     // 1. FACADE (photo 1): stone base with entrance bays, 3 glass storeys, slate metal band with the name, open top storey of columns
     // =====================================================================================================
     const roofH = (i) => lerp(ROOF_SIDE, ROOF_HOME, smooth(RP[i][1], 10, 160));
-    const mBase = lam('#c2baa5'), mBand = lam('#7d858a'), mDark = lam('#2c3236'), mCol = lam('#d8d9d4'), mBack = lam('#555c61');
+    const mBase = M5('stone', '#c2baa5'), mBand = M5('steel', '#7d858a'), mDark = M5('steel', '#2c3236'), mCol = M5('precast', '#d8d9d4'), mBack = M5('concrete', '#858c91');
     const sweepR = (prof, edge, mats, cap = 0) => ctx.add(sweepSolid(RP, RN, prof, edge, cap), mats);
     sweepR(() => [[-3, BASE_H], [-3, GLASS_H], [0, GLASS_H], [0, BASE_H]], [-1, 1, 0, -1], [mGlass, mSteel], 1);              // glass wall, 3 storeys
     sweepR(() => [[-3.5, 0], [-3.5, BASE_H], [2.4, BASE_H], [2.4, 0]], [-1, 0, 0, -1], [mBase], 0);                           // stone base
@@ -219,7 +252,7 @@ export default {
       // low podium roof behind home (a ring offset 30 ft outward from the facade for the home arc)
       const hp = [], hn = [];
       for (let i = 0; i <= NR; i++) if (RP[i][1] > 60) { hp.push(ringPt(i, 5)); hn.push(RN[i]); }
-      ctx.add(sweepSolid(hp, hn, () => [[0, 0], [0, 30], [24, 33], [24, 0]], [0, 1, 0, -1], 0), [mWhite, lam('#e3e3dd')]);
+      ctx.add(sweepSolid(hp, hn, () => [[0, 0], [0, 30], [24, 33], [24, 0]], [0, 1, 0, -1], 0), [mWhite, M5('membrane', '#e3e3dd')]);
       // blocks [x, z, width, depth, height, rotation (rad)]
       const blocks = [[95, 258, 85, 30, 30, -0.33], [172, 238, 82, 36, 28, -0.45], [265, 192, 60, 28, 30, -0.61], [-160, 245, 60, 90, 40, 0.0], [-75, 252, 100, 62, 34, 0.0]];
       blocks.forEach(([x, z, w, d, h, r]) => whiteB.push(mat4(x, h / 2, z, w, h, d, r)));
@@ -229,14 +262,13 @@ export default {
       glassDB.push(mat4(gx, 40, gz, 29, 4, 171, gy));
       // red gate canopies (photo 2, 3): navy-red roof on posts with a fascia band; the left-field one carries the park name
       const canopy = (cx, cz, w, d, h, ry, name) => {
-        const gg = new THREE.Group(); gg.position.set(cx, 0, cz); gg.rotation.y = ry; G.add(gg);
-        const mk = (geo, mat, x, y, z) => { const m = ctx.add(geo, mat, gg); m.position.set(x, y, z); return m; };
-        const roof = mk(new THREE.BoxGeometry(w, 1.2, d), lam('#7d3b3b'), 0, h, 0); roof.geometry.clearGroups();
-        mk(new THREE.BoxGeometry(w + 2, 5, 1.2), lam('#a2463c'), 0, h - 2.2, d / 2).geometry.clearGroups();
-        for (const sx of [-1, 1]) for (const sz of [-1, 1]) mk(new THREE.BoxGeometry(1.2, h, 1.2), mSteel, sx * (w / 2 - 1), h / 2, sz * (d / 2 - 1)).geometry.clearGroups();
+        const c = Math.cos(ry), sn = Math.sin(ry), Wc = (lx, lz) => [cx + lx * c + lz * sn, cz - lx * sn + lz * c];
+        const ins = (list, lx, y, lz, sx, sy, sz) => { const [x, z] = Wc(lx, lz); list.push(mat4(x, y, z, sx, sy, sz, ry)); };
+        ins(canopyRoofB, 0, h, 0, w, 1.2, d); ins(canopyFascB, 0, h - 2.2, d / 2, w + 2, 5, 1.2);
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) ins(steel, sx * (w / 2 - 1), h / 2, sz * (d / 2 - 1), 1.2, h, 1.2);
         if (name) {
           const tex = tools.textTexture((g, ww, hh) => { g.clearRect(0, 0, ww, hh); g.fillStyle = '#e6dcc6'; g.font = 'bold 120px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, ww / 2, hh / 2 + 4); }, 1024, 128);
-          const t = ctx.add(new THREE.PlaneGeometry(w - 4, 4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.2 }), gg); t.position.set(0, h - 2.2, d / 2 + 0.8);
+          const t = ctx.add(new THREE.PlaneGeometry(w - 4, 4), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, alphaTest: 0.2 })); const [tx, tz] = Wc(0, d / 2 + 0.8); t.position.set(tx, h - 2.2, tz); t.rotation.y = ry;
         }
       };
       canopy(-322, -282, 62, 30, 14, -2.0, 'NATIONALS PARK');       // left-field red terrace of the sheet, as a canopy
@@ -253,7 +285,7 @@ export default {
       tri(top(0), top(1), top(2)); tri(top(0), top(2), top(3));
       for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; tri(bot(k), bot(j), top(j)); tri(bot(k), top(j), top(k)); }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.computeVertexNormals();
-      ctx.add(geo, lam('#2d4631'));
+      ctx.add(geo, M5('grass', '#4d6e47'));
     }
 
     // =====================================================================================================
@@ -263,7 +295,7 @@ export default {
       const [p, n, dg] = tools.span(-14, -2.5);
       const seatMat = ctx.M[ctx.MAT.SEAT].clone(); seatMat.color = new THREE.Color('#b86f62');
       const hw = (i) => wallH(spec, dg[i]);
-      ctx.add(sweepSolid(p, n, (i) => [[1.2, 0], [1.2, hw(i) + 3], [4, hw(i) + 3], [66, hw(i) + 3 + 0.45 * 62], [66, 0]], [0, 2, 1, 3, -1], 3), [lam('#26343f'), seatMat, lam('#d9d3c1'), lam('#8a5a50')]);
+      ctx.add(sweepSolid(p, n, (i) => [[1.2, 0], [1.2, hw(i) + 3], [4, hw(i) + 3], [66, hw(i) + 3 + 0.45 * 62], [66, 0]], [0, 2, 1, 3, -1], 3), [M5('concrete', '#26343f'), seatMat, M5('concrete', '#d9d3c1'), M5('concrete', '#8a5a50')]);
     }
 
     // =====================================================================================================
@@ -271,10 +303,10 @@ export default {
     // =====================================================================================================
     {
       const cx = -98, cz = -491;
-      const body = ctx.add(new THREE.CylinderGeometry(33, 34, 34, low ? 20 : 32), mGranL); body.position.set(cx, 17, cz);
-      const roofc = ctx.add(new THREE.CylinderGeometry(31, 31, 1.2, low ? 20 : 32), lam('#ecece6')); roofc.position.set(cx, 34.6, cz);
-      const rim = ctx.add(new THREE.CylinderGeometry(34.5, 34.5, 3, low ? 20 : 32), mSteel); rim.position.set(cx, 34, cz);
-      const glassr = ctx.add(new THREE.CylinderGeometry(34.2, 34.2, 8, low ? 20 : 32, 1, true), mGlass); glassr.position.set(cx, 14, cz);
+      const body = add1(new THREE.CylinderGeometry(33, 34, 34, low ? 20 : 32), mGranL); body.position.set(cx, 17, cz);
+      const roofc = add1(new THREE.CylinderGeometry(31, 31, 1.2, low ? 20 : 32), M5('membrane', '#ecece6')); roofc.position.set(cx, 34.6, cz);
+      const rim = add1(new THREE.CylinderGeometry(34.5, 34.5, 3, low ? 20 : 32), mSteel); rim.position.set(cx, 34, cz);
+      const glassr = add1(new THREE.CylinderGeometry(34.2, 34.2, 8, low ? 20 : 32, 1, true), mGlass); glassr.position.set(cx, 14, cz);
     }
 
     // =====================================================================================================
@@ -283,7 +315,8 @@ export default {
     {
       const g = new THREE.Group(); g.position.set(165, 0, -466); g.rotation.y = -28 * D2R; G.add(g); g.updateMatrixWorld(true);   // local +z faces home, x runs along the board
       const W = (lx, y, lz) => new THREE.Vector3(lx, y, lz).applyMatrix4(g.matrixWorld).toArray();
-      const box = (w, h, d, mat, x, y, z) => { const m = ctx.add(new THREE.BoxGeometry(w, h, d), mat, g); m.geometry.clearGroups(); m.position.set(x, y, z); return m; };
+      const bm = new Map(), q0 = new THREE.Quaternion();
+      const box = (w, h, d, mat, x, y, z) => { if (!bm.has(mat)) bm.set(mat, []); bm.get(mat).push(g.matrixWorld.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), q0, new THREE.Vector3(w, h, d)))); };
       const navy = basic('#1f2c3a'), face = basic('#262e32'), rust = basic('#8a3f38'), strip = basic('#7a3b34');
       const Y0 = 72, FW = 104, FHT = 46, XM = -7;                                   // main face bottom, width, height, centre x
       box(FW, FHT, 1.2, face, XM, Y0 + FHT / 2, 1.2);                                // main video face (blank)
@@ -293,7 +326,7 @@ export default {
       box(38, 30, 1.2, navy, 66, 107 + 15, 1.2); box(38, 32, 1.2, rust, 66, 75 + 16, 1.2);                          // right pair of panels
       box(26.5, 54, 3, mSteel, -72.5, 67 + 27, -0.4); box(40, 64, 3, mSteel, 66, 75 + 31, -0.4);                   // panel backs
       box(FW + 4, 36, 8, mBack, XM, Y0 + 6, -5);                                     // back structure behind the face
-      box(170, 30, 22, mGran, 0, 15, -16);                                           // concrete base
+      box(170, 30, 22, mTerr, 0, 15, -16);                                           // concrete base
       // lamp frame over the left panels (photo 7): 74 x 22 ft, lamp face in front
       box(74, 22, 3, mSteel, -48, 143, 0); box(70, 17, 0.5, basic('#f2e8b6'), -48, 143, 1.8);
       for (const x of [-84, -12]) steel.push(beam(W(x, 120, -1), W(x, 132, -1), 1.4));
@@ -311,12 +344,13 @@ export default {
       box(FW, 0.8, 5, mSteel, XM, Y0 - 1, 3.5);
       G.add(tools.rail([0, 1].map((q) => { const p = W(XM - FW / 2 + FW * q, 0, 6); return [p[0], p[2]]; }), () => Y0 - 0.6, { height: 3.2, spacing: 12, lod: ctx.lod }));
       // flagpole right of the board
-      const fp = W(96, 0, 0); const pole = ctx.add(new THREE.CylinderGeometry(0.35, 0.5, 100, 6), mWhite); pole.position.set(fp[0], Y0 + 50 - 2, fp[2]);
+      const fp = W(96, 0, 0); const pole = add1(new THREE.CylinderGeometry(0.35, 0.5, 100, 6), mWhite); pole.position.set(fp[0], Y0 + 50 - 2, fp[2]);
+      const ub0 = new THREE.BoxGeometry(1, 1, 1); ub0.clearGroups(); bm.forEach((l, mt) => inst(ub0, mt, l));
       views.board = { pos: [10, 86, 112], look: [165, 105, -466], label: 'Scoreboard' };
     }
 
     // ---- flush shared instanced meshes
-    const ub = new THREE.BoxGeometry(1, 1, 1);
+    const ub = new THREE.BoxGeometry(1, 1, 1); ub.clearGroups();
     inst(ub, mSteel, steel);
     inst(ub, mGran, granB);
     inst(ub, mGranL, granLB);
@@ -326,9 +360,168 @@ export default {
     inst(ub, mDark, openB);
     inst(ub, mWhite, canB);
     inst(ub, mCol, colB);
-    inst(ub, lam('#a8574a'), redB);
-    inst(ub, lam('#50585e'), lampHouse);
+        inst(ub, M5('steel', '#50585e'), lampHouse);
+    inst(ub, M5('metalRoof', '#7d3b3b'), canopyRoofB);
+    inst(ub, M5('steel', '#a2463c'), canopyFascB);
     inst(ub, basic('#f2e8b6'), lampFace);
+
+    // =====================================================================================================
+    // LEVEL 5 / A. SURROUNDINGS: streets, plazas, lots, buildings, the Anacostia, the rail spur, the Douglass bridge, trees.
+    // Traced on wide.png (north up, 1.6404 ft/px; home (1150,956), second base (1197.5,884.5)) and converted by O().
+    // =====================================================================================================
+    {
+      const E = tools.env, sur = !!E;
+      if (sur) {
+        const FT = 1.6404, HX = 1150, HY = 956, ul = Math.hypot(47.5, -71.5), UX = 47.5 / ul, UY = -71.5 / ul, RX = -UY, RY = UX;
+        const O = (ox, oy) => { const dx = (ox - HX) * FT, dy = (oy - HY) * FT; return [dx * RX + dy * RY, -(dx * UX + dy * UY)]; };
+        const OP = (a) => a.map((p) => O(p[0], p[1]));
+        const RC = (x0, y0, x1, y1) => OP([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+        const ellipse = (cx, cy, rx, ry, n = 20, a0 = 0) => { const o = []; for (let k = 0; k < n; k++) { const a = a0 + k / n * Math.PI * 2; o.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a)]); } return o; };
+        const closed = (a) => [...a, a[0]];
+        const rr = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+        const clampR = (p, R) => { const l = Math.hypot(p[0], p[1]); return l > R ? [p[0] * R / l, p[1] * R / l] : p; };
+        E.ground(2500);
+
+        // ---- water: the Anacostia River east and south of the park (shore traced; far edge pushed out to 2,400 ft)
+        const shore = [[2500, 900], [2240, 903], [2180, 905], [2040, 915], [1700, 1050], [1560, 1112], [1505, 1130], [1500, 1250], [1470, 1235], [1330, 1370], [1260, 1500], [1200, 1600], [1150, 1700], [1090, 1800], [1040, 2000]];
+        const far = [[1000, 2400], [1600, 2400], [2200, 2400], [2700, 2300], [2700, 1600], [2700, 900]];
+        E.area([...OP(shore), ...OP(far)].map((p) => clampR(p, 2400)), 'water');
+        // far bank (Anacostia Park) in the lower right of the sheet
+        E.area(OP([[2400, 1560], [2260, 1580], [2150, 1620], [2060, 1690], [1990, 1770], [1960, 1800], [2250, 1800], [2400, 1700]]).map((p) => clampR(p, 2400)), 'lawn', { y: -2.15 });
+
+        // ---- streets (widths from the sheet; sidewalks 10-14 ft)
+        const R = (pts, w, o = {}) => E.road(OP(pts), w, o);
+        R([[922, 0], [925, 700], [925, 1262]], 92, { lanes: 6, sidewalk: 14 });                               // South Capitol Street
+        R(closed(ellipse(925, 1455, 100, 187, 28, Math.PI * 1.5)), 46, { lanes: 4, sidewalk: 6 });                  // oval around the star plaza (open ring)
+        R([[405, 1604], [520, 1548], [640, 1492], [760, 1445], [830, 1425]], 84, { lanes: 6, sidewalk: 14 });   // boulevard from the south-west
+        R([[1035, 1325], [1130, 1262], [1250, 1192], [1380, 1130], [1470, 1088]], 72, { lanes: 4, sidewalk: 14 }); // Potomac Ave toward Half Street
+        R([[1488, 0], [1481, 700], [1477, 1088]], 60, { lanes: 4, sidewalk: 12 });                            // Half Street
+        R([[1210, 90], [1210, 495]], 36, { lanes: 2, sidewalk: 10 });
+        R([[235, 80], [925, 82], [1480, 78], [2400, 74]], 66, { lanes: 4, sidewalk: 12 });                     // M Street
+        R([[300, 492], [925, 493], [1480, 490], [1700, 490]], 36, { lanes: 2, sidewalk: 10 });                 // N Street
+        R([[1230, 305], [1650, 305]], 30, { lanes: 2, sidewalk: 8 });
+        R([[1845, 92], [1850, 420]], 34, { lanes: 2, sidewalk: 8 }); R([[1840, 426], [2400, 424]], 30, { lanes: 2, sidewalk: 8 });
+        for (const x of [395, 525]) R([[x, 100], [x, 485]], 30, { lanes: 2, sidewalk: 8 });                    // west-side streets
+        R([[652, 480], [652, 1190]], 34, { lanes: 2, sidewalk: 8 });
+        R([[590, 858], [925, 858]], 26, { lanes: 2, sidewalk: 7 });
+        R([[110, 1077], [925, 1077]], 28, { lanes: 2, sidewalk: 8 });
+        R([[150, 1360], [655, 1360]], 28, { lanes: 2, sidewalk: 8 });
+        R([[130, 1635], [650, 1637], [830, 1640]], 30, { lanes: 2, sidewalk: 8 });
+        R([[650, 1500], [650, 1800]], 30, { lanes: 2, sidewalk: 8 });
+        // approach to the Frederick Douglass Memorial Bridge: ramp rising to the deck, then the arch spans over the river
+        E.viaduct(OP([[1030, 1590], [1100, 1636], [1196, 1680]]), 100, (s) => Math.min(25, s * 0.14), { lanes: 6, spacing: 70 });
+        // ---- promenade along the shore and the pier at the end of Half Street (paved walks)
+        E.road(OP([[2040, 916], [1860, 975], [1700, 1050], [1560, 1112], [1503, 1134]]), 20, { sidewalk: 0, lines: false, color: '#a89b86', y: -1.8 });
+        E.road(OP([[1503, 1134], [1503, 1292]]), 16, { sidewalk: 0, lines: false, color: '#b0a48e', y: -1.8 });
+        E.road(OP([[1498, 1290], [1630, 1395]]), 18, { sidewalk: 0, lines: false, color: '#a89b86', y: -1.8 });
+
+        // ---- plazas, lots, lawns
+        E.area(OP([[975, 625], [1468, 625], [1468, 1062], [1400, 1086], [1260, 1135], [1120, 1132], [1000, 1022], [975, 900]]), 'plaza', { y: -2.4 });
+        E.area(RC(1165, 508, 1262, 626), 'plaza', { y: -2.35 });
+        E.area(OP([[1060, 1140], [1215, 1140], [1222, 1236], [1078, 1242]]), 'parking');                        // south lot
+        E.area(RC(1598, 695, 1692, 835), 'parking'); E.area(RC(1510, 340, 1648, 460), 'parking'); E.area(RC(1100, 95, 1195, 225), 'parking');
+        E.area(RC(650, 1090, 700, 1200), 'parking');
+        E.area(RC(1700, 695, 1832, 815), 'gravel'); E.area(RC(680, 1490, 815, 1600), 'gravel'); E.area(RC(690, 1690, 900, 1800), 'gravel');
+        E.area(RC(1510, 105, 1700, 295), 'lawn'); E.area(OP([[1700, 330], [1790, 325], [1840, 370], [1800, 450], [1720, 445]]), 'lawn', { y: -2.4 });
+        E.area(RC(1900, 340, 2120, 420), 'pavers', { color: '#a5654f' });
+        E.area(OP([[1060, 1350], [1110, 1330], [1200, 1420], [1190, 1600], [1130, 1640], [1060, 1590]]), 'lawn');
+        E.area(OP([[1700, 962], [1900, 905], [2040, 915], [1700, 1040]]), 'lawn'); E.area(RC(2020, 740, 2120, 900), 'lawn');
+        E.area(RC(540, 1660, 640, 1800), 'lawn'); E.area(RC(670, 1370, 770, 1430), 'lawn');
+        E.area(ellipse(925, 1455, 78, 165, 24).map((p) => O(p[0], p[1])), 'lawn', { y: -2.2 });                // oval lawn
+        E.area(ellipse(925, 1340, 24, 24, 5, -Math.PI / 2).map((p) => O(p[0], p[1])), 'pavers', { y: -2.1 });  // star plaza
+        E.area(RC(35, 500, 240, 690), 'lawn');
+
+        // ---- rail spur (Navy Yard), on the ground
+        E.rail(OP([[1486, 858], [1700, 858]]), { tracks: 2 });
+
+        // ---- buildings: [x0, y0, x1, y1, height, opts] as rectangles on the sheet; heights from the shadow ratio (see header) or floors
+        const bl = [];
+        const B = (x0, y0, x1, y1, h, o = {}) => bl.push([RC(x0, y0, x1, y1), h, o]);
+        const BP = (pts, h, o = {}) => bl.push([OP(pts), h, o]);
+        const P0 = { mat: 'precast' }, BR = { mat: 'brick' };
+        // north of the park: the two long gray-roofed blocks either side of the north plaza
+        B(980, 505, 1165, 625, 82, { color: '#9c9d96', roofColor: '#44494d', floor: 13 }); B(1262, 505, 1460, 625, 82, { color: '#9c9d96', roofColor: '#44494d', floor: 13 });
+        // apartment blocks between South Capitol and the first street (north-west of the park)
+        B(975, 95, 1090, 230, 120, { color: '#b7a98d', base: { mat: 'brick', height: 18, color: '#8d5a47' } }); B(975, 235, 1090, 320, 85, { color: '#cfc3a8' });
+        B(990, 325, 1090, 440, 118, { color: '#a99d87' }); B(1100, 235, 1200, 460, 128, { color: '#b4a68c', base: { mat: 'brick', height: 18, color: '#8d5a47' } });
+        // west of South Capitol
+        B(800, 510, 900, 640, 100, { color: '#a7a191' }); B(800, 650, 900, 830, 132, { color: '#9f9b8f' });
+        B(680, 512, 775, 538, 45, { color: '#d6d2c4' }); B(685, 592, 715, 626, 36, { color: '#d6d2c4' }); B(690, 642, 740, 705, 62, { color: '#bca78c' }); B(690, 715, 730, 760, 36, { color: '#cfc3a8' }); B(690, 810, 780, 842, 40, { color: '#d6d2c4' });
+        // south-west blocks (garage, warehouses, mid-rise)
+        B(735, 1090, 895, 1165, 46, { mat: 'concrete', color: '#a8a597', roofColor: '#9b998d' }); B(735, 1165, 895, 1200, 30, { mat: 'concrete', color: '#9b9588' }); B(735, 1200, 805, 1275, 40, { mat: 'stucco', color: '#d9d5c8' });
+        B(675, 1205, 730, 1330, 40, { mat: 'concrete', color: '#6f7068' }); B(740, 1282, 800, 1335, 30, { mat: 'concrete', color: '#8f8a7d' });
+        B(525, 1160, 635, 1225, 36, { mat: 'stucco', color: '#dcd8cb' }); B(530, 1228, 635, 1265, 26, { mat: 'concrete', color: '#8f8a7d' });
+        B(405, 1225, 520, 1330, 92, { color: '#a99d87' }); B(410, 1235, 468, 1345, 122, { color: '#b4a68c' });
+        B(440, 1362, 652, 1545, 112, { color: '#aab0a4' }); B(398, 1380, 445, 1550, 132, { color: '#b7a98d' });
+        B(188, 1398, 370, 1610, 88, { color: '#aab0a4' });
+        // south-east of the park: residential courts and a tower along the Potomac Ave diagonal
+        BP([[1270, 1235], [1395, 1180], [1432, 1240], [1322, 1330]], 86, { color: '#b9ad94', base: { mat: 'stone', height: 16 } });
+        BP([[1200, 1252], [1262, 1250], [1315, 1435], [1250, 1458]], 132, { color: '#a7a191' });
+        // east of Half Street (Navy Yard)
+        B(1510, 695, 1595, 835, 52, { mat: 'concrete', color: '#85837b', roofColor: '#4a4d50' }); B(1515, 970, 1570, 1045, 44, { mat: 'stucco', color: '#d9d5c8' }); B(1635, 905, 1677, 1020, 40, { mat: 'metalRoof', color: '#d6d4cb' });
+        BP(ellipse(1746, 905, 34, 46, 14), 100, { color: '#c8bea8', base: { mat: 'stone', height: 14 } }); BP(ellipse(1778, 842, 46, 24, 14), 48, { color: '#b9ad94' });
+        // Navy Yard residential complex, north-east
+        B(1500, 500, 1682, 542, 108, { color: '#c3b79f' }); B(1500, 542, 1550, 662, 126, { color: '#b4a68c' }); B(1634, 542, 1682, 662, 126, { color: '#b4a68c' });
+        B(1700, 505, 1856, 560, 112, { mat: 'brick', color: '#9a7462', floor: 11 }); B(1700, 560, 1742, 664, 112, { mat: 'brick', color: '#9a7462', floor: 11 }); B(1814, 560, 1856, 664, 112, { mat: 'brick', color: '#9a7462', floor: 11 });
+        BP([[1700, 330], [1790, 325], [1840, 372], [1800, 452], [1722, 446], [1706, 400]], 112, { color: '#a99d87' });
+        B(1230, 90, 1350, 232, 102, { color: '#c3b79f' }); B(1370, 90, 1452, 192, 102, { color: '#b4a68c' }); B(1350, 195, 1452, 312, 108, { color: '#a99d87' }); B(1230, 240, 1342, 440, 112, { color: '#cfc3a8' }); B(1360, 330, 1450, 440, 90, { color: '#b7a98d' });
+        B(1860, 108, 2135, 302, 96, { mat: 'brick', color: '#9a7462', floor: 11 }); B(2175, 108, 2388, 302, 96, { mat: 'brick', color: '#9a7462', floor: 11 });
+        B(2175, 326, 2395, 392, 58, { mat: 'concrete', color: '#6f7068', roofColor: '#44494d' }); B(2200, 452, 2282, 642, 112, { color: '#cfc3a8' }); B(2000, 452, 2142, 502, 72, { color: '#b4a68c' }); B(2020, 522, 2102, 712, 112, { color: '#a99d87' });
+        B(2005, 735, 2065, 800, 48, { color: '#c8b89a' });
+        // Audi Field (soccer stadium) at the bottom edge of the sheet: pitch, four raked stands, a roofed east stand (the far end is beyond the sheet and estimated)
+        E.area(RC(212, 1760, 342, 1985), 'lawn', { color: '#6a8c4d', y: -2.2 });
+        B(172, 1692, 348, 1756, 46, { mat: 'concrete', color: '#aba89a' }); B(164, 1700, 210, 2000, 66, { mat: 'concrete', color: '#b4b0a2' }); B(206, 1986, 346, 2045, 50, { mat: 'concrete', color: '#aba89a' });
+        B(346, 1726, 505, 2000, 62, { mat: 'metalRoof', color: '#e0ded6', roofColor: '#d6d8d4', roofMat: 'metalRoof' }); B(298, 1662, 376, 1690, 28, { mat: 'stucco', color: '#e4e0d4' }); B(292, 1704, 382, 1750, 38, { mat: 'stucco', color: '#e0dccf' });
+        // west: the arts building, the school and the big white-roofed hall
+        B(40, 280, 185, 440, 44, { mat: 'stucco', color: '#e4e0d4' }); BP(ellipse(288, 385, 52, 44, 16), 48, { mat: 'stucco', color: '#ebe8de' });
+        // brick row houses in grouped strips (3 storeys) and white rows
+        const rows = [[545, 115, 572, 265], [545, 285, 572, 455], [607, 115, 632, 460], [425, 285, 442, 455], [495, 285, 512, 455], [455, 115, 482, 150], [420, 175, 505, 198], [420, 232, 505, 255],
+          [320, 515, 400, 535], [430, 515, 540, 535], [550, 515, 630, 535], [305, 568, 365, 590], [420, 568, 480, 590], [488, 568, 512, 640], [545, 568, 575, 655], [285, 622, 360, 640], [545, 680, 570, 780], [345, 670, 366, 830], [425, 815, 585, 832]];
+        rows.forEach(([a, b, c, d], k) => B(a, b, c, d, 33, { ...BR, color: ['#8d5a47', '#96604b', '#84584a', '#a06a52'][k % 4], roof: 'flat' }));
+        [[680, 115, 712, 455], [740, 115, 775, 450], [805, 115, 835, 460]].forEach(([a, b, c, d], k) => B(a, b, c, d, 44, { mat: 'stucco', color: ['#d6d2c4', '#cfc9b8', '#dad5c8'][k] }));
+        [[570, 750, 590, 790, 36], [622, 740, 636, 780, 36], [680, 740, 705, 800, 38], [727, 740, 750, 800, 38], [575, 830, 595, 870, 36], [620, 830, 640, 870, 36], [680, 830, 705, 880, 38], [727, 830, 750, 880, 38]].forEach(([a, b, c, d, h], k) => B(a, b, c, d, h, { mat: 'stucco', color: ['#d6d2c4', '#cfc9b8'][k % 2] }));
+        [[130, 905, 245, 925], [165, 975, 250, 1015], [345, 905, 390, 940], [410, 905, 470, 925], [425, 990, 500, 1010], [440, 1085, 505, 1105], [500, 1090, 555, 1110], [585, 1090, 640, 1110], [160, 1090, 245, 1110], [165, 1135, 240, 1155], [430, 1150, 490, 1170]].forEach(([a, b, c, d], k) => B(a, b, c, d, 30, { ...BR, color: ['#9a6a52', '#8d5a47', '#a37358'][k % 3] }));
+        E.buildings(bl);
+
+        // ---- trees: avenue rows, plaza rows, and the shaded row-house district
+        const rnd = rr(7);
+        const rowOf = (a, step, o = {}) => E.treeRow(OP(a), step, { size: 30, seed: Math.round(rnd() * 1e5), ...o });
+        rowOf([[903, 4], [903, 1240]], 30); rowOf([[948, 4], [948, 1240]], 30);                // South Capitol, both sides
+        rowOf([[1456, 4], [1458, 1060]], 32); rowOf([[1510, 4], [1506, 840]], 34);              // Half Street
+        rowOf([[1440, 690], [1445, 1050]], 36, { size: 26 });                                   // east plaza
+        rowOf([[1040, 1150], [1005, 1240]], 24, { size: 28 }); rowOf([[1058, 1150], [1030, 1240]], 24, { size: 28 });   // lot-side rows
+        rowOf([[770, 1478], [980, 1380]], 40, { size: 24 }); rowOf([[1160, 1272], [1330, 1182]], 40, { size: 24 });     // boulevard medians
+        rowOf([[1530, 1112], [1700, 1038]], 34, { size: 24 });                                                           // shore walk
+        rowOf(closed(ellipse(925, 1455, 90, 175, 20)), 34, { size: 26 });
+        const scatter = (x0, y0, x1, y1, n, o = {}) => { const pts = []; for (let k = 0; k < n; k++) pts.push([x0 + (x1 - x0) * rnd(), y0 + (y1 - y0) * rnd()]); E.trees(OP(pts), { size: 34, seed: Math.round(rnd() * 1e5), ...o }); };
+        scatter(410, 120, 650, 460, 70); scatter(300, 520, 650, 830, 60); scatter(40, 500, 240, 690, 24, { size: 40 }); scatter(240, 560, 330, 760, 24); scatter(150, 900, 600, 1200, 50);
+        scatter(1510, 110, 1700, 290, 14); scatter(2020, 740, 2120, 900, 14); scatter(1060, 1350, 1200, 1600, 14);
+        E.lamps(OP([[903, 60], [903, 600], [903, 1100]].flatMap((p) => [p, [p[0], p[1] + 90], [p[0], p[1] + 180], [p[0], p[1] + 270]])), { height: 28 });
+        E.lamps(OP([[1458, 40], [1458, 220], [1458, 400], [1458, 580], [1458, 760], [1458, 940]]), { height: 28 });
+
+        // ---- Frederick Douglass Memorial Bridge: two white steel tied arches (rise about 70 ft) over a 100 ft deck; the first span ends near the sheet edge
+        E.bridge(OP([[1196, 1680], [1480, 1792]]), { type: 'arch', width: 100, height: 25, rise: 62, color: '#ecebe4', deckColor: '#b9b3a4' });
+        E.bridge(OP([[1480, 1792], [1780, 1950]]), { type: 'arch', width: 100, height: 25, rise: 70, color: '#ecebe4', deckColor: '#b9b3a4' });
+
+        // ---- views: Neighborhood from the south over the oval and the river (Capitol far up the left), and a street-level view from the pier
+        views.district = { pos: [420, 900, 1750], look: [-120, 10, -300], orbit: true, label: 'Neighborhood' };
+        { const [px, pz] = O(1630, 1395); views.river = { pos: [px, 18, pz], look: [-40, 45, -60], label: 'River Pier' }; }
+        // ---- the Capitol, far to the north (6,200 ft away, outside the sheet): a forced-perspective model at 38 % scale placed 2,350 ft out on the true bearing
+        {
+          const cap = new THREE.Group(); cap.userData.noFit = true;
+          cap.position.set(-1448, -3, -1852); cap.rotation.y = Math.atan2(-0.553, -0.833); cap.scale.setScalar(0.38);
+          const stone = M5('stone', '#e3dfd2', { scale: 2 }), dome = M5('metalRoof', '#e6e3da', { scale: 2 }), ground = M5('precast', '#d8d3c4');
+          const bx = (w, h, d, x, y, z, m) => { const q = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); q.geometry.clearGroups(); q.position.set(x, y, z); cap.add(q); return q; };
+          bx(350, 70, 750, 0, 35, 0, stone);                                               // long N-S building (wings and centre)
+          bx(250, 14, 120, 0, 77, 0, ground); bx(330, 4, 120, 0, 72, 330, ground); bx(330, 4, 120, 0, 72, -330, ground);
+          const lat = [[0, 0], [52, 0], [56, 20], [58, 50], [54, 95], [46, 140], [34, 180], [18, 215], [8, 235], [4, 240], [3, 262], [0, 268]].map(([r, y]) => new THREE.Vector2(r, y));
+          const dg = new THREE.CylinderGeometry(58, 62, 55, 28); dg.clearGroups(); const drum = new THREE.Mesh(dg, stone); drum.position.set(0, 98, 0); cap.add(drum);
+          const dm = new THREE.Mesh(new THREE.LatheGeometry(lat.map((p) => new THREE.Vector2(p.x, p.y * 0.65)), 28), dome); dm.position.set(0, 70 + 50, 0); cap.add(dm);
+          if (!low) { const cl = new THREE.InstancedMesh((() => { const cg = new THREE.CylinderGeometry(2.2, 2.2, 52, 5); cg.clearGroups(); return cg; })(), stone, 12); const tq = new THREE.Object3D(); for (let a = 0; a < 12; a++) { tq.position.set(Math.cos(a / 12 * 6.283) * 62, 98, Math.sin(a / 12 * 6.283) * 62); tq.updateMatrix(); cl.setMatrixAt(a, tq.matrix); } cap.add(cl); }
+          (parts.surroundings || G).add(cap);
+        }
+      }
+    }
 
     // ---- views
     const gi = Math.round(NR * 0.5), gfr = { x: RP[gi][0], z: RP[gi][1], nx: RN[gi][0], nz: RN[gi][1] };

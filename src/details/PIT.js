@@ -42,6 +42,22 @@
 // ESTIMATED: facade bay rhythm (22 ft piers) and arch size, rotunda 78 ft, stair towers, rear-stand slope and seat counts,
 //  depth split between lower and upper deck on the first-base side, board size and exact position, flagpole positions, light
 //  tower positions other than the two measured on the left-field band, batter's eye size, ribbon board heights.
+// LEVEL 5 (wide sheet wide_plain.png, 0.5 px/ft, registered on home plate and second base; checked against the module plan):
+//  SURROUNDINGS: Allegheny River as one water polygon (both banks traced, ~65 points); the three yellow self-anchored suspension
+//    bridges (Clemente 6th St, Warhol 7th St, Carson 9th St) with tower positions read off the sheet (towers 430 ft apart, deck 33 ft
+//    above the pool) plus viaduct approaches; the Fort Duquesne Bridge truss and its ramp loop; the three-deck highway bundle on the west
+//    side with its ramp arc and the 4-track rail corridor; 14 streets with widths and lanes, a stone plaza ring, the North Shore riverwalk
+//    (pavers strip, tree row, lamps), lots and lawns; 47 traced buildings (windows / brick / precast / concrete) and street trees.
+//  HEIGHTS: shadow length along the north direction (shadows fall toward model (-0.89, +0.45)) / 0.55. The ratio was calibrated on the
+//    95 ft roof band of this park (45 ft shadow strip on the left-field street; the earlier 0.95 guess from the batter's eye was too long).
+//    Low buildings: floors x 12 ft. Towers (G5 curved-roof tower 300 ft, 330 ft tower across the river) are +-20 %.
+//  ESTIMATED: downtown filler blocks behind the traced bank (about 45, seeded heights, real street directions), Acrisure Stadium (a plain
+//    oval mass placed 2,800 ft west of home plate from its published coordinates; it is off the sheet), far highway/rail alignment beyond
+//    1,500 ft (+-60 ft), footprints (+-25 ft), the bridge approach heights, tree and lamp positions, plaza ring width.
+//  MATERIALS: Kasota limestone = ctx.mat('stone') in three tints (facade, plinth, belt courses) and 'precast' for cream bands; steel frame,
+//    towers, board frames = 'steel'; roof band = 'metalRoof'; rotunda cones = 'metalRoof'; glazing and window slits = dark 'glass'; arch
+//    openings and soffit = matte dark 'concrete' (a reflective glass there picked up a white sky highlight); bullpen clay = 'gravel'.
+//    The generic 530 ft sidewalk disc is removed (the surroundings carry the ground). Checked under the sun: no acne or leaks seen.
 const D2R = Math.PI / 180;
 const FS = 46, YO = 90, YI = 100;                         // stone facade height, roof outer / inner edge height
 const ROOF_OUT = [[430, -191], [420, -168], [395, -127], [350, -45], [300, 27], [255, 88], [217, 136], [160, 178], [100, 193], [40, 198],
@@ -104,7 +120,218 @@ const byArc = (pl, step, pad = 0) => {
   return out;
 };
 
-// Point on the line from corner A to corner B (used nowhere else; kept simple)
+
+// =====================================================================================================================
+// LEVEL 5 SURROUNDINGS: river, bridges, highway and rail, streets, plazas, lots, buildings, trees. All coordinates were read
+// off wide_plain.png (home plate at the origin, 0.5 px per ft, grid every 100 ft); positions are good to about +-25 ft.
+const bearing = (a, b) => [b[0] - a[0], b[1] - a[1]];
+const offsetPath = (pl, d) => pl.map((p, i) => {                 // shift a polyline sideways by d ft (left of travel is +)
+  const a = pl[Math.max(0, i - 1)], b = pl[Math.min(pl.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1;
+  return [p[0] - dz / l * d, p[1] + dx / l * d];
+});
+// Allegheny River (north bank = park side, then the downtown bank), closed polygon; the Ohio below the park is the same water
+const WATER = [[-1700, -1840], [-1500, -1730], [-1300, -1625], [-1190, -1552], [-1129, -1487], [-1043, -1430], [-986, -1380], [-940, -1335],
+  [-880, -1310], [-800, -1250], [-720, -1190], [-650, -1130], [-612, -1040], [-556, -1019], [-512, -950], [-450, -931], [-387, -875], [-350, -825],
+  [-275, -750], [-225, -725], [-112, -700], [-37, -650], [50, -575], [150, -487], [225, -412], [287, -337], [350, -262], [412, -212], [480, -100],
+  [520, -60], [580, 0], [640, 90], [730, 200], [800, 260], [880, 400], [920, 480], [1000, 558], [1067, 625], [1117, 750], [1200, 900], [1310, 1050],
+  [1380, 1200], [1450, 1350], [1500, 1500], [1700, 1750], [2300, 1750], [2300, 140], [1600, 140], [1530, -60], [1480, -200], [1400, -320],
+  [1300, -430], [1200, -537], [1125, -625], [1000, -737], [875, -850], [750, -962], [625, -1087], [500, -1212], [473, -1278], [403, -1325],
+  [294, -1419], [169, -1528], [75, -1606], [20, -1661], [-81, -1731], [-175, -1800], [-300, -1880], [-380, -1960], [-450, -2050], [-600, -2300],
+  [-1500, -2300]];
+const SHORE_N = WATER.slice(6, 38);                                  // park-side bank, for the riverwalk and its trees
+// the three yellow self-anchored suspension bridges (towers read from the sheet: 430 ft apart), deck 33 ft above the pool
+const BRIDGES = [
+  { name: 'Carson', a: [-882.7, -1397.3], b: [-404.3, -1925.7], nApp: [[-1480, -880], [-1357, -990], [-1200, -1110], [-1043, -1229]], sApp: [[-260, -2085]] },
+  { name: 'Warhol', a: [-573, -1076.5], b: [-16.6, -1568.5], nApp: [[-1100, -650], [-900, -790], [-780, -870]], sApp: [[200, -1745]] },
+  { name: 'Clemente', a: [-123.5, -711.8], b: [409.5, -1193], nApp: [[-911, -89], [-822, -156], [-700, -230], [-590, -290]], sApp: [[620, -1385]] },
+];
+const BASE_BLD = '#bfb49b';
+// buildings: [polygon, height ft, mat, colour, extra]. Heights: shadow length along the north direction (the shadows fall
+// toward model (-0.89, +0.45)) divided by 0.55 (shadow ratio calibrated on the 95 ft roof band of the park, whose shadow strip on
+// the left-field street is about 45 ft wide), or floors x 12 ft for low buildings.
+const BLD = [
+  // --- north bank, park side (west and south of the park)
+  [[[-400, -700], [-300, -582], [-386, -512], [-498, -614]], 150, 'windows', '#a9a89c'],
+  [[[-673, -741], [-600, -691], [-632, -636], [-700, -673]], 110, 'windows', '#b8ab92'],
+  [[[-605, -636], [-505, -591], [-527, -537], [-677, -459], [-700, -477], [-700, -568]], 130, 'windows', '#b4ab98'],
+  [[[-555, -509], [-491, -545], [-450, -491], [-509, -436]], 90, 'windows', '#9d9c93'],
+  [[[-664, -409], [-605, -477], [-527, -436], [-550, -359], [-600, -332]], 80, 'brick', '#8f6f5c'],
+  [[[-495, -277], [-400, -395], [-332, -359], [-336, -277], [-427, -205], [-468, -195]], 105, 'windows', '#a8a392'],
+  [[[-700, -168], [-582, -232], [-536, -195], [-645, -77], [-700, -50]], 100, 'windows', '#cfc9bb'],
+  [[[-264, 355], [-155, 268], [-27, 395], [-45, 441], [-136, 541], [-236, 532]], 170, 'windows', '#6f736e'],
+  [[[-919, 425], [-875, 387], [-756, 494], [-769, 550], [-837, 556]], 70, 'windows', '#cfc9bb'],
+  [[[-962, 900], [-850, 837], [-762, 912], [-787, 1025], [-925, 1075]], 50, 'brick', '#8a6a58'],
+  [[[-460, 850], [-330, 780], [-150, 970], [-200, 1090], [-300, 1070]], 200, 'concrete', '#a6a193'],
+  [[[62, 837], [187, 812], [383, 1033], [367, 1133], [200, 1067]], 165, 'windows', '#c9c4b6'],
+  [[[-1025, -462], [-875, -562], [-725, -406], [-837, -287], [-912, -300]], 80, 'precast', '#c4beb0'],
+  [[[-844, -225], [-762, -300], [-712, -250], [-712, -187], [-800, -150]], 90, 'windows', '#cfc9bb'],
+  [[[-1137, 225], [-1050, 137], [-975, 225], [-1012, 312], [-1100, 300]], 40, 'precast', '#8d8a83'],
+  [[[-1490, 37], [-1375, 0], [-1137, 312], [-1075, 500], [-1250, 500], [-1400, 330]], 45, 'precast', '#9a968c'],
+  // --- north bank, west of the Warhol and Carson bridges
+  [[[-1493, -1557], [-1357, -1614], [-1300, -1543], [-1414, -1471]], 60, 'windows', '#a49d8e'],
+  [[[-1300, -1271], [-1200, -1457], [-1129, -1471], [-1014, -1364], [-1029, -1321], [-1229, -1157], [-1271, -1164]], 70, 'windows', '#8f8d85'],
+  [[[-1000, -1193], [-914, -1300], [-671, -1171], [-629, -1086], [-686, -1014], [-771, -986], [-900, -1100]], 300, 'windows', '#c9c5b8'],
+  [[[-1271, -900], [-1157, -921], [-1136, -843], [-1229, -807]], 70, 'windows', '#d0cabc'],
+  [[[-1050, -875], [-912, -962], [-800, -912], [-800, -819], [-950, -762], [-1025, -800]], 100, 'windows', '#6f736e'],
+  [[[-894, -750], [-831, -787], [-762, -700], [-850, -625], [-912, -637]], 135, 'windows', '#cfc9bb'],
+  [[[-787, -625], [-662, -750], [-512, -600], [-550, -500], [-687, -450], [-775, -525]], 150, 'windows', '#b0ad9f'],
+  [[[-700, -875], [-625, -950], [-512, -850], [-537, -787], [-687, -800]], 90, 'windows', '#5f6360'],
+  // --- near the right-field gate, riverfront (east and south-east of the park)
+  [[[417, 225], [542, 200], [667, 325], [617, 417], [467, 383]], 150, 'windows', '#d3cdbf'],
+  [[[225, 358], [308, 300], [458, 408], [442, 508], [350, 525], [300, 417]], 110, 'windows', '#d1cbbd'],
+  [[[158, 575], [275, 508], [400, 625], [350, 742], [200, 700]], 55, 'precast', '#b9b09c'],
+  [[[417, 558], [542, 500], [550, 700], [475, 717], [425, 650]], 130, 'windows', '#d3cdbf'],
+  [[[617, 467], [733, 392], [842, 533], [783, 642], [692, 658]], 150, 'windows', '#d6d0c2'],
+  [[[892, 800], [1025, 742], [1117, 842], [1050, 900], [950, 867]], 120, 'windows', '#d4cec0'],
+  [[[983, 858], [1117, 867], [1267, 1025], [1208, 1108], [1100, 1067]], 120, 'windows', '#d4cec0'],
+  [[[692, 917], [817, 875], [875, 983], [783, 1042]], 100, 'windows', '#d1cbbd'],
+  [[[800, 1067], [908, 1000], [1042, 1150], [992, 1267], [867, 1225]], 110, 'windows', '#d3cdbf'],
+  [[[983, 1300], [1083, 1258], [1183, 1350], [1133, 1400], [1025, 1392]], 90, 'windows', '#d1cbbd'],
+  // --- south bank: downtown, across the river
+  [[[333, -1786], [403, -1848], [466, -1786], [427, -1700], [356, -1708]], 330, 'windows', '#8d8f88'],
+  [[[450, -1973], [544, -2013], [606, -1950], [512, -1864]], 250, 'windows', '#6c706c'],
+  [[[481, -1786], [638, -1950], [739, -1926], [747, -1887], [575, -1708]], 100, 'precast', '#c0b8a4'],
+  [[[583, -1528], [677, -1614], [778, -1544], [715, -1434], [622, -1450]], 140, 'brick', '#8d5a47'],
+  [[[661, -1380], [840, -1544], [997, -1419], [950, -1278], [794, -1263], [684, -1309]], 180, 'windows', '#cfc9bb'],
+  [[[216, -2067], [325, -2122], [387, -2044], [294, -1950]], 200, 'windows', '#9b9b93'],
+  [[[900, -1125], [1037, -1200], [1125, -1125], [1100, -1025], [962, -987]], 260, 'windows', '#69807c'],
+  [[[994, -1312], [1075, -1337], [1100, -1250], [1037, -1212], [987, -1237]], 90, 'windows', '#cfc9bb'],
+  [[[1037, -962], [1125, -1000], [1200, -912], [1150, -850]], 200, 'windows', '#5c615f'],
+  [[[170, -1996], [275, -2060], [330, -1990], [236, -1905]], 160, 'windows', '#a09c90'],
+  [[[-250, -2150], [-110, -2195], [-60, -2090], [-180, -2020]], 120, 'brick', '#94705c'],
+  [[[60, -1850], [130, -1900], [170, -1840], [100, -1790]], 90, 'windows', '#b6ad98'],
+  [[[560, -1880], [640, -1930], [690, -1860], [610, -1810]], 140, 'windows', '#8f918a'],
+];
+const LOTS = [   // [polygon, kind, y]
+  [[[-532, 209], [-409, 105], [-336, 127], [-273, 223], [-227, 295], [-255, 377], [-300, 505], [-355, 495], [-436, 341], [-491, 268]], 'parking', -2.25],
+  [[[-510, 1060], [-320, 1120], [-280, 1200], [-460, 1260], [-520, 1160]], 'parking', -2.25],
+  [[[500, 983], [667, 958], [900, 1167], [900, 1267], [733, 1350], [517, 1350]], 'parking', -2.25],
+  [[[-1521, -1457], [-1429, -1500], [-1264, -1336], [-1314, -1271]], 'parking', -2.25],
+  [[[-700, -60], [-600, -110], [-480, -60], [-400, 60], [-440, 130], [-530, 205], [-700, 130]], 'gravel', -2.38],
+  [[[-34, -2169], [153, -2200], [169, -2106], [106, -1888], [-3, -1966], [-112, -2075]], 'gravel', -2.38],
+  [[[-569, -912], [-500, -931], [-400, -900], [-325, -800], [-237, -700], [-275, -662], [-375, -700], [-450, -787], [-512, -850]], 'lawn', -2.36],
+  [[[-1000, 720], [-800, 700], [-620, 900], [-640, 1250], [-860, 1300], [-1000, 1100]], 'lawn', -2.36],
+  [[[1000, 720], [1100, 700], [1250, 900], [1300, 1000], [1200, 980], [1100, 880]], 'lawn', -2.36],
+  [[[-373, -450], [-264, -536], [-164, -564], [-182, -514], [-309, -423]], 'pavers', -2.12],
+];
+
+function surroundings(ctx) {
+  const { THREE } = ctx, E = ctx.tools.env, low = ctx.lod === 'low';
+  E.ground(2950);
+  E.area(WATER, 'water', { y: -2.4 });
+  for (const [poly, kind, y] of LOTS) { if (low && kind !== 'lawn' && kind !== 'parking') continue; E.area(poly, kind, { y }); }
+
+  // plaza ring around the park (stone pavers) and the riverwalk strip along the park-side bank
+  {
+    const ro = densify(ROOF_OUT, 20), rn = normalsOf(ro, [20, -120]);
+    const outer = ro.map((p, i) => [p[0] + rn[i][0] * 40, p[1] + rn[i][1] * 40]), inner = ro.map((p, i) => [p[0] + rn[i][0] * 2, p[1] + rn[i][1] * 2]);
+    E.area(outer.concat(inner.slice().reverse()), 'plaza', { y: -2.18 });
+    const sh = densify(SHORE_N.slice(21), 40);
+    const land = sh.map((p, i) => { const a = sh[Math.max(0, i - 1)], b = sh[Math.min(sh.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; let nx = -dz / l, nz = dx / l; if (nx * p[0] + nz * p[1] > 0) { nx = -nx; nz = -nz; } return [nx, nz]; });
+    E.area(sh.map((p, i) => [p[0], p[1]]).concat(sh.map((p, i) => [p[0] + land[i][0] * 34, p[1] + land[i][1] * 34]).reverse()), 'pavers', { y: -2.1 });
+  }
+
+  // ---- highway (elevated, three decks side by side), the Fort Duquesne ramp loop, the rail corridor
+  const BC = [[-1700, -1190], [-1343, -700], [-1065, -300], [-856, 0], [-682, 250], [-564, 386], [-427, 586]];
+  const nrm = [0.8, -0.6];
+  const shift = (pl, d) => pl.map(([x, z]) => [x + nrm[0] * d, z + nrm[1] * d]);
+  const HW = 28;
+  E.viaduct(shift(BC, 95).concat([[-351, 529], [-333, 533], [-250, 620], [-150, 690], [0, 745], [150, 775], [300, 785], [450, 775], [600, 750], [750, 715], [870, 665], [1020, 535], [1133, 408]]), 58,
+    (s) => (s < 2300 ? HW : Math.min(44, HW + (s - 2300) * 0.012)), { lanes: 5, spacing: 90 });
+  const SE = [[-427, 586], [-300, 760], [-175, 1000], [-75, 1225], [0, 1400]];
+  E.viaduct(BC.concat(SE.slice(0)), 58, HW, { lanes: 5, spacing: 90 });
+  E.viaduct(shift(BC, -95).concat(shift(SE, -95)), 58, HW, { lanes: 5, spacing: 90 });
+  E.viaduct([[230, 1400], [350, 1183], [517, 983], [667, 867], [800, 760], [880, 690]], 40, (s) => Math.min(HW, s * 0.1), { lanes: 3, spacing: 90 });
+  E.rail([[-1640, -1010], [-1411, -578], [-1278, -356], [-1122, -133], [-933, 89], [-800, 311], [-744, 422], [-678, 644], [-629, 867], [-600, 1200], [-667, 1400]], { tracks: 4, tiesWithin: 2200 });
+  // Fort Duquesne Bridge: yellow-painted truss over the river (deck 45 ft above the pool) and its south landing
+  E.bridge([[1120, 410], [1480, 130]], { type: 'truss', width: 62, height: 45, trussHeight: 30, color: '#b99b3f', spacing: 230 });
+  E.viaduct([[1480, 130], [1560, 60], [1650, 0], [1760, -20]], 62, 45, { lanes: 5, spacing: 110 });
+
+  // ---- the three yellow sister bridges: suspension over the water, viaduct ramps to the street grids
+  const YEL = '#b99b3f';
+  for (const B of BRIDGES) {
+    E.bridge([B.a, B.b], { type: 'suspension', width: 62, height: 33, color: YEL, towerColor: YEL });
+    const nA = B.nApp.concat([B.a]), sA = [B.b].concat(B.sApp);
+    const lenN = nA.reduce((a, p, i) => a + (i ? dist(p, nA[i - 1]) : 0), 0), lenS = sA.reduce((a, p, i) => a + (i ? dist(p, sA[i - 1]) : 0), 0);
+    E.viaduct(nA, 62, (s) => Math.min(33, s * 33 / Math.max(300, lenN - 30)), { lanes: 4, spacing: 90 });
+    E.viaduct(sA, 62, (s) => Math.max(0, 33 - s * 33 / Math.max(260, lenS)), { lanes: 4, spacing: 90 });
+  }
+
+  // ---- streets (widths and lanes from the sheet), north bank then downtown
+  E.road([[-10, 410], [120, 370], [250, 290], [350, 225], [430, 160], [470, 80]], 40, { sidewalk: 12, lanes: 2 });
+  E.road([[-500, -140], [-470, -40], [-390, 70], [-300, 170], [-240, 240], [-170, 330], [-90, 390], [-10, 410]], 36, { sidewalk: 14, lanes: 2 });
+  E.road([[-590, -290], [-700, -208], [-820, -150], [-1000, -60], [-1150, 40]], 50, { sidewalk: 10, lanes: 4 });
+  E.road([[-480, 160], [-420, 300], [-380, 480], [-330, 640]], 30, { sidewalk: 8, lanes: 2 });
+  E.road([[-530, -480], [-420, -380], [-300, -260], [-180, -150]], 32, { sidewalk: 10, lanes: 2 });   // street behind the left-field rotunda
+  E.road([[-1100, -650], [-1000, -520], [-900, -400], [-760, -300]], 36, { sidewalk: 10, lanes: 2 });
+  E.road([[520, -1230], [650, -1175], [800, -1075], [900, -987], [1000, -910], [1100, -820], [1200, -720]], 56, { sidewalk: 14, lanes: 4 });   // road along the downtown bank
+  E.road([[-300, -1966], [-175, -1860], [-3, -1700], [90, -1622], [247, -1497], [403, -1325], [490, -1250]], 52, { sidewalk: 12, lanes: 4 });
+  E.road([[28, -1653], [169, -1778], [294, -1903], [434, -2028], [544, -2122]], 48, { sidewalk: 10, lanes: 4 });
+  E.road([[500, -1300], [625, -1425], [700, -1500], [780, -1590]], 46, { sidewalk: 10, lanes: 4 });
+  E.road([[-1300, -1020], [-1180, -930], [-1060, -840]], 34, { sidewalk: 8, lanes: 2 });
+  E.road([[-1100, 230], [-900, 380], [-760, 520]], 34, { sidewalk: 8, lanes: 2 });
+  E.road([[100, 520], [300, 480], [450, 430], [600, 390]], 40, { sidewalk: 10, lanes: 2 });
+  E.road([[330, 600], [420, 780], [480, 900]], 36, { sidewalk: 10, lanes: 2 });
+
+  // ---- buildings
+  const list = [];
+  for (const [poly, h, mat, col] of BLD) {
+    if (low && h < 100) continue;
+    list.push({ poly, height: h, mat, color: col, floor: h > 150 ? 13 : 12, roofColor: '#9c978a', base: mat === 'windows' && h >= 90 ? { mat: 'stone', height: 16, color: '#b5a98f' } : undefined });
+  }
+  E.buildings(list);
+  // the home-gate and left-field rotundas have no stone neighbours here; the construction crane is left out
+
+  // ---- trees: riverwalk, boulevards, downtown bank, the park lawns
+  const dry = ([x, z]) => !ctx.tools.insidePoly(WATER, x, z);
+  const row = (pts, sp, o) => { const P = []; for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], L = dist(a, b), n = Math.max(1, Math.round(L / sp)); for (let i = 0; i < n; i++) { const t = i / n, dx = (b[0] - a[0]) / L, dz = (b[1] - a[1]) / L, x = a[0] + (b[0] - a[0]) * t - dz * (o.offset || 0), z = a[1] + (b[1] - a[1]) * t + dx * (o.offset || 0); if (dry([x, z])) P.push([x, z]); } } return E.trees(P, o); };
+  row(SHORE_N.slice(21).map(([x, z]) => [x, z]), 28, { offset: 16, seed: 11, size: 30 });
+  row([[-500, -140], [-470, -40], [-390, 70], [-300, 170], [-240, 240], [-170, 330]], 30, { offset: 22, seed: 12 });
+  row([[-500, -140], [-470, -40], [-390, 70], [-300, 170], [-240, 240], [-170, 330]], 30, { offset: -22, seed: 13 });
+  row([[-10, 410], [120, 370], [250, 290], [350, 225], [430, 160]], 30, { offset: 24, seed: 14 });
+  row([[-10, 410], [120, 370], [250, 290], [350, 225], [430, 160]], 30, { offset: -24, seed: 15 });
+  row([[-590, -290], [-480, -380], [-420, -450], [-300, -580]], 36, { offset: 36, seed: 16 });
+  row([[600, -1262], [700, -1175], [800, -1075], [900, -987], [960, -930]], 22, { offset: -30, seed: 17, size: 34 });
+  row([[600, -1262], [700, -1175], [800, -1075], [900, -987], [960, -930]], 22, { offset: -70, seed: 18, size: 34 });
+  row([[30, -1650], [190, -1520], [320, -1400]], 26, { offset: -30, seed: 19 });
+  E.trees([[-480, 1180], [-420, 1230], [-380, 1300], [-330, 1250], [-280, 1330], [-230, 1290], [-180, 1360], [-440, 1330], [-350, 1360], [-300, 1180]], { seed: 20, size: 40 });
+  E.trees([[1030, 760], [1070, 820], [1110, 890], [1140, 950], [1090, 1000], [1050, 950]], { seed: 21 });
+
+  // ---- downtown skyline filler (ESTIMATED: not traced; blocks on the real street directions, heights from a seeded random)
+  {
+    const u = [0.75, 0.66], v = [0.66, -0.75], O = [100, -1650];
+    let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    const cents = BLD.filter((b) => b[0][0][1] < -1100 && b[0][0][0] > -450).map((b) => { let sx = 0, sz = 0; b[0].forEach(([x, z]) => { sx += x; sz += z; }); return [sx / b[0].length, sz / b[0].length, Math.sqrt(Math.abs(b[0].reduce((a, p, i) => a + (p[0] * b[0][(i + 1) % b[0].length][1] - b[0][(i + 1) % b[0].length][0] * p[1]), 0)) / 2) / 2 + 70]; });
+    const fill = [];
+    for (let a = -560; a <= 1300; a += 190) for (let b = 150; b <= 1050; b += 175) {
+      const cx = O[0] + u[0] * a + v[0] * b, cz = O[1] + u[1] * a + v[1] * b, r0 = rnd(), r1 = rnd(), r2 = rnd();
+      if (Math.hypot(cx, cz) > 2450 || cz > -1250) continue;
+      if (cents.some(([x, z, r]) => Math.hypot(x - cx, z - cz) < r + 60)) continue;
+      const w = 120 + 40 * r0, d = 100 + 40 * r1, h = Math.round((70 + 230 * Math.pow(r2, 1.6) * Math.max(0.25, 1 - b / 1300)) / 5) * 5;
+      const P = (du, dv) => [cx + u[0] * du + v[0] * dv, cz + u[1] * du + v[1] * dv];
+      fill.push({ poly: [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)], height: h, mat: r0 > 0.8 ? 'brick' : r1 > 0.8 ? 'precast' : 'windows', color: ['#b2ab99', '#9d9d94', '#c6c0b0', '#8f918a', '#b9a58f'][Math.floor(r2 * 4.99)], floor: 12, roofColor: '#9c978a' });
+    }
+    E.buildings(fill.filter((f) => !low || f.height >= 170));
+  }
+
+  // ---- Acrisure Stadium (ESTIMATED): beyond the wide sheet, about 2,800 ft due west of home plate (from its published
+  // coordinates); a plain oval ring with a lower bowl and a grass field, no text or marks
+  if (!low || true) {
+    const C = [1245, 2480], ring = (a, b, n) => Array.from({ length: n }, (_, k) => [C[0] + Math.sin(k / n * 6.2832) * a, C[1] - Math.cos(k / n * 6.2832) * b]);
+    const n = 28, o1 = ring(330, 400, n), o2 = ring(262, 330, n), o3 = ring(215, 280, n), o4 = ring(190, 255, n), wedges = [];
+    for (let k = 0; k < n; k++) {
+      const j = (k + 1) % n;
+      wedges.push({ poly: [o1[k], o1[j], o2[j], o2[k]], height: 128, mat: 'precast', color: '#b7ad98', roofColor: '#8e8a80', floor: 14 });
+      wedges.push({ poly: [o2[k], o2[j], o3[j], o3[k]], height: 78, mat: 'concrete', color: '#9d998d', roofColor: '#7f7d77' });
+      wedges.push({ poly: [o3[k], o3[j], o4[j], o4[k]], height: 34, mat: 'concrete', color: '#8b8a82', roofColor: '#6f7a66' });
+    }
+    E.buildings(wedges); E.area(o4.slice(), 'lawn', { y: -2.2, color: '#6f8a52' });
+    E.area([[1000, 2230], [1500, 2230], [1500, 2760], [1000, 2760]].map((q) => q).concat([]), 'parking', { y: -2.45, stripes: false, color: '#6f6d68' });
+  }
+  E.lamps(ro_lamps().filter(dry), { height: 24 });
+  function ro_lamps() { const ro = densify(ROOF_OUT, 20), rn = normalsOf(ro, [20, -120]); return byArc(ro, 70, 20).map(({ p }) => { let bi = 0, bd = 1e9; ro.forEach((f, i) => { const d = dist(f, p); if (d < bd) { bd = d; bi = i; } }); return [p[0] + rn[bi][0] * 44, p[1] + rn[bi][1] * 44]; }); }
+}
+
 export default {
   config() {
     return {
@@ -138,9 +365,13 @@ export default {
 
     // palette: Kasota limestone, steel, roof metal, glass
     const LIME = '#cfc3a1', LIME_D = '#aa9f84', LIME_L = '#ddd3b6', STEEL = '#3f4543', ROOFC = '#b9b4a4', GLASS = '#56706c';
-    const mLime = lam(LIME), mLimeD = lam(LIME_D), mLimeL = lam(LIME_L), mSteel = lam(STEEL), mRoof = lam(ROOFC), mGlass = lam(GLASS);
-    const mDark = new THREE.MeshBasicMaterial({ color: '#2a312f', side: THREE.DoubleSide });
-    const mWin = new THREE.MeshBasicMaterial({ color: '#33494a', side: THREE.DoubleSide });
+    // library materials (level 5): Kasota limestone = ashlar stone in three tints, painted steel, standing-seam roof, dark glass
+    const mLime = ctx.mat('stone', LIME), mLimeD = ctx.mat('stone', LIME_D), mLimeL = ctx.mat('precast', LIME_L), mSteel = ctx.mat('steel', STEEL),
+      mRoof = ctx.mat('metalRoof', ROOFC), mGlass = ctx.mat('glass', '#3b4f4d');
+    const mDark = ctx.mat('concrete', '#222a28');                              // arch openings and the soffit: dark, matte (no sky reflection)
+    const mWin = ctx.mat('glass', '#2c4041', { roughness: 0.55 });                                 // window slits
+    const mCone = ctx.mat('metalRoof', '#5d6663', { scale: 0.8 });           // rotunda cone roofs
+    const mClay = ctx.mat('gravel', '#a98a62');                               // bullpen clay
 
     // ---------- helpers
     const tmp = new THREE.Object3D();
@@ -371,7 +602,7 @@ export default {
         bat(new THREE.CylinderGeometry(r + 2.4, r + 2.4, 5, 16, 1, true).translate(x, h - 1, z), mLimeL);
         bat(new THREE.CylinderGeometry(r + 2.4, r + 2.4, 0.4, 16).translate(x, h + 1.5, z), mSteel);
         // steel umbrella roof: open cone plus radial ribs
-        bat(new THREE.ConeGeometry(r + 2, 24, 16, 1, true).translate(x, h + 13.5, z), mSteel);
+        bat(new THREE.ConeGeometry(r + 2, 24, 16, 1, true).translate(x, h + 13.5, z), mCone);
         for (let k = 0; k < (low ? 8 : 16); k++) { const a = (k / (low ? 8 : 16)) * Math.PI * 2; ribs.push(beam([x + Math.sin(a) * (r + 2), h + 1.5, z + Math.cos(a) * (r + 2)], [x, h + 27, z], 1.1)); }
         // arched windows in three rings
         const rings = low ? [14] : [14, 36, 58], nW = low ? 10 : 16;
@@ -385,7 +616,7 @@ export default {
         bat(new THREE.CylinderGeometry(r, r, h, 12, 1, true).translate(x, h / 2, z), mLime);
         bat(new THREE.CylinderGeometry(r + 1.5, r + 1.5, 4, 12, 1, true).translate(x, h - 2, z), mLimeL);
         bat(new THREE.CylinderGeometry(r + 0.2, r + 0.2, 0.4, 12).translate(x, h, z), mSteel);
-        bat(new THREE.ConeGeometry(r + 1.5, 9, 12).translate(x, h + 4.5, z), mSteel);
+        bat(new THREE.ConeGeometry(r + 1.5, 9, 12).translate(x, h + 4.5, z), mCone);
       }
       inst(archGeo, mDark, archM); instQ(mSteel, ribs);
     }
@@ -443,7 +674,7 @@ export default {
       // bullpens behind the left-center wall: two sunken clay strips
       for (const [dg, ww] of [[-21, 70], [-12, 70]]) {
         const rr = wallR(spec, dg) + 14, aa = dg * D2R, px = rr * Math.sin(aa), pz = -rr * Math.cos(aa);
-        const pen = ctx.add(new THREE.PlaneGeometry(ww, 24).rotateX(-Math.PI / 2), lam('#a98a62')); pen.position.set(px, 0.3, pz);
+        const pen = ctx.add(new THREE.PlaneGeometry(ww, 24).rotateX(-Math.PI / 2), mClay); pen.position.set(px, 0.3, pz);
       }
     }
 
@@ -467,9 +698,14 @@ export default {
     }
 
     flush();
+    // the generic build lays a 530 ft sidewalk disc around the park at y = -1.5; the surroundings replace it
+    ctx.G.children.slice().forEach((o) => { if (o.geometry && o.geometry.type === 'CircleGeometry' && o.geometry.parameters.radius < 2000) ctx.remove(o); });
+    surroundings(ctx);
 
     // ---------- 9. remove generic parts that conflict, add views
     if (parts.scoreboard) ctx.remove(parts.scoreboard);
+    views.district = { pos: [-1250, 1100, 1150], look: [250, 40, -800], orbit: true, label: 'Neighborhood' };
+    views.river = { pos: [500, 14, -85], look: [-110, 70, -800], label: 'Riverwalk' };
     views.gate = { pos: [70, 34, 420], look: [10, 50, 230], label: 'Home Gate' };
     views.board = { pos: [90, 60, -170], look: [bd.x, 60, bd.z], label: 'Main Board' };
     views.roof = { pos: [262, 98, 8], look: [-170, 100, -60], label: 'Roof & Lights' };

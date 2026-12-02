@@ -41,6 +41,28 @@
 //  hangers, column positions and angles, gate positions and bay rhythm, terrace tier depth curves and the exact upper deck height behind home
 //  (about 109 ft), upper-deck rim along the foul lines, right-field board position along the arc and its height (104 ft), clock tower height,
 //  facade colors, exact tower spacing (photo 7 gives 144-152 ft), the home-side glass lean.
+// LEVEL 5 (surroundings and real materials; the shared sun, shadows and ctx.mat library):
+//  A SURROUNDINGS (everything in ctx.parts.surroundings, drawn with ctx.tools.env). Traced from wide_plain.png (wide mosaic, 1.64 ft/px, registered
+//    to the module's plan: the roof stacks, the mound and the old-stadium-site diamond line up in the overlay checks). Measured by tracing crops with a
+//    100 ft grid (about +-30 ft): the Menomonee River (85 ft wide) with two beam bridges; I-94 as two 3-lane carriageways with a grass median; the
+//    ring road (44 ft, 4 lanes) round the lots and the hill; the east loop ramp, the interchange ramps and pond at the north; the approach viaduct over
+//    I-94 (56 ft wide, rising to 30 ft) and the ramp viaduct (34 ft wide, 22 ft); the service roads east and west of Helfaer Field; parking lots
+//    (south, west, east, the north lots with 9 x 18 ft stalls and instanced cars, two far lots across the river, two gravel yards); lawns, medians and the
+//    plaza ring (outer edge = facade runs offset 48-100 ft) with brick paver patches; Helfaer Field (turf fan 205 ft, clay infield, three sheds); the
+//    Story Hill woods (31 ft grid with jitter, kept off roads and buildings), parkland with sparse trees, river-bank
+//    trees (1,540 instanced trees in all), street lights; 34 buildings: river-bank sheds, the pump house (hip roof, copper tone), yard shed, the veterans' campus cluster (brick, hip roofs).
+//    Height method: no building stands in the roof shadow, so heights come from storeys and from shadow lengths on the sheet with ratio about 0.8
+//    (calibrated on the right roof stack: deck about 200 ft, its shadow edge lands about 150-165 ft inside the infield; cross-checked on the ramp viaduct).
+//    Campus blocks 4-5 storeys (40-58 ft), sheds 14-17 ft, pump house 24 ft. Plain blank walls: no signs, logos or text on any surrounding building.
+//    The annex name text of level 4 was removed (no text on buildings).
+//  C MATERIALS: brick (facade, piers, gates, tower, annex base), precast (cornice band, gate canopies, annexes, terrace fascia), stone (base), steel
+//    (track beam, columns, pivot frame, scoreboard towers, lamp frames), glass (storefront, green curtain glass at 72 % opacity, terrace suites,
+//    window panes), membrane (the fan roof, opaque and 2 ft thick so it casts shadows and nothing leaks), metalRoof (clock tower roof), concrete (annex roofs).
+//    Facade bases now start at the ground (-3 ft) so nothing floats. Seats keep the generic seat-row texture.
+// STILL ESTIMATED (level 5): lot outlines and the grass dividers inside the south lots (hand traced, +-30 ft), interchange ramp geometry, road widths and
+//  lane counts, viaduct heights (only the shadow gives them: about 22-30 ft), all building heights, the wide gravel yards, tree sizes and positions (the sheet
+//  is leafless; positions follow the dark woods mass, not single trees), the river bridge decks (14 ft), footpaths and small drives in the campus (left out),
+//  cars (random in the north lots), the rail line at the far west edge of the sheet, everything beyond the sheet diamond (plain parkland and ground).
 const D2R = Math.PI / 180;
 const PV = [36, 200];                         // roof pivot (plan)
 const R0 = 26, R1 = 616;                      // panel hub and far-end radius from the pivot
@@ -156,8 +178,11 @@ export default {
     // ---- palette
     const BRICK = '#9c5c44', BRICK2 = '#8a4f3b', CREAM = '#e0d6b8', STEEL = '#59635f', STEEL2 = '#7b8580', DARK = '#2d3b42', COPPER = '#7f9c8c';
     const ROOF = '#c3ccc0', ROOF_EDGE = '#8d9992', GLASS = '#6f8f94';
-    const mBrick = lam(BRICK), mCream = lam(CREAM), mStone = lam('#a69a82'), mSteel = lam(STEEL), mGlass = lam(GLASS, { transparent: true, opacity: 0.55, depthWrite: false });
-    const mDark = basic(DARK), mCopper = lam(COPPER), mBrick2 = lam(BRICK2);
+    // LEVEL 5 materials: library kinds tinted with the module's muted colours (see the top comment)
+    const M5 = ctx.mat;
+    const mBrick = M5('brick', BRICK), mCream = M5('precast', CREAM), mStone = M5('stone', '#a69a82'), mSteel = M5('steel', STEEL);
+    const mGlass = M5('glass', '#3f5a5c', { opacity: 0.72 });            // green curtain glass: dark, slightly see-through
+    const mDark = basic(DARK), mCopper = M5('metalRoof', COPPER, { scale: 0.6 }), mBrick2 = M5('brick', BRICK2);
 
     // ---- remove generic parts that are replaced
     ctx.remove(parts.lights); ctx.remove(parts.scoreboard);
@@ -165,8 +190,8 @@ export default {
     // =============================================================================================
     // 1. ROOF. Fixed trapezoid panels + five wedge panels about the pivot; hooks into the generic roof toggle.
     // =============================================================================================
-    const roofMats = [lam(ROOF), lam(ROOF_EDGE)];
-    const movMats = [lam(ROOF, { transparent: true, opacity: 0.72, depthWrite: false }), lam(ROOF_EDGE)];
+    const roofMats = [M5('membrane', ROOF, { scale: 3 }), M5('steel', ROOF_EDGE)];
+    const movMats = [M5('membrane', ROOF, { scale: 3 }), M5('steel', ROOF_EDGE)];     // opaque: casts shadows, nothing leaks through
     const NR = low ? 8 : 14;
     // arch on one edge of a moving panel (local coordinates around the pivot)
     const panelGeo = (thLo, thHi, archSides) => {
@@ -176,6 +201,9 @@ export default {
       const ths = [thLo, (thLo + thHi) / 2, thHi];
       for (let i = 0; i < NR; i++) for (let j = 0; j < 2; j++) {
         gb.quad(0, pt(ths[j], rs[i], HM(rs[i])), pt(ths[j + 1], rs[i], HM(rs[i])), pt(ths[j + 1], rs[i + 1], HM(rs[i + 1])), pt(ths[j], rs[i + 1], HM(rs[i + 1])));
+      }
+      for (let i = 0; i < NR; i++) for (let j = 0; j < 2; j++) {      // 2 ft underside sheet: gives the roof thickness (no light leaks)
+        gb.quad(1, pt(ths[j], rs[i], HM(rs[i]) - 2), pt(ths[j], rs[i + 1], HM(rs[i + 1]) - 2), pt(ths[j + 1], rs[i + 1], HM(rs[i + 1]) - 2), pt(ths[j + 1], rs[i], HM(rs[i]) - 2));
       }
       const T = 12;                                                   // edge truss depth
       for (const th of [thLo, thHi]) for (let i = 0; i < NR; i++) gb.quad(1, pt(th, rs[i], HM(rs[i])), pt(th, rs[i + 1], HM(rs[i + 1])), pt(th, rs[i + 1], HM(rs[i + 1]) - T), pt(th, rs[i], HM(rs[i]) - T));
@@ -216,6 +244,7 @@ export default {
       const P = (t, s) => { const a = e(t), b = o(t); const x = a[0] + (b[0] - a[0]) * s, z = a[1] + (b[1] - a[1]) * s; return [x, HF(rOf(x, z)), z]; };
       for (let i = 0; i < NL; i++) for (let j = 0; j < NW; j++) gb.quad(0, P(i / NL, j / NW), P(i / NL, (j + 1) / NW), P((i + 1) / NL, (j + 1) / NW), P((i + 1) / NL, j / NW));
       const T = 12, dn = (p) => [p[0], p[1] - T, p[2]];
+      for (let i = 0; i < NL; i++) for (let j = 0; j < NW; j++) { const d2 = (p) => [p[0], p[1] - 2, p[2]]; gb.quad(1, d2(P(i / NL, j / NW)), d2(P((i + 1) / NL, j / NW)), d2(P((i + 1) / NL, (j + 1) / NW)), d2(P(i / NL, (j + 1) / NW))); }   // 2 ft underside
       for (const s of [0, 1]) for (let i = 0; i < NL; i++) { const a = P(i / NL, s), b = P((i + 1) / NL, s); gb.quad(1, a, b, dn(b), dn(a)); }
       for (const t of [0, 1]) { const a = P(t, 0), b = P(t, 1); gb.quad(1, a, b, dn(b), dn(a)); }
       for (const t of [0.12, 0.26, 0.4, 0.54, 0.68, 0.82, 0.95]) { const a = P(t, 0), b = P(t, 1); gb.beam(1, [a[0], a[1] - 9, a[2]], [b[0], b[1] - 9, b[2]], 3, 4); }
@@ -284,7 +313,7 @@ export default {
       }
       sg.box(0, tp[0], topY - 2, tp[1], 18, 8, 14, 0);
     }
-    ctx.add(sg.geo(THREE, 2), [mSteel, lam('#a3a396')]);
+    ctx.add(sg.geo(THREE, 2), [mSteel, M5('steel', '#a3a396')]);
 
     // lamp banks: on the inner edge skirts of the fixed panels and on the outfield track beam (instanced)
     {
@@ -311,7 +340,7 @@ export default {
         bank(PV[0] + dx * (h[2] - 18), ringTop + 5, PV[1] + dz * (h[2] - 18), -dx, -dz, 24, 11);
       }
       const mk = (geo, mat, list) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((mx, i) => m.setMatrixAt(i, mx)); m.instanceMatrix.needsUpdate = true; G.add(m); return m; };
-      mk(bx(), lam('#404946'), frames);
+      mk(bx(), M5('steel', '#404946'), frames);
       mk(new THREE.PlaneGeometry(1, 1), basic('#f4ecc8'), lamps.map((mx) => mx));
     }
 
@@ -331,7 +360,7 @@ export default {
     ];
     const CORN = 50;                                       // brick cornice height (photo 2: first cornice, car-height scale; photo 3: band top)
     const sideTop = (p) => Math.max(100, HF(rOf(p[0], p[1])) - 12);
-    const mPre = lam('#b4b2a5'), mPreD = lam('#9a988c'), mDarkG = lam('#34484e'), mPanel = lam('#7f8b86'), mMull = lam('#97a19b');
+    const mPre = M5('precast', '#b4b2a5'), mPreD = M5('precast', '#9a988c'), mDarkG = M5('glass', '#34484e'), mPanel = M5('steel', '#7f8b86'), mMull = M5('steel', '#97a19b');
     const fb = new GB();                                   // 0 brick 1 cream 2 stone 3 glass 4 dark glass 5 precast 6 gray panel 7 precast dark 8 mullion
     const nstrip = (run, m, y0, y1, d) => {
       for (let i = 0; i < run.p.length - 1; i++) {
@@ -356,7 +385,7 @@ export default {
     const GLASS_TOP = ringTop - 22;
     for (const run of runs) {
       const k = run.kind;
-      nstrip(run, 2, 0, 4, 1.4); nledge(run, 2, 4, 0, 1.4);                              // stone base
+      nstrip(run, 2, -3, 4, 1.4); nledge(run, 2, 4, 0, 1.4);                              // stone base
       if (k === 'arc') {
         nstrip(run, 4, 4, 30, 0.6);                                                      // dark storefront glass
         nstrip(run, 5, 30, 58, 1.8); nledge(run, 5, 30, 0, 1.8);                           // light precast band
@@ -417,7 +446,7 @@ export default {
           }
         }
       }
-      mkInst(bx(), mBrick2, pierB); mkInst(bx(), mPre, pierP); mkInst(new THREE.PlaneGeometry(1, 1), basic('#33444b'), wins);
+      mkInst(bx(), mBrick2, pierB); mkInst(bx(), mPre, pierP); mkInst(new THREE.PlaneGeometry(1, 1), M5('glass', '#33444b'), wins);
       mkInst(bx(), mSteel, posts); mkInst(bx(), mPreD, brk);
     }
 
@@ -428,7 +457,7 @@ export default {
         const yaw = Math.atan2(nx, nz), c = Math.cos(yaw), s = Math.sin(yaw);
         const W = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
         const at = (lx, ly, lz, sx, sy, sz, m) => { const p = W(lx, lz); gb.box(m, p[0], ly, p[1], sx, sy, sz, yaw); };
-        at(0, 25, 7, w, 50, 20, 0);                         // brick body to the 50 ft cornice
+        at(0, 23.5, 7, w, 53, 20, 0);                       // brick body to the 50 ft cornice
         at(0, 51, 7.5, w + 5, 4, 24, 1);                    // cornice
         at(0, 15, 17.3, w * 0.6, 30, 0.8, 2);               // glazed opening
         at(0, 31.5, 17.6, w * 0.66, 3, 1.4, 1);             // lintel
@@ -449,7 +478,7 @@ export default {
       const TX = -139, TZ = 228, yaw = 0.7, c = Math.cos(yaw), s = Math.sin(yaw);
       const W = (lx, lz) => [TX + lx * c + lz * s, TZ - lx * s + lz * c];
       const at = (lx, ly, lz, sx, sy, sz, m) => { const p = W(lx, lz); gb.box(m, p[0], ly, p[1], sx, sy, sz, yaw); };
-      at(0, 3, 0, 40, 6, 40, 1);                                                    // plinth
+      at(0, 1.5, 0, 40, 9, 40, 1);                                                  // plinth
       at(0, 41, 0, 34, 70, 34, 0);                                                  // brick shaft
       at(0, 24, 0, 37, 2.5, 37, 1); at(0, 52, 0, 37, 2.5, 37, 1);                    // string courses
       for (const sx of [-7, 7]) { at(sx, 36, 17.2, 5, 24, 0.8, 2); at(sx, 36, -17.2, 5, 24, 0.8, 2); at(17.2, 36, sx, 0.8, 24, 5, 2); at(-17.2, 36, sx, 0.8, 24, 5, 2); }
@@ -465,23 +494,16 @@ export default {
 
     // corner annexes: light precast block over a brick base (photo 1, 3); plain ballpark name on the left annex face (photo 3)
     {
-      const mAn = lam('#aaa89c'), mAnRoof = lam('#6e7570');
+      const mAn = M5('precast', '#aaa89c'), mAnRoof = M5('concrete', '#6e7570');
       for (const poly of [ANNEX_L, ANNEX_R]) {
         const sh = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
-        const g = new THREE.ExtrudeGeometry(sh, { depth: 46, bevelEnabled: false }); g.rotateX(-Math.PI / 2);
+        const g = new THREE.ExtrudeGeometry(sh, { depth: 49, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -3, 0);
         ctx.add(g, [mAnRoof, mAn]);
         const cx = poly.reduce((a, q) => a + q[0], 0) / poly.length, cz = poly.reduce((a, q) => a + q[1], 0) / poly.length;
         const sh2 = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(cx + (x - cx) * 1.012, -(cz + (z - cz) * 1.012))));
-        const g2 = new THREE.ExtrudeGeometry(sh2, { depth: 24, bevelEnabled: false }); g2.rotateX(-Math.PI / 2);
+        const g2 = new THREE.ExtrudeGeometry(sh2, { depth: 27, bevelEnabled: false }); g2.rotateX(-Math.PI / 2); g2.translate(0, -3, 0);
         ctx.add(g2, [mBrick2, mBrick2]);
       }
-      const tex = tools.textTexture((g, w, h) => {
-        g.fillStyle = '#3a2d27'; g.fillRect(0, 0, w, h);
-        g.fillStyle = '#c8a964'; g.font = 'bold 66px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('AMERICAN FAMILY FIELD', w / 2, h / 2 + 3);
-      }, 1024, 96);
-      const mid = [(-398 - 505) / 2, (-312 - 205) / 2], nrm = [-Math.SQRT1_2, -Math.SQRT1_2];
-      const sign = ctx.add(new THREE.PlaneGeometry(116, 10.8), new THREE.MeshBasicMaterial({ map: tex }));
-      sign.position.set(mid[0] + nrm[0] * 1.2, 30, mid[1] + nrm[1] * 1.2); sign.rotation.y = Math.atan2(nrm[0], nrm[1]);
     }
 
     // =============================================================================================
@@ -489,7 +511,7 @@ export default {
     // =============================================================================================
     // 4a. outfield corner terrace tiers over the loge seats (photo 5: loge top about 55 ft, glass suite band 56-72 ft, terrace rows 82-125 ft)
     {
-      const mSuite = lam('#34484e'), mShadeT = lam('#6d746f');
+      const mSuite = M5('glass', '#34484e'), mShadeT = M5('concrete', '#6d746f');
       const seatM = ctx.M[ctx.MAT.SEAT];
       const tab = (T, v) => { if (v <= T[0][0]) return T[0][1]; for (let i = 1; i < T.length; i++) if (v <= T[i][0]) return T[i - 1][1] + (T[i][1] - T[i - 1][1]) * (v - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); return T[T.length - 1][1]; };
       const terrace = (a, b, T) => {
@@ -516,7 +538,7 @@ export default {
         g.fillStyle = 'rgba(255,255,255,0.05)'; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 1);
       }, 256, 128);
       const mBoard = new THREE.MeshBasicMaterial({ map: boardTex });
-      const mFrame = lam('#3b464a'), mTow = lam('#59655d'), mBack = lam('#2f393d');
+      const mFrame = M5('steel', '#3b464a'), mTow = M5('steel', '#59655d'), mBack = M5('steel', '#2f393d');
       const sb = new GB();                                   // 0 frame, 1 tower steel, 2 back
       // lattice tower: four legs, rings every 14 ft, X braces on the front and back faces and single braces on the sides
       const tower = (cx, cz, w, d, h) => {
@@ -570,11 +592,209 @@ export default {
     }
 
     // =============================================================================================
-    // 5. VIEWS
+    // 5. SURROUNDINGS (level 5): lots, roads, the Menomonee valley, the hill woods; see the top comment
+    // =============================================================================================
+    {
+      const E = tools.env, ins = tools.insidePoly;
+      const rnd = (seed) => { let a = seed >>> 0; return () => ((a = (Math.imul(a, 1664525) + 1013904223) >>> 0) / 4294967296); };
+      // pixel -> model feet for the crops of wide_plain.png I traced from: origin (x0, z0), feet per pixel s
+      const px = (x0, z0, s) => (a) => a.map(([u, v]) => [Math.round(x0 + u * s), Math.round(z0 + v * s)]);
+      const NW = px(-1500, -1500, 1.25), NE = px(0, -1500, 1.25), SW = px(-1500, 0, 1.25), SE = px(0, 0, 1.25);
+      const K = 1000 / 1200, TN = px(-500, -1500, K), TNW = px(-1500, -1500, K), TE = px(500, -500, K), TS = px(-500, 500, K), TW = px(-1500, -500, K);   // 1,000 ft crops at 1.2 px/ft
+      const sm = (pts, step = 30) => resample(pts, step, THREE, true);
+      const nrm = (pts, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [-dz / l, dx / l]; };
+      const side = (pts, d) => pts.map((p, i) => { const n = nrm(pts, i); return [p[0] + n[0] * d, p[1] + n[1] * d]; });
+      const ribbon = (pts, w) => [...side(pts, w), ...side(pts, -w).reverse()];
+      const rect = (cx, cz, len, wid, deg) => { const a = deg * D2R, c = Math.cos(a), s = Math.sin(a); return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => [cx + i * len / 2 * c - j * wid / 2 * s, cz + i * len / 2 * s + j * wid / 2 * c]); };
+      const scatter = (poly, sp, seed, excl = []) => {
+        const R = rnd(seed), out = []; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (const [x, z] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
+        for (let x = x0; x < x1; x += sp) for (let z = z0; z < z1; z += sp) {
+          const a = x + (R() - 0.5) * sp * 0.9, b = z + (R() - 0.5) * sp * 0.9;
+          if (ins(poly, a, b) && !excl.some((e) => ins(e, a, b))) out.push([a, b]);
+        }
+        return out;
+      };
+      const along = (pts, step, off) => { const q = resample(pts, step, THREE, false); return off ? side(q, off) : q; };
+      const Y_BASE = -2.45, Y_LOT = -2.3, Y_PAVE = -2.15;
+
+      E.ground(2400, { color: '#8e8c7c' });
+
+      // ---- base land: parkland east of the ring road, hill woods floor, valley slope along the river, interchange lawns
+      const PARK = [[540, -1200], [690, -1440], [2000, -130], [2000, 620], [1100, 1520], [700, 1480], [900, 1430], [1000, 1300], [1000, 1000], [930, 800], [850, 700], [700, 620], [560, 560], [470, 480], [430, 300], [440, 60], [500, -120], [545, -300], [575, -500], [560, -900], [540, -1200]];
+      E.area(PARK, 'lawn', { y: Y_BASE, color: '#7c7b57' });
+      const WOODS = [[570, -1370], [710, -1390], [1010, -1170], [1010, -760], [1060, -600], [1120, -420], [1110, -250], [1050, -100], [990, 40], [1000, 260], [1060, 400], [1090, 560], [1020, 650], [1000, 760], [1060, 900], [1100, 1000], [1100, 1400], [1000, 1480], [960, 1360], [1000, 1200], [1000, 1075], [960, 950], [925, 800], [875, 725], [775, 662], [650, 612], [537, 562], [462, 475], [420, 300], [415, 150], [440, 0], [480, -120], [540, -250], [570, -420], [620, -560], [580, -700], [560, -900], [540, -1100], [540, -1250]];
+      E.area(WOODS, 'lawn', { y: Y_BASE + 0.05, color: low ? '#667047' : '#6f7550' });
+      E.area(NE(([[0, 0], [410, 0], [400, 100], [430, 180], [520, 250], [540, 350], [450, 372], [330, 425], [270, 500], [180, 560], [80, 600], [0, 600]])), 'lawn', { y: Y_BASE, color: '#7e8056' });
+      const VALLEY = ribbon(sm(TNW([[1300, -70], [1200, 30], [1060, 170], [930, 300], [820, 390], [720, 480], [610, 590], [500, 690], [400, 790], [330, 880], [270, 990], [200, 1080], [140, 1150], [30, 1250]]), 30), 120);
+      E.area(VALLEY, 'lawn', { y: Y_BASE, color: '#767651' });
+
+      // ---- Menomonee River (about 85 ft wide) with its two road bridges
+      const RIV = sm(TNW([[1360, -130], [1200, 30], [1060, 170], [930, 300], [820, 390], [720, 480], [610, 590], [500, 690], [400, 790], [330, 880], [270, 990], [200, 1080], [140, 1150], [30, 1250]]), 30);
+      E.area(ribbon(RIV, 42), 'water', { y: -2.25, color: '#52625a' });
+      E.bridge(TNW([[742, 296], [935, 485]]), { type: 'beam', width: 40, height: 14, color: '#a59d8a' });                    // upper river bridge (Menomonee, beam)
+      E.bridge([[-1520, -618], [-1330, -500]], { type: 'beam', width: 52, height: 14, color: '#a59d8a' });                      // lower river bridge
+      // river bank trees (deciduous, both banks)
+      E.trees(side(RIV, 60).concat(side(RIV, -62)).filter((_, i) => i % 1 === 0).map((p, i) => [p[0] + ((i * 37) % 13) - 6, p[1] + ((i * 53) % 11) - 5]), { size: 40, seed: 11 });
+      E.trees(scatter(ribbon(RIV, 85), 34, 21, [ribbon(RIV, 46)]), { size: 36, seed: 12 });
+
+      let ring0 = [];
+      // ---- plaza ring around the ballpark (outer edge follows the facade runs; brick paving)
+      {
+        const ring = [];
+        const addRun = (run, rev, d) => { const p = rev ? [...run.p].reverse() : run.p, n = rev ? [...run.n].reverse() : run.n; p.forEach((q, i) => ring.push([q[0] + n[i][0] * d, q[1] + n[i][1] * d])); };
+        addRun(runs[0], false, 100); addRun(runs[1], false, 55); addRun(runs[2], false, 48); addRun(runs[3], true, 80); addRun(runs[4], true, 48); addRun(runs[5], true, 55);
+        E.area(ring, 'plaza', { y: Y_PAVE, color: '#c2b49a' });
+        ring0 = ring;
+      }
+
+      // ---- parking: one big lot field around the ballpark (west, south, east), plus the north lots with stalls and cars
+      const LOT_ALL = [
+        ...SW([[650, 110], [555, 330], [515, 440], [520, 520], [560, 560], [545, 650], [520, 720], [535, 790], [600, 830]]),
+        [-725, 1125], [-640, 1250], [-500, 1280], [-310, 1345], [0, 1457], [300, 1465], [600, 1435], [750, 1395], [850, 1370], [920, 1335], [957, 1285], [970, 1200], [964, 1075], [932, 955], [895, 810], [845, 735], [755, 690], [640, 642], [527, 592], [450, 505], [385, 310],
+        ...[...HULL].reverse().slice(0, 8), [-478, -178], [-600, -60], [-690, 110]];
+      E.area(LOT_ALL, 'parking', { y: Y_LOT, color: '#bdb6a2', stripes: false });
+      const LOT_A = [[-112, -665], [145, -668], [147, -540], [-112, -538]], LOT_B = [[175, -665], [275, -640], [275, -545], [178, -545]], LOT_C = [[400, -540], [485, -505], [490, -405], [420, -395]];
+      const LOT_NE = NE([[300, 450], [420, 400], [500, 450], [520, 540], [450, 600], [350, 610], [310, 560]]);
+      const LOT_WC = TW([[0, 420], [120, 230], [250, 150], [330, 230], [240, 430], [120, 600], [0, 640]]);
+      for (const l of [LOT_A, LOT_B, LOT_C, LOT_NE, LOT_WC]) E.area(l, 'parking', { y: Y_LOT, color: '#8f8c82' });
+      E.area(NW([[240, 830], [235, 745], [540, 520], [700, 430], [800, 430], [860, 480], [905, 570], [905, 640], [760, 775], [680, 860], [615, 950], [585, 1050], [420, 945]]), 'parking', { y: Y_LOT, color: '#bdb6a2', stripes: false });
+      E.area(NW([[700, 270], [870, 170], [975, 300], [880, 360], [720, 300]]), 'parking', { y: Y_LOT, color: '#b0a996', stripes: false });
+      E.area([[-337, -1000], [-196, -1075], [-33, -917], [-60, -870], [-250, -808], [-300, -840]], 'parking', { y: Y_LOT, color: '#b3ac99', stripes: false });
+      E.area([[-1500, -1500], [-1130, -1500], [-1000, -1370], [-960, -1337], [-960, -1250], [-1010, -1230], [-1130, -1100], [-1260, -940], [-1370, -830], [-1500, -720]], 'parking', { y: Y_LOT, color: '#b6ae9a', stripes: false });
+      E.area(TW([[240, 590], [400, 330], [560, 300], [700, 480], [760, 620], [700, 760], [600, 850], [500, 970], [300, 950], [230, 780]]), 'gravel', { y: Y_LOT + 0.05, color: '#8d8470' });
+      E.area(TW([[0, 780], [200, 800], [290, 980], [180, 1130], [0, 1200]]), 'gravel', { y: Y_LOT + 0.05, color: '#8a7f6a' });
+      // grass dividers inside the lots (traced strips)
+      const strip = (pts, w, y = Y_LOT + 0.08) => E.area(ribbon(pts, w / 2), 'lawn', { y, color: '#6f7a4d' });
+      for (const p of [SE([[190, 340], [240, 450], [300, 560]]), SE([[345, 350], [400, 430], [550, 520]]), SE([[300, 580], [350, 650]]), SE([[95, 830], [165, 780], [340, 710]]), SE([[380, 725], [440, 850], [520, 990], [590, 1130]]), SE([[90, 820], [110, 960], [130, 1100]]), SE([[740, 650], [760, 800]]),
+        SW([[600, 330], [560, 440]]), SW([[560, 330], [610, 400]]), SW([[640, 880], [720, 930], [800, 980]]), SW([[480, 780], [520, 800], [600, 830]]), SE([[790, 840], [790, 1000], [760, 1090]])]) strip(p, 16);
+      // medians along the ring road and landscaped island south of the old stadium site
+      E.area(TS([[265, 590], [330, 580], [420, 600], [420, 670], [320, 680], [275, 650]]), 'lawn', { y: Y_LOT + 0.08, color: '#667a4c' });
+      E.area(TS([[420, 0], [680, 0], [685, 100], [640, 200], [500, 225], [420, 170]]), 'lawn', { y: Y_LOT + 0.08, color: '#6e7c4e' });
+
+      // ---- Helfaer Field (the old County Stadium site): turf, infield clay, small buildings, trees
+      {
+        const H = [0, 871], uL = [-0.985, -0.17], uR = [0.17, -0.985];
+        const P = (a, b) => [H[0] + uL[0] * a + uR[0] * b, H[1] + uL[1] * a + uR[1] * b];
+        const arc = [H]; for (let k = 0; k <= 18; k++) { const t = (k / 18) * Math.PI / 2, r = 205; arc.push(P(r * Math.cos(t), r * Math.sin(t))); }
+        E.area(arc, 'lawn', { y: Y_LOT + 0.12, color: '#6f8654' });
+        E.area([P(-6, -6), P(100, -6), P(100, 100), P(-6, 100)].map((q, i, a) => [q[0], q[1]]), 'gravel', { y: Y_LOT + 0.2, color: '#a9825f' });
+        E.area([P(18, 18), P(82, 18), P(82, 82), P(18, 82)], 'lawn', { y: Y_LOT + 0.28, color: '#6a8350' });
+        E.area(ribbon([P(215, -10), ...Array.from({ length: 19 }, (_, k) => { const t = (k / 18) * Math.PI / 2; return P(215 * Math.cos(t), 215 * Math.sin(t)); }), P(-10, 215)], 8), 'gravel', { y: Y_LOT + 0.16, color: '#9a8466' });
+        E.buildings([
+          { poly: TS([[610, 495], [650, 495], [655, 570], [615, 575]]), height: 20, mat: 'stucco', color: '#c8bda6', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
+          { poly: TS([[645, 235], [690, 235], [690, 290], [645, 290]]), height: 14, mat: 'stucco', color: '#c4bca6', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
+          { poly: TS([[365, 420], [425, 440], [420, 462], [362, 445]]), height: 11, mat: 'stucco', color: '#bdb6a0', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
+          { poly: TS([[655, 380], [690, 375], [695, 480], [660, 485]]), height: 30, mat: 'precast', color: '#b4b0a2', roofColor: '#8a8d86' },
+        ]);
+        E.trees(TS([[395, 215], [420, 235], [370, 245], [440, 100], [700, 40], [650, 20], [560, 140], [520, 20], [420, 60], [410, 480], [350, 500], [330, 480], [320, 625], [380, 640], [700, 540], [715, 520]]), { size: 34, seed: 31 });
+      }
+
+      // ---- roads
+      const road = (pts, w, o = {}, step = 30) => E.road(sm(pts, step), w, { sidewalk: 0, ...o });
+      const F_NW = [[-1500, 760], [-1380, 690], [-1300, 600], [-1150, 450], [-1000, 300], [-870, 150], [-760, 20], [-700, -100], [-590, -250], [-500, -400], [-440, -500], [-350, -610], [-256, -700], [-130, -745], [0, -770], [250, -890], [450, -1030], [600, -1200], [700, -1330], [800, -1460], [900, -1590]];
+      const dual = (pts, off, w, o = {}) => { for (const sg of [1, -1]) road(side(sm(pts, 40), sg * off), w, { lanes: 3, color: '#6f6d68', ...o }, 40); E.area(ribbon(sm(pts, 40), off - w / 2 + 1), 'lawn', { y: -2.2, color: '#7c7a5a' }); };
+      dual(F_NW, 40, 56);                                                                                    // I-94: two carriageways, 3 lanes each, grass median
+      const RING = [[-775, 40], [-860, 200], [-915, 330], [-950, 450], [-985, 560], [-1000, 700], [-995, 830], [-960, 960], [-900, 1100], [-790, 1225], [-640, 1300], [-500, 1312], [-310, 1375], [0, 1487], [300, 1495], [600, 1465], [750, 1425], [850, 1400], [950, 1362], [987, 1300], [1000, 1200], [994, 1075], [962, 950], [925, 800], [875, 725], [775, 662], [650, 612], [537, 562], [462, 475], [412, 287], [395, 150], [400, 62], [455, -20], [495, -120], [520, -250], [552, -380], [550, -500]];
+      road(RING, 44, { lanes: 4, sidewalk: 6 }, 36);                                                         // ring road around the lots and the hill
+      road(NE([[330, 430], [430, 372], [515, 385], [560, 450], [572, 530], [550, 600], [500, 650], [440, 700], [430, 760], [440, 800]]), 28, { lanes: 2 });   // east loop ramp
+      road(TS([[690, 0], [720, 330], [745, 580], [770, 1200]]), 36, { lanes: 2, sidewalk: 5 });           // service road east of the old stadium site
+      road([[-250, 400], ...TS([[350, 40], [350, 200], [330, 330], [300, 450], [250, 600], [200, 700], [120, 850], [40, 950]]), [-467, 1292]], 34, { lanes: 2, sidewalk: 5 });
+      road(TW([[0, -30], [130, 40], [250, 100], [380, 190], [470, 240], [560, 300], [680, 390], [790, 470], [830, 520]]), 44, { lanes: 4, sidewalk: 6 });    // road from the lower river bridge to I-94
+      road(TW([[480, 170], [600, 120], [760, 40], [900, -50], [1050, -170]]), 34, { lanes: 2, sidewalk: 5 });
+      road(TN([[0, 10], [70, 110], [150, 230], [250, 330], [370, 440]]), 52, { lanes: 4 });               // from the north to the interchange
+      road(TN([[480, 390], [560, 290], [660, 210], [780, 195], [900, 215], [985, 290], [1010, 400], [990, 500], [930, 580], [850, 630]]), 26, { lanes: 2 });   // loop ramp round the pond
+      road(TN([[660, 0], [690, 90], [720, 170], [790, 190], [900, 175], [1050, 150], [1200, 165]]), 26, { lanes: 2 });
+      const RV = [[-875, -1252], [-790, -1175], [-720, -1112], [-640, -1125], [-525, -1062], [-437, -1000], [-375, -912], [-337, -800]];
+      road(RV.slice(2), 36, { lanes: 2 });                                                                    // east of the river
+      E.viaduct(sm([[-337, -800], [-318, -700], [-285, -600], [-240, -512]], 20), 34, (s) => Math.min(22, s * 0.1, (300 - s) * 0.1), { lanes: 2, color: '#b0a894' });     // ramp over I-94
+      const V1 = TN([[380, 470], [560, 590], [760, 720], [900, 800], [1020, 870], [1100, 960], [1180, 1040]]);
+      E.viaduct(sm(V1, 25), 56, (s) => Math.max(0, Math.min(30, s * 0.08, (730 - s) * 0.08)), { lanes: 4, color: '#b0a894' });    // approach viaduct over I-94
+      // service strips, aprons and the ticket booth near the north lots
+      road([[-300, -480], [-215, -505], [-60, -535], [150, -535], [260, -540], [380, -545]], 30, { lanes: 2, sidewalk: 5 });
+
+      // ---- buildings (few: this is mostly lots and woods); heights from shadows (ratio about 0.8) or storeys
+      const B = [];
+      const bl = (poly, h, o = {}) => B.push({ poly, height: h, ...o });
+      const MR = { roofMat: 'metalRoof', roofColor: '#6b7a73' };
+      bl(TNW([[785, 650], [850, 605], [890, 650], [830, 700]]), 24, { mat: 'brick', color: '#a8795e', roof: 'hip', roofMat: 'metalRoof', roofColor: '#79a090', pitch: 0.55 });     // pump house, copper roof
+      bl(TNW([[880, 610], [950, 585], [995, 640], [930, 690]]), 17, { mat: 'precast', color: '#b0aea2', roofColor: '#8f918a' });
+      for (const [cx, cz] of [[165, 815], [228, 757], [360, 622], [425, 562], [558, 425], [826, 153], [880, 98]]) bl(rect(-1500 + cx / 1.2, -1500 + cz / 1.2, 56, 40, -38), 14, { mat: 'precast', color: '#b3b0a3', roofColor: '#6f7774' });   // river-bank sheds
+      bl(rect(-198, -1354, 82, 62, -25), 22, { mat: 'stucco', color: '#bcb29a', roof: 'hip', roofMat: 'metalRoof', roofColor: '#52695c', pitch: 0.5 });
+      bl([[146, -571], [166, -571], [166, -533], [146, -533]], 10, { mat: 'precast', color: '#b6b0a0' });
+      bl(rect(23, -1707, 110, 90, 0), 18, { mat: 'precast', color: '#b5b1a3', roofColor: '#586b60' });
+      bl(rect(965, -537, 92, 48, 8), 21, { mat: 'steel', color: '#8b9693', roof: 'gable', roofMat: 'metalRoof', roofColor: '#818d8d', pitch: 0.3 });     // arched shed in the yard
+      bl(TE([[540, 420], [595, 395], [680, 490], [648, 525]]), 17, { mat: 'precast', color: '#b7b2a3', roofColor: '#6e716a' });
+      bl(TE([[595, 600], [685, 605], [655, 755], [578, 735]]), 17, { mat: 'precast', color: '#b7b2a3', roofColor: '#6e716a' });
+      bl(rect(1203, -392, 70, 30, 30), 14, { mat: 'stucco', color: '#c0b59c', roof: 'gable', roofMat: 'metalRoof', roofColor: '#7b6a58', pitch: 0.35 });
+      bl(TE([[845, 330], [890, 285], [965, 380], [915, 420]]), 52, { mat: 'brick', color: '#a9826a', roofColor: '#bdb4a2' });           // hospital block, about 4 floors
+      bl(TE([[915, 430], [985, 385], [1055, 500], [980, 540]]), 40, { mat: 'brick', color: '#a07c64', roof: 'hip', roofMat: 'metalRoof', roofColor: '#657a66', pitch: 0.45 });
+      for (const [cx, cz, len, wid, ang, h] of [[1475, 187, 100, 70, 35, 56], [1362, 362, 120, 55, 35, 56], [1350, 475, 110, 50, 35, 56], [1437, 375, 100, 70, 35, 56], [1437, 550, 90, 60, 35, 50], [1392, 400, 60, 40, 35, 56]])
+        bl(rect(cx, cz, len, wid, ang), h, { mat: 'brick', color: '#a58a72', roof: 'hip', roofMat: 'metalRoof', roofColor: '#69776a', pitch: 0.5 });   // veterans' home cluster, about 4-5 floors
+      for (const [cx, cz, len, wid, h] of [[1653, 268, 60, 40, 44], [1752, 356, 50, 40, 44], [1774, 101, 90, 60, 52], [1587, 483, 70, 40, 44], [1698, 540, 60, 45, 44], [1786, 664, 50, 40, 40], [1608, 741, 50, 40, 40], [1860, 420, 40, 30, 36]])
+        bl(rect(cx, cz, len, wid, 40), h, { mat: 'brick', color: '#a58a72', roof: 'hip', roofMat: 'metalRoof', roofColor: '#6b786b', pitch: 0.5 });
+      bl(rect(1230, 1160, 44, 36, 10), 22, { mat: 'stucco', color: '#c3b79e', roof: 'gable', roofMat: 'tile', roofColor: '#7c5e4b' });
+      bl(rect(1215, 1290, 40, 34, 10), 22, { mat: 'stucco', color: '#c3b79e', roof: 'gable', roofMat: 'tile', roofColor: '#7c5e4b' });
+      E.buildings(B);
+      parts.surroundings.userData.nBuildings = B.length;
+      // ---- trees: hill woods (dense), parkland (sparse), lots and verges
+      const YARD = NE([[590, 650], [760, 640], [850, 700], [850, 800], [740, 830], [600, 800]]);
+      E.area(YARD, 'gravel', { y: Y_LOT, color: '#a39a84' });
+      const P2 = px(500 - 640 * 2.2163, -500 - 400 * 2.2163, 2.2163), P4 = px(700 - 640 * 2.2163, 700 - 400 * 2.2163, 2.2163);   // traced on 1700 ft plan views (2.216 ft/px)
+      road(P4([[1000, 80], [960, 170], [930, 250], [895, 300], [905, 340], [960, 365], [990, 420], [960, 470], [930, 520], [910, 620], [880, 700]]), 20, { lanes: 2, sidewalk: 3 });   // campus loop road
+      road(P2([[665, 470], [760, 465], [830, 445], [890, 440], [940, 470], [965, 540], [1000, 590], [1080, 625], [1210, 610], [1280, 570]]), 20, { lanes: 2, sidewalk: 3 });      // service road past the yard
+      E.area(P4([[810, 420], [850, 395], [925, 430], [945, 470], [900, 480], [830, 470]]), 'parking', { y: Y_LOT, color: '#a09a8a', stripes: false });
+      const circ = (b) => { const c = b.poly.reduce((a, q) => [a[0] + q[0] / b.poly.length, a[1] + q[1] / b.poly.length], [0, 0]), r = Math.max(...b.poly.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 22; return Array.from({ length: 10 }, (_, k) => [c[0] + r * Math.cos(k * 0.628), c[1] + r * Math.sin(k * 0.628)]); };
+      const keep = [...B.map(circ), ribbon(sm(RING, 30), 34), YARD];
+      E.trees(scatter(WOODS, 31, 41, keep), { size: 52, seed: 42 });
+      E.trees(scatter(PARK, 75, 43, [WOODS, ...keep]), { size: 46, seed: 44 });
+      E.treeRow(sm(RING.slice(0, 14), 40), 55, { offset: 30, size: 30, seed: 45 });
+      E.treeRow(sm(RING.slice(14, 36), 40), 70, { offset: -28, size: 28, seed: 46 });
+      E.lamps(along(RING, 140, 28), { height: 28, seed: 7 });
+      E.lamps(along(sm(F_NW, 40), 160, 38), { height: 34, seed: 8 });
+
+      E.area(TE([[725, 165], [795, 215], [775, 240], [712, 190]]), 'water', { y: -2.2, color: '#4f7585' });
+      E.area(TN([[680, 430], [720, 380], [800, 350], [900, 360], [925, 420], [900, 490], [840, 520], [790, 530], [760, 480], [740, 450], [700, 450]]), 'water', { y: -2.2, color: '#566656' });   // pond inside the interchange loop
+
+      // ---- brick paver patches in the north plaza (visible on the sheet), rail line at the west edge of the sheet, lot lights
+      for (let k = 0; k < 13; k++) {
+        const r0 = runs[0], i = Math.round((0.06 + k * 0.074) * (r0.p.length - 1)), p = r0.p[i], n = r0.n[i];
+        E.area(rect(p[0] + n[0] * 62, p[1] + n[1] * 62, 24, 24, Math.atan2(n[1], n[0]) / D2R), 'pavers', { y: Y_PAVE + 0.05, color: '#b2755b' });
+      }
+      E.rail([[-1969, -411], [-1956, -234], [-1935, 32], [-1900, 200]], { tracks: 2 });
+      const LOT_W2 = [[-640, 190], [-480, 230], [-330, 330], [-320, 400], [-480, 420], [-640, 330]];
+      E.area(LOT_W2, 'parking', { y: Y_LOT + 0.04, color: '#8f8c82' });
+      E.lamps(scatter(LOT_ALL, 210, 61, [ring0]).filter(([x, z]) => Math.hypot(x, z) > 560), { height: 38, seed: 9 });
+
+      // ---- cars on the north lots (instanced, not on phones)
+      if (!low) {
+        const R = rnd(77), mats = [], cols = [], tmp = new THREE.Object3D(), tc = new THREE.Color(), PAL = ['#4c5560', '#8a8f93', '#b6b2a6', '#6d3b36', '#2f3e52', '#c9c4b4', '#3d4a3f', '#5a5750'];
+        for (const [lot, occ] of [[LOT_A, 0.7], [LOT_B, 0.65], [LOT_C, 0.6], [LOT_NE, 0.55], [LOT_WC, 0.5], [LOT_W2, 0.5]]) {
+          let best = 0, ux = 1, uz = 0;
+          for (let i = 0; i < lot.length; i++) { const a = lot[i], b = lot[(i + 1) % lot.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > best) { best = L; ux = (b[0] - a[0]) / L; uz = (b[1] - a[1]) / L; } }
+          const vx = -uz, vz = ux; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+          for (const [x, z] of lot) { const u = x * ux + z * uz, v = x * vx + z * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+          for (let vb = v0 + 6; vb + 60 <= v1 + 1; vb += 60) for (const vc of [vb + 9, vb + 51]) for (let u = u0 + 10.5; u <= u1 - 6; u += 9) {
+            const x = u * ux + vc * vx, z = u * uz + vc * vz; if (R() > occ || !ins(lot, x, z) || !ins(lot, x + vx * 8, z + vz * 8) || !ins(lot, x - vx * 8, z - vz * 8)) continue;
+            tmp.position.set(x, -2.3 + 2.2, z); tmp.rotation.set(0, Math.atan2(vx, vz), 0); tmp.scale.set(6.2, 4.4, 14.5); tmp.updateMatrix(); mats.push(tmp.matrix.clone()); cols.push(PAL[Math.floor(R() * PAL.length)]);
+          }
+        }
+        if (mats.length) {
+          const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M5('steel', '#ffffff'), mats.length);
+          mats.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, tc.set(cols[i])); }); im.userData.noCast = true; im.userData.envInst = true;
+          (parts.surroundings || G).add(im);
+        }
+      }
+    }
+
+    // =============================================================================================
+    // 5b. VIEWS
     // =============================================================================================
     views.aerial = { pos: [-500, 420, 360], look: [0, 60, -160], orbit: true, label: 'Aerial' };
     views.gate = { pos: [-175, 26, 520], look: [-60, 62, 255], label: 'Home Gate' };
     views.roof = { pos: [-760, 430, -560], look: [-20, 130, -60], orbit: true, label: 'Fan Roof' };
+    views.lots = { pos: [95, 20, 720], look: [-20, 85, 280], label: 'Parking Lots' };      // street level in the south lots, old stadium site in front
+    views.district = { pos: [-1050, 1150, 1650], look: [-60, 0, -200], orbit: true, label: 'Neighborhood' };
     views.stands = { pos: tools.foulAt(0.18, dims.deckAt.dL(Math.round(0.18 * dims.N1)) * 0.6, dims.deckAt.lowTop(Math.round(0.18 * dims.N1)) + 6).toArray(), look: [-20, 80, -415], label: 'Scoreboard' };
   },
 };

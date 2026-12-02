@@ -41,6 +41,14 @@
 //  D BOARDS: the center-field board wall (sheet: dark block, lattice back structure x -90..55, z -445..-420; photographs 3, 4, 6):
 //   main board, two side boards, one tall board; each with frame, cabinet, back truss, two support columns, X brace, plus one
 //   service catwalk with rail. Faces are blank dark panels. No flagpoles other than the foul poles.
+// LEVEL 5 (wide.png sheet 1.6404 ft/px; home plate and second base found at 2400x1800 px (1155,997) and (1209,941); checked
+//  against the four ramp towers and the hub, within about 15 ft):
+//  A SURROUNDINGS (section 10b): ground, about 14 streets traced from the sheet (60 ft main street west of the park, 50 ft street
+//   north of it, 36 to 46 ft cross streets, 56 ft frontage road), the interstate (135 ft, 24 ft up) with three curved viaduct
+//   ramps and a pedestrian bridge, 8 parking lots plus gravel lots, lawns, one pond, about 55 buildings (courtyard apartments,
+//   warehouses, houses) and palm / oak trees. Heights: shadow length / 0.43 (the ratio from the rim) checked on the
+//   courtyard blocks and the east tower, then rounded to whole floors; low buildings estimated. Signs are blank.
+//  C MATERIALS: facade precast, columns precast, ring and cables steel, blocks stucco / concrete, glass bands glass, roof membrane.
 // ESTIMATED: the exact roof surface profile (power law between hub and ring), ring heights, facade bands, block heights
 //  (46 to 60 ft), wall heights at the corners, the board positions along the wall (only the CF block is on the sheet), the
 //  tank position, board sizes other than the main one, the seat rows per deck (rows are counted on photographs, not exact).
@@ -141,8 +149,8 @@ export default {
       g.fillStyle = 'rgba(90,84,66,0.10)'; g.fillRect(0, h * 0.5 - 6, w, 6);
     }, 256, 128);
     facTex.wrapS = facTex.wrapT = THREE.RepeatWrapping; facTex.repeat.set(24 / 48, 3 / 24);
-    const mFac = new THREE.MeshLambertMaterial({ map: facTex, side: THREE.DoubleSide });
-    const mFacIn = lam('#cfcabb'), mCap = lam('#d9d7cc'), mShade = lam('#8f8c80');
+    const mFac = ctx.mat('precast', '#cdc9ba');                      // level 5: library precast panels (photograph 1: blank warm-gray concrete)
+    const mFacIn = ctx.mat('concrete', '#cfcabb'), mCap = ctx.mat('concrete', '#dcdacf'), mShade = ctx.mat('concrete', '#8f8c80');
     {
       const [pts, nrm] = circle(R_FAC);
       const top = (i) => yRimAt(pts[i][1]) - 9;
@@ -160,15 +168,15 @@ export default {
         tmp.position.set(x, h / 2 - 1, z); tmp.rotation.set(0, 0, 0); tmp.scale.set(1, h + 2, 1); tmp.updateMatrix(); cols.push(tmp.matrix.clone());
         feet.push(mat4(x, 4, z, 1, 1, 1));
       }
-      inst(new THREE.CylinderGeometry(2.3, 2.3, 1, low ? 8 : 12, 1), lam('#d6d4c9'), cols);
-      inst(new THREE.CylinderGeometry(3.2, 3.6, 8, low ? 8 : 12), lam('#a9a69a'), feet);
+      inst(new THREE.CylinderGeometry(2.3, 2.3, 1, low ? 8 : 12, 1), ctx.mat('precast', '#d6d4c9'), cols);
+      inst(new THREE.CylinderGeometry(3.2, 3.6, 8, low ? 8 : 12), ctx.mat('concrete', '#a9a69a'), feet);
       // glazed bands on the block faces (entrance zones)
       const gl = [];
       for (const [a0, a1, R, y, w, h] of [[168, 192, 380.6, 20, 11, 20], [37, 64, 392.6, 24, 9, 22], [76, 92, 396.6, 22, 9, 20], [102, 114, 415.6, 24, 9, 24], [-90, 28, 388.6, 34, 14, 14]]) {
         const n = Math.max(2, Math.round((a1 - a0) * Math.PI / 180 * R / (w + 6)));
         for (let k = 0; k < n; k++) { const a = a0 + ((k + 0.5) * (a1 - a0)) / n, [x, z] = ringXZ(a, R), d = dirA(a); gl.push(mat4(x, y, z, w, h, 1, Math.atan2(d[0], d[1]))); }
       }
-      inst(new THREE.PlaneGeometry(1, 1), lam('#586b7b'), low ? gl.filter((_, i) => i % 2 === 0) : gl);
+      inst(new THREE.PlaneGeometry(1, 1), ctx.mat('glass', '#586b7b'), low ? gl.filter((_, i) => i % 2 === 0) : gl);
     }
 
     // ---------- 3. compression ring band, joints and masts ----------
@@ -184,8 +192,8 @@ export default {
         if (k % 2) joints.push(mat4(x, y - 4, z, 0.9, 8.5, 15, Math.atan2(d[0], d[1])));
         else posts.push(mat4(x, y + 5, z, 3.4, 10, 3.4, Math.atan2(d[0], d[1])));
       }
-      inst(new THREE.BoxGeometry(1, 1, 1), lam('#c9c4b3'), joints);
-      inst(new THREE.BoxGeometry(1, 1, 1), lam('#e9e6da'), posts);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('concrete', '#c9c4b3'), joints);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#e9e6da'), posts);
     }
 
     // ---------- 4. translucent membrane over the net ----------
@@ -198,7 +206,7 @@ export default {
         idx.push(a, c, b, b, c, d);
       }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const mem = ctx.add(g, new THREE.MeshLambertMaterial({ color: '#f3eedd', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
+      const mem = ctx.add(g, ctx.mat('membrane', '#f3eedd', { opacity: 0.5 }));
       mem.renderOrder = 2; parts.dome = mem;
     }
 
@@ -218,8 +226,8 @@ export default {
           second.push(beam([p0[0], p0[1] + 1, p0[2]], [p1[0], p1[1] + 1.5, p1[2]], 0.55));
         }
       }
-      inst(new THREE.BoxGeometry(1, 1, 1), lam('#d9d6cb'), ridge);
-      if (second.length) inst(new THREE.BoxGeometry(1, 1, 1), lam('#c8c5ba'), second);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#d9d6cb'), ridge);
+      if (second.length) inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#c8c5ba'), second);
 
       // catwalk rings as thin walkways
       const widths = [5, 6, 7.5];
@@ -227,9 +235,9 @@ export default {
         const pts = [], nrm = [], ys = [];
         for (let i = 0; i <= N; i++) { const a = angAt(i), p = surf(s, a); pts.push([p[0], p[2]]); nrm.push(dirA(a)); ys.push(p[1] + 0.8); }
         const w = widths[ri];
-        ctx.add(sweepSolid(pts, nrm, (i) => [[-w, ys[i] - 1.4], [-w, ys[i]], [w, ys[i]], [w, ys[i] - 1.4]], [0, 1, 0, -1], 0), [lam('#aaa598'), lam('#c7c3b5')]);
+        ctx.add(sweepSolid(pts, nrm, (i) => [[-w, ys[i] - 1.4], [-w, ys[i]], [w, ys[i]], [w, ys[i] - 1.4]], [0, 1, 0, -1], 0), [ctx.mat('steel', '#aaa598'), ctx.mat('steel', '#c7c3b5')]);
         // hand rail on the outer edge
-        ctx.add(sweepSolid(pts, nrm, (i) => [[w, ys[i]], [w, ys[i] + 3.4], [w + 0.35, ys[i] + 3.4], [w + 0.35, ys[i]]], [0, 0, 0, 0], 0), [lam('#8e8a7e')]);
+        ctx.add(sweepSolid(pts, nrm, (i) => [[w, ys[i]], [w, ys[i] + 3.4], [w + 0.35, ys[i] + 3.4], [w + 0.35, ys[i]]], [0, 0, 0, 0], 0), [ctx.mat('steel', '#8e8a7e')]);
       });
 
       // light banks hung under rings B and C (instanced body + lamp face)
@@ -243,7 +251,7 @@ export default {
         }
       };
       bank(RS[2], low ? 16 : 32, 14); bank(RS[1], low ? 8 : 16, 11); if (!low) bank(RS[0], 8, 8);
-      inst(new THREE.BoxGeometry(1, 1, 1), lam('#3c4249'), bodies);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#3c4249'), bodies);
       inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#f1e7bd' }), lamps);
 
       // hub: white disc and cable-dome crown
@@ -253,7 +261,7 @@ export default {
     }
 
     // ---------- 6. blocks around the facade: one merged mesh with seven materials ----------
-    const bm = [lam('#e8e4d7'), lam('#f1eee3'), lam('#bdb8a8'), lam('#6d8aa3'), lam('#47545f'), lam('#b9b29f'), lam('#d3ccb8'), lam('#c3b9a1')];
+    const bm = [ctx.mat('stucco', '#e8e4d7'), ctx.mat('membrane', '#f1eee3', { scale: 0.5 }), ctx.mat('concrete', '#bdb8a8'), ctx.mat('metalRoof', '#6d8aa3'), ctx.mat('glass', '#47545f'), ctx.mat('concrete', '#b9b29f'), ctx.mat('precast', '#d3ccb8'), ctx.mat('stucco', '#c3b9a1')];
     const buck = bm.map(() => ({ p: [], uv: [] }));
     const take = (geo, remap) => {                        // geometry (non-indexed) -> buckets by material
       const g = geo.index ? geo.toNonIndexed() : geo, P = g.attributes.position.array, U = g.attributes.uv ? g.attributes.uv.array : null;
@@ -308,9 +316,9 @@ export default {
     {
       const m = [];
       for (let k = -4; k <= 4; k++) { m.push(mat4(158 + k * 8.6, 51.2, -515, 0.5, 0.4, 78)); m.push(mat4(158, 51.2, -515 + k * 8.6, 78, 0.4, 0.5)); }
-      inst(new THREE.BoxGeometry(1, 1, 1), lam('#f4f1e8'), m);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#f4f1e8'), m);
       // entrance drum (photograph 2): dark glazing band, plain ballpark-name sign (no logo), beige panel joints
-      const band = ctx.add(new THREE.CylinderGeometry(44.4, 44.4, 7, low ? 24 : 40, 1, true), lam('#4d5b66')); band.position.set(158, 38, -515);
+      const band = ctx.add(new THREE.CylinderGeometry(44.4, 44.4, 7, low ? 24 : 40, 1, true), ctx.mat('glass', '#4d5b66')); band.position.set(158, 38, -515);
       const sign = textTexture((g, w, h) => {
         g.clearRect(0, 0, w, h); g.fillStyle = '#35564f'; g.textAlign = 'center'; g.textBaseline = 'middle';
         g.font = 'bold 46px Rockwell, Georgia, serif'; g.fillText('TROPICANA FIELD', w / 2, h / 2 + 2);
@@ -325,12 +333,12 @@ export default {
       const H = TOWER_H;
       const prof = [[20, -2], [48, -2], [48, H], [46.5, H], [46.5, H + 3.6], [45, H + 3.6], [45, H], [23, H], [23, H + 2.8], [21.6, H + 2.8], [21.6, H], [20, H]];
       const lathe = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), low ? 24 : 40);
-      inst(lathe, lam('#b7b09d'), TOWERS.map(([x, z]) => mat4(x, 0, z, 1, 1, 1)));
+      inst(lathe, ctx.mat('precast', '#b7b09d'), TOWERS.map(([x, z]) => mat4(x, 0, z, 1, 1, 1)));
       inst(new THREE.CylinderGeometry(20, 20, 0.5, 20), lam('#12171b'), TOWERS.map(([x, z]) => mat4(x, H - 14, z, 1, 1, 1)));
       // spiral ramp bands on the tower faces
       const bands = [];
       for (const [x, z] of TOWERS) for (let k = 0; k < 3; k++) bands.push(mat4(x, 14 + k * 17, z, 1, 1, 1));
-      inst(new THREE.TorusGeometry(48.2, 0.9, 4, low ? 24 : 40).rotateX(Math.PI / 2), lam('#d6d0be'), bands);
+      inst(new THREE.TorusGeometry(48.2, 0.9, 4, low ? 24 : 40).rotateX(Math.PI / 2), ctx.mat('concrete', '#d6d0be'), bands);
     }
 
     // ---------- 8. bowl: concourse top between the upper deck and the facade ----------
@@ -354,7 +362,7 @@ export default {
       ctx.add(sweepSolid(uPts, uN, (i) => {
         const g = i0 + i, d = dA.dL(g) - 0.5, y0 = dA.lowTop(g), y1 = dA.h0(g) - 7;
         return [[d, y0], [d, y1], [d + 0.3, y1], [d + 0.3, y0]];
-      }, [0, 1, -1, -1], 1), [mGl, lam('#6f7b86')]);
+      }, [0, 1, -1, -1], 1), [mGl, ctx.mat('steel', '#6f7b86')]);
     }
 
     // ---------- 9. scoreboards: the center-field board wall (main board, two side boards, one tall board) ----------
@@ -412,13 +420,13 @@ export default {
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(t.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(t.n, 3));
         if (t.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(t.uv, 2)); return ctx.add(g, mat);
       };
-      mk(stl, lam('#38414a'));
+      mk(stl, ctx.mat('steel', '#38414a'));
       const fm = mk(fac, new THREE.MeshBasicMaterial({ map: faceTex, side: THREE.DoubleSide })); parts.scoreboard = fm;
       // service catwalk in front of the board wall: deck and rail, one polyline behind the CF wall
       {
         const pts = [], nrm = [];
         for (let dg = -17; dg <= 11.01; dg += low ? 4 : 2) { const w = tools.wallAt(dg, 11, 0); pts.push([w.x, w.z]); const a = dg * D2R; nrm.push([Math.sin(a), -Math.cos(a)]); }
-        ctx.add(sweepSolid(pts, nrm, () => [[-3.2, BOT - 2.2], [-3.2, BOT - 1], [3.2, BOT - 1], [3.2, BOT - 2.2]], [0, 1, 0, -1], 0), [lam('#4a535c'), lam('#7d858c')]);
+        ctx.add(sweepSolid(pts, nrm, () => [[-3.2, BOT - 2.2], [-3.2, BOT - 1], [3.2, BOT - 1], [3.2, BOT - 2.2]], [0, 1, 0, -1], 0), [ctx.mat('steel', '#4a535c'), ctx.mat('steel', '#7d858c')]);
         const fr = pts.map((p, i) => [p[0] - nrm[i][0] * 3.2, p[1] - nrm[i][1] * 3.2]);
         G.add(tools.rail(fr, () => BOT - 1, { height: 3.5, spacing: 8, color: '#9aa1a6', lod: ctx.lod }));
       }
@@ -428,16 +436,111 @@ export default {
     {
       const deg = 18.5, a = deg * D2R, r = wallR(spec, deg) + 16, hw = wallH(spec, deg);
       const tank = new THREE.Group(); tank.position.set(r * Math.sin(a), 0, -r * Math.cos(a)); tank.lookAt(0, 0, 0); G.add(tank);
-      const frame = ctx.add(new THREE.BoxGeometry(36, hw + 3, 16), lam('#2c4059'), tank); frame.position.y = (hw + 3) / 2;
-      const water = ctx.add(new THREE.PlaneGeometry(33, 13).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#5a99b3', transparent: true, opacity: 0.85 }), tank); water.position.y = hw + 3.1;
-      const back = ctx.add(new THREE.BoxGeometry(36, 18, 1.2), lam('#e0d9c3'), tank); back.position.set(0, hw + 9, -8);
+      const frame = ctx.add(new THREE.BoxGeometry(36, hw + 3, 16), ctx.mat('steel', '#2c4059'), tank); frame.position.y = (hw + 3) / 2;
+      const water = ctx.add(new THREE.PlaneGeometry(33, 13).rotateX(-Math.PI / 2), ctx.mat('water', '#5a99b3', { opacity: 0.85 }), tank); water.position.y = hw + 3.1;
+      const back = ctx.add(new THREE.BoxGeometry(36, 18, 1.2), ctx.mat('stucco', '#e0d9c3'), tank); back.position.set(0, hw + 9, -8);
+    }
+
+    // ---------- 10b. surroundings (level 5), traced from wide_plain/wide.png ----------
+    // Points below are pixel positions in wide.png as shown at 2000 x 1500 (north up); W2M turns them into model feet using the
+    // home plate / second base pixels (1155,997) and (1209,941) of the 2400 x 1800 sheet, 1.6404 ft per pixel.
+    {
+      const E = tools.env;
+      const FT = 1.6404, HX = 1155, HY = 997, ux = 54 / 77.79, uy = -56 / 77.79, rx = -uy, ry = ux;
+      const W2M = (dx, dy) => { const px = (dx * 1.2 - HX) * FT, py = (dy * 1.2 - HY) * FT; return [px * rx + py * ry, -(px * ux + py * uy)]; };
+      const L = (pts) => pts.map(([x, y]) => W2M(x, y));
+      const R = (x0, y0, x1, y1) => L([[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+      const ps = ctx.parts;
+      E.ground(2500, { color: '#8e8c84' });
+      let ry0 = 0; const yy = () => -2 + 0.04 * (ry0++);        // each street a hair higher: no z-fighting at crossings
+      // --- parking lots, lawns, water
+      const lots = [
+        [[795, 435], [1040, 432], [1050, 520], [1035, 535], [800, 532]],           // north lot
+        [[1200, 440], [1810, 432], [1815, 695], [1215, 698]],                      // east lot 1
+        [[1310, 728], [1790, 725], [1785, 935], [1330, 938]],                      // east lot 2
+        [[525, 765], [665, 765], [665, 1010], [525, 1010]],                        // west lot
+        [[1680, 1008], [1850, 1008], [1850, 1095], [1680, 1095]],                  // south-east lot
+        [[1860, 905], [2000, 905], [2000, 960], [1860, 960]],
+        [[1040, 1012], [1410, 1010], [1410, 1045], [1040, 1045]],                  // gate lot
+        [[575, 650], [670, 650], [670, 715], [575, 715]],
+      ];
+      lots.forEach((p) => E.area(L(p), 'parking', { y: -2.3 }));
+      E.area(R(305, 752, 500, 1040), 'gravel', { y: -2.3 });                          // striped dirt lots west of the street
+      E.area(R(1580, 1000, 1665, 1100), 'lawn'); E.area(R(1200, 750, 1290, 985), 'lawn'); E.area(R(780, 400, 1040, 432), 'lawn');
+      E.area(R(775, 1262, 1085, 1500), 'lawn'); E.area(R(1090, 1262, 1800, 1500), 'lawn'); E.area(R(780, 1090, 1000, 1110), 'lawn');
+      E.area(L([[1315, 922], [1520, 905], [1545, 950], [1335, 975]]), 'water', { y: -2.35 });
+      E.area(R(1620, 560, 1800, 700), 'plaza', { y: -2.3 }); E.area(L([[820, 960], [1000, 960], [1010, 1060], [830, 1060]]), 'pavers', { y: -2.3 });
+      // --- streets (width ft, centre line in wide px)
+      const st = (pts, w, o = {}) => E.road(L(pts), w, Object.assign({ sidewalk: 8, y: yy() }, o));
+      st([[745, 0], [745, 700], [750, 1075], [752, 1240], [750, 1500]], 60, { lanes: 4 });          // main north-south street west of the park
+      st([[0, 398], [770, 395], [1250, 392], [2000, 375]], 50, { lanes: 4 });                      // street north of the park
+      st([[0, 60], [1000, 58], [2000, 62]], 46, { lanes: 2 });
+      st([[0, 230], [730, 232]], 36, { lanes: 2 }); st([[1270, 225], [2000, 225]], 36, { lanes: 2 });
+      st([[500, 0], [502, 1075]], 36, { lanes: 2 }); st([[75, 0], [78, 900]], 32, { lanes: 2 });
+      st([[1255, 0], [1252, 392]], 34, { lanes: 2 }); st([[1583, 0], [1590, 380]], 34, { lanes: 2 });
+      st([[1835, 400], [1835, 1000]], 34, { lanes: 2 });
+      st([[770, 1075], [1500, 1062]], 48, { lanes: 4 }); st([[1560, 965], [2000, 968]], 36, { lanes: 2 });
+      st([[760, 1243], [1400, 1243], [2000, 1236]], 56, { lanes: 4 });                              // frontage road south of the interstate
+      st([[1210, 640], [1205, 520], [1260, 440], [1330, 405]], 28, { lanes: 2, sidewalk: 4 });     // lot approach road
+      st([[300, 905], [740, 900]], 28, { lanes: 2 }); st([[1300, 715], [1830, 712]], 26, { lanes: 2, sidewalk: 4 });
+      // --- the interstate and its viaducts (elevated; I-175 and I-275)
+      E.viaduct(L([[640, 1140], [1000, 1158], [1500, 1168], [2000, 1170]]), 135, 24, { lanes: 6, spacing: 100 });
+      E.viaduct(L([[190, 0], [190, 700], [175, 900], [120, 1050], [20, 1230]]), 58, 30, { lanes: 4 });
+      E.viaduct(L([[235, 0], [240, 600], [272, 900], [310, 985], [480, 1090], [700, 1135], [800, 1150]]), 56, (s) => Math.min(30, 6 + s * 0.04), { lanes: 4 });
+      E.viaduct(L([[0, 1400], [300, 1235], [600, 1200], [800, 1178]]), 46, (s) => Math.min(26, s * 0.05), { lanes: 2 });
+      E.bridge(L([[1385, 1075], [1388, 1250]]), { type: 'beam', width: 12, height: 26, color: '#a8a496' });  // pedestrian bridge over the interstate
+      // --- buildings: [rect or polygon, height, options]
+      const A = (c) => ({ mat: 'windows', color: c, floor: 10.5 });
+      const WH = (c) => ({ mat: 'precast', color: c });
+      const list = [
+        [R(280, 88, 490, 205), 88, A('#dcd5c2')], [R(518, 92, 712, 205), 88, A('#dcd5c2')],
+        [L([[770, 262], [1000, 262], [1012, 292], [1110, 332], [1100, 370], [770, 370]]), 96, A('#e1dccb')],
+        [R(1045, 108, 1185, 172), 36, WH('#d4d2c8')], [R(1605, 250, 1778, 362), 100, A('#d7d2c1')], [R(1835, 250, 1975, 360), 92, A('#e0dac8')],
+        [R(1600, 85, 1690, 140), 70, A('#dcd6c5')], [R(1700, 85, 1840, 128), 70, A('#dcd6c5')], [R(1850, 85, 1985, 128), 70, A('#dcd6c5')],
+        [R(287, 420, 492, 552), 38, WH('#dedcd2')], [R(290, 572, 492, 715), 80, A('#d5cfbc')], [R(600, 590, 678, 642), 26, WH('#aeb0a8')],
+        [R(1875, 740, 1990, 872), 150, A('#d3cdbb')], [R(1845, 1268, 1990, 1330), 70, A('#ddd7c6')], [R(1850, 1398, 1990, 1445), 90, A('#9aa3a8')],
+        [R(1865, 432, 1930, 525), 28, WH('#cfcdc3')], [R(1900, 890, 2000, 950), 22, WH('#d4d2c8')],
+        [R(1270, 250, 1302, 335), 50, A('#e0dccd')], [R(1320, 232, 1400, 340), 70, A('#d9d3c0')], [R(1480, 255, 1552, 300), 30, WH('#d9d6cb')],
+        [R(1520, 322, 1562, 362), 30, WH('#d9d6cb')], [R(570, 310, 725, 345), 30, { mat: 'stucco', color: '#c9bfa8' }],
+        [R(145, 235, 235, 275), 26, WH('#cdcabf')], [R(330, 262, 360, 295), 22, WH('#cdcabf')],
+        [R(1010, 1088, 1100, 1105), 12, WH('#c8c5ba')], [R(1210, 1262, 1330, 1290), 14, WH('#c8c5ba')],
+        [R(600, 590, 625, 640), 24, WH('#b5b2a6')], [R(1860, 1005, 1990, 1090), 18, WH('#cccac0')],
+        [R(1550, 770, 1580, 830), 18, WH('#cfcdc2')], [R(0, 600, 55, 700), 32, A('#d8d2c0')], [R(20, 960, 60, 1050), 24, WH('#d0cdc2')],
+        [R(1230, 100, 1260, 135), 16, WH('#cbc8bd')], [R(1385, 85, 1425, 118), 20, A('#d9d3c1')],
+        [R(1112, 255, 1200, 330), 40, { mat: 'stucco', color: '#e2ddd0' }],
+        [R(1090, 1318, 1115, 1340), 14, WH('#cbc8bd')], [R(1450, 1430, 1530, 1480), 12, WH('#c5c2b7')],
+      ];
+      // small houses south of the interstate (row blocks, gable roofs)
+      for (const [x, y] of [[460, 1310], [520, 1305], [585, 1300], [650, 1315], [470, 1360], [560, 1355], [640, 1368], [690, 1295]])
+        list.push([R(x, y, x + 38, y + 24), 14, { mat: 'stucco', color: '#d2c6ad', roof: 'gable', roofColor: '#a08a70' }]);
+      const big = list.filter((b) => low ? b[1] >= 50 || b[0].length > 4 : true);
+      E.buildings(big.map(([poly, height, o]) => ({ poly, height, ...o })));
+      // --- trees: rows along streets, in the west lots, palms in the east lots
+      const rows = [
+        [[[730, 40], [730, 700]], 38], [[[765, 40], [765, 700]], 38], [[[0, 385], [770, 382]], 40], [[[780, 410], [1240, 405]], 36],
+        [[[510, 620], [510, 1060]], 34], [[[660, 780], [660, 1050]], 30], [[[780, 1088], [1000, 1092]], 26], [[[1000, 1040], [1500, 1030]], 40],
+        [[[800, 1105], [1000, 1105]], 24], [[[1200, 1105], [1700, 1215]], 60], [[[1830, 410], [1830, 990]], 44], [[[780, 1250], [2000, 1244]], 60],
+        [[[0, 1085], [640, 1100]], 50], [[[1670, 1230], [1960, 1230]], 50], [[[300, 745], [500, 748]], 34], [[[300, 1030], [500, 1032]], 34],
+      ];
+      rows.forEach(([p, sp]) => E.treeRow(L(p), sp, { kind: 'deciduous', size: 1 }));
+      const palms = [];
+      for (let yv = 478; yv <= 690; yv += 70) for (let xv = 1240; xv <= 1790; xv += 90) palms.push(W2M(xv + ((yv / 70) % 2) * 40, yv));
+      for (let yv = 770; yv <= 930; yv += 80) for (let xv = 1340; xv <= 1760; xv += 90) palms.push(W2M(xv + ((yv / 80) % 2) * 45, yv));
+      E.trees(palms, { kind: 'palm', size: 1, seed: 7 });
+      E.trees(L([[600, 1000], [620, 940], [680, 880], [560, 930], [850, 600], [900, 580], [1030, 560], [1130, 580], [880, 1000], [900, 1020], [1100, 960], [1250, 1000], [1230, 900], [1260, 820], [820, 1280], [1000, 1300], [1500, 1340], [1620, 1300], [1700, 1380]]), { kind: 'deciduous', size: 1.4, seed: 11 });
+      E.lamps(L([[740, 100], [740, 300], [740, 500], [740, 700], [756, 900], [756, 1060], [800, 395], [900, 394], [1000, 393], [1100, 392]]), { height: 28 });
     }
 
     // ---------- 11. views ----------
     views.gate = { pos: [190, 20, 500], look: [-20, 55, 260], label: 'South Gate' };
     views.roof = { pos: [-4, dims.hTop + 6, dims.zBack - 70], look: [HUB[0], 205, HUB[1] - 10], label: 'Catwalks' };
     views.wing = { pos: [430, 62, -690], look: [190, 40, -470], label: 'Rotunda' };
-    for (const v of ['gate', 'roof', 'wing']) {
+    {
+      const FT = 1.6404, ux = 54 / 77.79, uy = -56 / 77.79, w2 = (dx, dy) => { const px = (dx * 1.2 - 1155) * FT, py = (dy * 1.2 - 997) * FT; return [px * -uy + py * ux, -(px * ux + py * uy)]; };
+      const sp = w2(760, 1020);
+      views.street = { pos: [sp[0], 7, sp[1]], look: [C0[0], 60, C0[1] + 40], label: 'Street' };
+    }
+    for (const v of ['gate', 'roof', 'wing', 'street']) {
       const p = new V3(...views[v].pos), l = new V3(...views[v].look); views[v].dir = l.sub(p).normalize();
     }
   },

@@ -1,3 +1,16 @@
+// LEVEL 5 (surroundings + materials). Surroundings come from the wide sheet (wide_plain.png, 1.64 ft/px), re-sampled with the street grid
+//  rotated 45 degrees so that streets are axis-aligned: grid frame (s, t) -> x = (s - t)/sqrt2, z = (s + t)/sqrt2 (helper P in build()).
+//  MEASURED: street centre lines and widths, ~55 building footprints (rectangles, +/- 15 ft), parking lots, the elevated expressway beside the
+//  first-base side with its ramps, the elevated/ground rail line east of it, the north freeway, the Arch-grounds lawn and pond, the Old Courthouse
+//  (cross plan 60 x 240 / 230 x 120 ft, dome at (-1460,-775) in the grid frame). The Gateway Arch is off the sheet: placed 2,400 ft from home plate
+//  at 10 degrees right of centre field from the Courthouse axis (Arch is due east of the Courthouse); catenary y = 693.86 - 68.77 cosh(0.01003 q), triangular
+//  section 54 ft at the base to 17 ft at the top, plane along the grid s axis.
+//  HEIGHTS: from shadow length along -s in the sheet with an assumed shadow ratio of 1.25 (sun about 39 degrees), checked against the
+//  stadium's 88 ft gate towers and 100 ft roof; accuracy about +/- 25%. Garages 40-60 ft, low commercial 20-35 ft.
+//  MATERIALS: brick (facade, towers, boards' back wall), precast (cream trim), steel (columns, trusses, lights, frames), metalRoof (canopy,
+//  pavilion roofs), concrete (filler, garages), glass (arches, windows, ribbon boards), grass (eye), windows/brick/stone/concrete on surroundings.
+//  ESTIMATED (level 5): building heights and roof shapes, ramp heights (30-36 ft) and ramp paths, number of tracks, lane counts, tree positions,
+//  small buildings under about 20 ft x 40 ft left out, Courthouse detail, no true bridge (the expressway crossings are plain viaducts).
 // Detail module: Busch Stadium (III), St. Louis Cardinals (opened 2006). Units: feet.  Level 4 pass (photographs, heights, seating, boards).
 // MEASURED FROM THE SATELLITE SHEET (survey.png, 1.1 px/ft, home plate = origin, +z behind home, -x left field):
 //  - Gray canopy roof is one ribbon from the right-field end (385,-302) down the first-base side (outer edge x ~ 405-412 at
@@ -138,11 +151,13 @@ export default {
 
     // ---- materials
     const brickCol = '#a5543e', creamCol = '#e1d3ae', steelCol = '#4d585e', roofCol = '#7a868c', fasciaCol = '#4f5b61';
+    const mm = ctx.mat;
     const mats = {
-      brick: lam(brickCol), pier: lam('#b2624a'), cream: lam(creamCol), steel: lam(steelCol), roof: lam(roofCol), fascia: lam(fasciaCol),
-      dark: new THREE.MeshBasicMaterial({ color: '#2a3238', side: THREE.DoubleSide }), back: lam('#37424a'), panel: lam('#6b3b2e'),
-      lampFrame: lam('#454e53'), lamp: new THREE.MeshBasicMaterial({ color: '#f1e9c8' }), concrete: lam('#a89f8a'),
-      flagA: lam('#c9bb92'), flagB: lam('#b2503f'), pole: lam('#d8d2c0'), grate: lam('#2f383d'),
+      brick: mm('brick', brickCol), pier: mm('brick', '#b2624a'), cream: mm('precast', creamCol), steel: mm('steel', steelCol),
+      roof: mm('metalRoof', roofCol, { scale: 1.5 }), fascia: mm('steel', fasciaCol),
+      dark: mm('glass', '#2a3238'), back: mm('steel', '#37424a'), panel: mm('brick', '#6b3b2e'),
+      lampFrame: mm('steel', '#454e53'), lamp: new THREE.MeshBasicMaterial({ color: '#f1e9c8' }), concrete: mm('concrete', '#a89f8a'),
+      flagA: lam('#c9bb92'), flagB: lam('#b2503f'), pole: lam('#d8d2c0'), grate: mm('steel', '#2f383d'),
     };
     // ---- merged-geometry builder: every box/shape of one material becomes one draw call
     const BOXV = []; // unit box, non-indexed: [x,y,z,nx,ny,nz]
@@ -404,7 +419,7 @@ export default {
         const fe = Math.max(f, e + 0.05);
         return [[e, 0], [e, h], [fe, h], [fe, 0]];
       }, [-1, 0, -1, -1], 0);
-      ctx.add(geo, lam('#85796a'));
+      ctx.add(geo, mm('concrete', '#85796a'));
     }
 
     // =========================================================================================== ribbon boards on the upper fascia (150 ft each)
@@ -421,7 +436,7 @@ export default {
     {
       const [p, n] = tools.span(-8.5, 8.5);
       ctx.add(sweepSolid(p, n, () => [[1.2, 0], [1.2, 30], [18, 30], [18, 0]], [MAT.WALL, MAT.WALL, MAT.WALL, -1], MAT.WALL), M);
-      ctx.add(sweepSolid(p, n, () => [[1.4, 30], [1.4, 33], [17.5, 33], [17.5, 30]], [0, 0, 0, 0], 0), lam('#3f6542'));
+      ctx.add(sweepSolid(p, n, () => [[1.4, 30], [1.4, 33], [17.5, 33], [17.5, 30]], [0, 0, 0, 0], 0), mm('grass', '#3f6542'));
       box('pv', 0, 19, -486, 92, 38, 36); box('pvroof', 0, 39.5, -486, 96, 3, 40); box('cream', 0, 42.5, -466, 96, 3.4, 0.6);
     }
     // ---- video boards: blank dark faces (plain line grid) in steel frames; positions from photos 5 and 8
@@ -494,10 +509,125 @@ export default {
       }
     }
 
+
+    // =========================================================================================== LEVEL 5: surroundings
+    const E = tools.env;
+    const SQ = Math.SQRT1_2;
+    const P = (s, t) => [(s - t) * SQ, (s + t) * SQ];                 // grid frame (s along the street grid, t across) -> model x,z
+    const PL = (a) => a.map((q) => P(q[0], q[1]));
+    const RC = (s0, t0, s1, t1) => PL([[s0, t0], [s1, t0], [s1, t1], [s0, t1]]);
+    E.ground(2500);
+    // lawns and parks first (flat areas)
+    E.area(PL([[-1300, -1900], [900, -1900], [900, -1530], [-1300, -1530]]), 'lawn', { color: '#6d7d55' });         // Arch grounds
+    E.area([[631, -1800], [700, -1844], [712, -1800], [800, -1825], [875, -1775], [925, -1675], [1037, -1575], [1087, -1500], [1150, -1412], [1087, -1362], [1000, -1387], [962, -1475], [912, -1550], [825, -1637], [750, -1700], [662, -1712]], 'water', { y: -2.2 });
+    E.area(RC(-1619, -916, -1369, -628), 'pavers', { color: '#a8654f' });                                          // Old Courthouse brick border
+    E.area(RC(-1595, -895, -1395, -650), 'lawn', { y: -2.2 });
+    E.area(RC(-985, 900, -540, 1030), 'lawn', { y: -2.2 });                                                         // formal garden
+    E.area(RC(-60, 365, 140, 460), 'lawn', { y: -2.2 });
+    E.area(RC(-650, -80, -560, 20), 'lawn', { y: -2.2, color: '#4f7a45' });                                         // small turf field
+    E.area(RC(-980, -430, -840, -310), 'parking'); E.area(RC(-980, -220, -840, 70), 'parking');
+    E.area(RC(-80, -900, 330, -650), 'parking');
+    E.area(RC(-100, 460, 180, 740), 'parking'); E.area(RC(500, 300, 740, 900), 'parking'); E.area(RC(790, 140, 1000, 900), 'parking');
+    E.area(RC(500, 900, 740, 1500), 'parking'); E.area(RC(1050, 900, 1250, 1500), 'parking');
+    E.area(RC(530, -550, 750, -320), 'parking'); E.area(RC(800, -410, 1040, -280), 'parking'); E.area(RC(1250, -200, 1400, -80), 'parking');
+    E.area(RC(1080, 570, 1240, 860), 'parking');
+    E.area(RC(-1200, -1300, -1000, -1150), 'gravel');                                                                 // cleared construction site
+    E.area(RC(-500, -1260, -180, -1000), 'gravel');
+    // streets (grid frame)
+    const road = (pts, w, o) => E.road(PL(pts), w, Object.assign({ sidewalk: 10 }, o));
+    road([[-1450, -950], [-500, -940], [0, -935], [1100, -900]], 54);
+    road([[-1450, -585], [-500, -585], [0, -585], [1300, -585]], 44);
+    road([[-1100, -1275], [0, -1275], [900, -1275]], 34, { sidewalk: 6 });
+    road([[-1450, 400], [-600, 395], [-450, 350], [-300, 322], [1250, 322]], 60, { lanes: 6 });
+    road([[-1450, 725], [-450, 725]], 36);
+    road([[900, -225], [1300, -225]], 50);
+    road([[-1008, -1300], [-1008, 1500]], 56);
+    road([[-112, -935], [-112, -585]], 40);
+    road([[-1330, -600], [-1330, 100]], 36);
+    road([[-470, 100], [-470, 1500]], 36);
+    road([[-130, 335], [-130, 1100]], 34);
+    road([[778, -225], [778, 1480]], 36);
+    road([[500, 330], [600, 290], [700, 230], [780, 150], [800, 60]], 36);
+    // freeway at the north (6 lanes each way, grass median) and its ramps
+    road([[-1100, -1430], [-300, -1425], [200, -1405], [500, -1340], [800, -1270], [1100, -1190]], 150, { lanes: 8, sidewalk: 4 });
+    // elevated expressway beside the first-base side, ramps, rail
+    E.viaduct(PL([[545, -1500], [535, -1300], [480, -1000], [430, -800], [390, -600], [360, -400], [350, -100], [348, 100], [345, 400], [340, 700], [338, 1000], [340, 1300], [345, 1700]]), 100, 36, { lanes: 8 });
+    E.viaduct(PL([[305, 330], [280, 430], [255, 550], [235, 640], [200, 740], [160, 830], [100, 900], [0, 975], [-100, 990], [-250, 950], [-330, 900]]), 34, 30, { lanes: 2 });
+    E.viaduct(PL([[-460, 1055], [-250, 1040], [-100, 1020], [0, 1010], [100, 1040], [200, 1150], [290, 1250], [330, 1400], [335, 1500]]), 34, 30, { lanes: 2 });
+    E.viaduct(PL([[470, -900], [490, -700], [500, -580], [520, -500], [580, -410], [680, -330], [790, -270], [900, -245], [1040, -235]]), 34, (d) => Math.max(1, 30 - d * 0.03), { lanes: 2 });
+    E.rail(PL([[905, -1500], [950, -1100], [1010, -800], [1050, -600], [1065, -300], [1065, -100], [1060, 100], [1040, 300], [1020, 500]]), { tracks: 3, elevated: 24 });
+    E.rail(PL([[1020, 500], [1000, 700], [990, 900], [985, 1200], [990, 1450]]), { tracks: 3 });
+    E.rail(PL([[970, 900], [930, 1100], [860, 1280], [800, 1420]]), { tracks: 2 });
+    // buildings: [s0, t0, s1, t1, height, kind]. kinds: g glass/office, d dark glass, b brick, c concrete garage, w warehouse/shed
+    const KIND = {
+      g: { mat: 'windows', color: '#b9b2a2' }, d: { mat: 'windows', color: '#6f777c' }, b: { mat: 'brick', color: '#9a5f4a' },
+      c: { mat: 'concrete', color: '#a79e8d' }, w: { mat: 'metalRoof', color: '#8d9187' },
+    };
+    const BLD = [
+      [-2, -1122, 213, -1038, 200, 'g'], [-80, -1200, 175, -1108, 35, 'c'], [-365, -905, -140, -640, 45, 'g'],
+      [-1300, -1300, -1150, -1170, 200, 'd'], [-1150, -1270, -1045, -1155, 45, 'g'], [-1285, -1155, -1195, -1000, 110, 'g'], [-1195, -1155, -1060, -1000, 130, 'd'],
+      [-895, -1140, -715, -1010, 240, 'd'], [-940, -900, -420, -660, 60, 'c'], [-955, 435, -515, 690, 60, 'c'],
+      [-1235, 600, -1060, 880, 130, 'g'], [-1255, 120, -1045, 340, 80, 'b'], [-745, 100, -640, 345, 70, 'g'], [-630, 100, -515, 345, 90, 'g'],
+      [-1260, -555, -1030, -445, 170, 'g'], [-1265, -415, -1045, -245, 95, 'g'], [-1265, -245, -1100, -125, 90, 'd'], [-1265, -90, -1055, 15, 45, 'g'],
+      [-760, -380, -520, -110, 120, 'g'], [-770, -575, -500, -440, 230, 'g'], [-770, -60, -630, 70, 50, 'g'],
+      [-435, 610, -315, 705, 80, 'g'], [-420, 455, -155, 605, 90, 'g'], [-330, 585, -155, 705, 55, 'g'], [-75, 760, 120, 880, 110, 'g'], [-210, 760, -75, 880, 90, 'd'],
+      [-430, 1090, -310, 1195, 70, 'g'], [-85, 1095, 80, 1215, 70, 'g'], [-95, 1240, 70, 1425, 95, 'g'], [-300, 1250, -155, 1425, 80, 'd'], [95, 1100, 215, 1425, 40, 'c'],
+      [-350, 210, -240, 245, 30, 'b'], [-195, 215, -120, 250, 35, 'b'], [-70, 215, -10, 250, 30, 'b'], [110, 215, 170, 250, 30, 'b'],
+      [590, -665, 690, -625, 22, 'b'], [785, -545, 850, -425, 25, 'b'], [995, -540, 1035, -420, 20, 'w'], [1010, -75, 1065, 55, 20, 'w'], [550, -60, 620, 55, 20, 'b'],
+      [850, 200, 960, 440, 30, 'w'], [1260, 695, 1400, 800, 70, 'g'], [1100, -960, 1200, -860, 60, 'b'], [800, 990, 880, 1110, 25, 'w'],
+      [-1095, 1220, -970, 1395, 110, 'g'], [-860, 1170, -700, 1380, 330, 'd'],
+      [-1135, 420, -965, 590, 250, 'd'],
+    ];
+    E.buildings(BLD.map(([s0, t0, s1, t1, h, k]) => ({ poly: RC(s0, t0, s1, t1), height: h, mat: KIND[k].mat, color: KIND[k].color, floor: k === 'c' ? 10 : 12 })));
+    // round tower (revolving-restaurant hotel) and the domed hall
+    {
+      const circ = (cs, ct, r, n = 20) => Array.from({ length: n }, (_, i) => P(cs + r * Math.cos(i * 2 * Math.PI / n), ct + r * Math.sin(i * 2 * Math.PI / n)));
+      E.building(circ(-565, -1165, 50), 260, { mat: 'windows', color: '#aaa294' });
+      E.building(circ(-608, 1262, 90, 24), 120, { mat: 'windows', color: '#8a9298' });
+      // Old Courthouse: cross-shaped stone hall with a cast-iron dome
+      E.building(RC(-1503, -897, -1444, -659), 75, { mat: 'stone', color: '#b9b09c', roof: 'flat' });
+      E.building(RC(-1594, -825, -1362, -703), 75, { mat: 'stone', color: '#b9b09c', roof: 'flat' });
+    }
+    // trees along main streets
+    for (const [a, b] of [[[-1008, -1300], [-1008, 1500]], [[-1450, -950], [1100, -900]], [[-1450, -585], [1300, -585]]]) {
+      const off = 34; E.treeRow(PL([[a[0] + (a[0] === b[0] ? off : 0), a[1] + (a[1] === b[1] ? off : 0)], [b[0] + (a[0] === b[0] ? off : 0), b[1] + (a[1] === b[1] ? off : 0)]]), 60, { kind: 'deciduous', seed: 3 });
+    }
+    E.trees(PL([[-1580, -870], [-1380, -870], [-1580, -670], [-1380, -670], [-1460, -900], [-1460, -640]]), { kind: 'deciduous' });
+    // Old Courthouse dome (190 ft) and drum
+    {
+      const [cx, cz] = P(-1460, -775);
+      const stone = mm('stone', '#c2bba8');
+      const drum = ctx.add(new THREE.CylinderGeometry(34, 38, 60, 24), stone); drum.position.set(cx, 75 - 3 + 15, cz); drum.userData.noFit = true;
+      const dome = ctx.add(new THREE.SphereGeometry(36, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), mm('metalRoof', '#6f8f86')); dome.position.set(cx, 120, cz); dome.scale.y = 1.15; dome.userData.noFit = true;
+      const lant = ctx.add(new THREE.CylinderGeometry(6, 8, 22, 12), stone); lant.position.set(cx, 175, cz); lant.userData.noFit = true;
+    }
+    // Gateway Arch: weighted catenary, triangular stainless section (630 ft x 630 ft), about 2,400 ft from home plate
+    {
+      const [ax, az] = P(-1382, -1969), N = low ? 40 : 90, yc = (q) => 693.8597 - 68.7672 * Math.cosh(0.0100333 * q);
+      const sec = (i) => {
+        const q = -299.2 + 598.4 * i / N, y = yc(q), dq = 0.01, dy = yc(q + dq) - yc(q - dq);
+        let tx = 2 * dq, ty = dy; const l = Math.hypot(tx, ty); tx /= l; ty /= l;
+        const nx = -ty, ny = tx, side = 54 - 37 * Math.min(1, y / 630), h = side * 0.866;   // n points up/outward
+        const o = (a, b, c) => [q + nx * a, y + ny * a, b];
+        return [o(h * 2 / 3, 0), o(-h / 3, side / 2), o(-h / 3, -side / 2)];
+      };
+      const pos = []; let prev = sec(0);
+      for (let i = 1; i <= N; i++) {
+        const cur = sec(i);
+        for (let f = 0; f < 3; f++) { const a = prev[f], b = prev[(f + 1) % 3], c = cur[(f + 1) % 3], d = cur[f]; pos.push(...a, ...b, ...c, ...a, ...c, ...d); }
+        prev = cur;
+      }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+      const arch = ctx.add(g, mm('steel', '#c9cdcd', { flat: true, metalness: 0.7, roughness: 0.3 }));
+      arch.position.set(ax, -3, az); arch.rotation.y = -Math.PI / 4; arch.userData.noFit = true; arch.userData.noCast = true;
+    }
+    views.arch = { pos: [60, 230, -150], look: [415, 280, -2370], label: 'Arch' };
+    { const q = P(-300, 322); views.street = { pos: [q[0], 10, q[1]], look: [-231, 40, 97], label: 'Street' }; }
+
     // =========================================================================================== merged meshes out
     const matOf = { steel: mats.steel, pier: mats.pier, dark: mats.dark, brick: mats.brick, cream: mats.cream, back: mats.back, panel: mats.panel,
       roof: mats.roof, lampFrame: mats.lampFrame, lamp: mats.lamp, grate: mats.grate, flagA: mats.flagA, flagB: mats.flagB, pole: mats.pole,
-      pv: lam('#8e9a9c'), pvroof: lam('#6f7a7e') };
+      pv: mm('precast', '#8e9a9c'), pvroof: mm('metalRoof', '#6f7a7e') };
     for (const [k, b] of Object.entries(builders)) {
       if (!b.p.length) continue;
       const g = new THREE.BufferGeometry();

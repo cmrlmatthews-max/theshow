@@ -41,6 +41,29 @@
 // STILL ESTIMATED: roof widths (ROOF_W), roof pitch, gate tower positions, bullpen layout, flag court depth, warehouse window rhythm,
 //  tier rake (no row count), rise between lower and club tier (17 ft first base side, 10 ft third base side), the board's depth and
 //  catwalk spacing, light-mast positions (kept from the earlier sheet reading), left-field seat rake and the left-field tier split.
+// LEVEL 5 (wide sheet wide.png, 1.6404 ft/px, calibrated home (1162.5, 985), second base (1203, 919); bearing home -> second base 31.5 deg east of north):
+//  A SURROUNDINGS (all through ctx.tools.env, in parts.surroundings):
+//    Street grid: Eutaw Street runs south along the warehouse (E1 = (0.463, 0.887)), cross streets run east (E2 = (0.887, -0.463)).
+//    MEASURED (traced on the sheet with 100 ft grid crops, +-30-60 ft): Russell Street's two carriageways and the boulevard north of it, Camden
+//      Street, Howard Street with its two light-rail tracks, the Camden Line yard (5 tracks) and the wide avenue beside it, the east row-house
+//      avenue, the south-east street, the ring road round the south lot, the I-395 approach and its elevated viaduct with two ramps, the south
+//      parking lot, the gravel lots, the clay lot, the plaza circle behind home, the Eutaw promenade (v = 372, 62 ft), the wooded lot, about 35
+//      traced building footprints (hotel and office blocks, Convention Center halls, industrial roofs, small brick buildings). The sheet shows the
+//      warehouse running 83 ft further north and 150 ft further south than level 4 had it (t0 changed from -250 to -80, same 1016 ft length).
+//    HEIGHTS: shadows on the sheet, shadow/height ratio about 1.2 (sun about 40 deg up), fitted to the shadow band that the park's own green roof
+//      (inner edge 122 ft, outer edge 80 ft) throws onto the seats behind home (band about 100 ft wide), cross-checked with the long shadow of
+//      the 300 ft slab north of the park (about 350 ft) and with floor counts (11-14 ft floors). Row houses 28-45 ft (3 floors).
+//    ROW HOUSES: generated, not traced one by one. Blocks of two 44 ft rows with an 8 ft alley on a 132 x 340 ft lattice, filled only inside
+//      polygons that I traced where the sheet shows houses (west, south-west, south, east), skipping streets and traced buildings.
+//    ESTIMATED: Camden Station (position from the sheet, brick body and corner towers simplified), the Bromo Seltzer tower (289 ft; position from its
+//      bearing in photograph 2, it lies beyond the sheet edge), the downtown skyline beyond the sheet edge (11 towers, 230-540 ft), the Inner Harbor
+//      basin and its shore buildings (about 2,350 ft east-north-east of home, past the sheet), the glass skywalk over Howard Street, ramp heights
+//      (28 ft, from the shadow on the sheet), tree positions (street rows, wooded lot, house blocks), lamp posts.
+//  C MATERIALS: the facade is library brick with cream precast; towers, quoins and bands are precast; roof is standing-seam metalRoof over a steel
+//    soffit; all openings, the board faces, ribbon boards and the clock face are dark reflective glass; frames, masts, rails are steel; the
+//    warehouse core is brick with a precast cornice and membrane roof; the batter's eye is dark precast; lounge brick with a metal roof;
+//    bullpens stone, grass and gravel; plaza decks concrete. One instanced draw call per material kind. The warehouse window planes keep the
+//    painted window texture. Lamp panels and the clock hands stay unlit.
 const D2R = Math.PI / 180;
 // Roof outer edge, right-field end -> behind home -> left-field end -> end of the left-field diagonal. [x, z]
 const ROOF_OUT = [[344, -128], [320, -88], [292, -40], [262, -5], [236, 28], [205, 66], [172, 112], [135, 155], [95, 190], [50, 212],
@@ -51,7 +74,7 @@ const ROOF_W = [[0, 52], [0.2, 55], [0.4, 46], [0.5, 44], [0.62, 50], [0.78, 66]
 const FAC_H = 58, TOWER_H = 76, Y_OUT = 80, Y_IN = 122, ROOF_T = 3.5;
 const WALL_PTS = [[-244, -278], [-228, -300], [-131, -353], [-105, -346], [-50, -400], [30, -402], [120, -355], [168, -305]];
 // B&O warehouse: west wall line and extent
-const WH = { a: [148, -600], b: [435, -50], len: 1016, w: 56, h: 112, t0: -250 };
+const WH = { a: [148, -600], b: [435, -50], len: 1016, w: 56, h: 112, t0: -80 };
 
 // Bowl tables sampled every 0.05 of the bowl path (t 0 = right-field pole, 0.5 = behind home, 1 = left-field pole), in feet from the
 // front edge of the foul-side seats, read along the normal on the survey sheet (see top comment).
@@ -106,9 +129,10 @@ export default {
       mats.forEach((mx, i) => m.setMatrixAt(i, mx)); m.instanceMatrix.needsUpdate = true; G.add(m); return m;
     };
     // One instanced box kit with per-instance colors: every plain box in the module goes into this single draw call.
-    const KIT = [], KC = [];
-    const kit = (m, col) => { KIT.push(m); KC.push(new THREE.Color(col)); };
-    const kbox = (x0, x1, y0, y1, z0, z1, col) => kit(mat4((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), col);
+    // Level 5: one instanced draw call per library material kind ('steel' by default); the instance colour is the tint.
+    const KITS = {};
+    const kit = (m, col, kind = 'steel') => { const k = KITS[kind] || (KITS[kind] = { m: [], c: [] }); k.m.push(m); k.c.push(new THREE.Color(col)); };
+    const kbox = (x0, x1, y0, y1, z0, z1, col, kind) => kit(mat4((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0), col, kind);
     const beam = (a, b, th) => {
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), dir = B.clone().sub(A), len = dir.length();
       tmp.position.copy(A).add(B).multiplyScalar(0.5);
@@ -162,13 +186,9 @@ export default {
 
     // ---------- materials
     const brickCol = '#8a5742', creamCol = '#d9cdb0', roofCol = '#5f7b77', steelCol = '#2f3d3a', glassCol = '#26343a';
-    const mBrick = lam(brickCol), mCream = lam(creamCol), mSteel = lam(steelCol), mGlass = basic(glassCol);
-    const brickTex = rep(textTexture((g, w, h) => {
-      g.fillStyle = brickCol; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(40,20,10,0.22)';
-      for (let y = 0; y < h; y += 8) g.fillRect(0, y, w, 1);
-      for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) { g.fillRect(x, y, 1, 8); g.fillRect(x + 8, y + 8, 1, 8); }
-    }, 64, 64), 1, 1);
-    const mBrickT = new THREE.MeshLambertMaterial({ map: brickTex, side: THREE.DoubleSide });
+    // library materials (world-mapped, so no UVs are needed): brick facade, cream precast, painted steel, dark reflective glass
+    const mBrick = ctx.mat('brick', brickCol), mCream = ctx.mat('precast', creamCol), mSteel = ctx.mat('steel', steelCol), mGlass = ctx.mat('glass', glassCol);
+    const mBrickT = mBrick;
 
     // ======================================================================================================
     // ROOF: one shed roof (green steel) over the rear of the upper deck, outer edge measured on the sheet.
@@ -180,20 +200,13 @@ export default {
     const Atop = OUT.pts.map((p) => V3(p, Y_OUT)), Abot = OUT.pts.map((p) => V3(p, Y_OUT - ROOF_T));
     const Btop = IN.map((p) => V3(p, Y_IN)), Bbot = IN.map((p) => V3(p, Y_IN - ROOF_T)), Bfr = IN.map((p) => V3(p, Y_IN - 8));
     {
-      const topTex = rep(textTexture((g, w, h) => {
-        g.fillStyle = roofCol; g.fillRect(0, 0, w, h); g.fillStyle = '#4f6965'; g.fillRect(0, 0, 3, h); g.fillRect(w / 2, 0, 2, h);
-      }, 64, 64), 1, 1);
-      const underTex = rep(textTexture((g, w, h) => {
-        g.fillStyle = '#4a5654'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2a3432'; g.lineWidth = 3; g.strokeRect(1, 1, w - 2, h - 2);
-        g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.moveTo(w, 0); g.lineTo(0, h); g.stroke();
-      }, 64, 64), 1, 1);
       const wAvg = 58;
-      const dbl = (m) => { m.side = THREE.DoubleSide; return m; };
-      ctx.add(strip(Atop, Btop, 24, wAvg / 24), dbl(new THREE.MeshLambertMaterial({ map: topTex })));
-      ctx.add(strip(Abot, Bbot, 24, wAvg / 24), dbl(new THREE.MeshLambertMaterial({ map: underTex })));
+      // green standing-seam metal roof on top, painted steel soffit below (3.5 ft thick, so the sun cannot leak through)
+      ctx.add(strip(Atop, Btop, 24, wAvg / 24), ctx.mat('metalRoof', roofCol, { scale: 1.2 }));
+      ctx.add(strip(Abot, Bbot, 24, wAvg / 24), ctx.mat('steel', '#4a5654'));
       const fas = strip(Abot, Atop, 40, 1), endsG = [0, OUT.pts.length - 1].map((k) => strip([Abot[k], Bbot[k]], [Atop[k], Btop[k]], 40, 1));
-      ctx.add(mergeGeo([fas, ...endsG]), lam('#7b8d89'));                   // outer fascia and the two end faces
-      ctx.add(strip(Bfr, Btop, 16, 1), dbl(lam('#3f4c49')));   // dark steel fascia on the front edge of the roof
+      ctx.add(mergeGeo([fas, ...endsG]), ctx.mat('metalRoof', '#7b8d89'));                   // outer fascia and the two end faces
+      ctx.add(strip(Bfr, Btop, 16, 1), ctx.mat('steel', '#3f4c49'));   // dark steel fascia on the front edge of the roof
       // frame: column over the facade, rafter under the deck, raker brace
       const steel = [], step = low ? 2 : 1;
       for (let i = 0; i < OUT.pts.length; i += step) {
@@ -253,7 +266,7 @@ export default {
         const q = loc(fr, step / 2, 0.8);
         pil.push(mat4(q[0], (19.6 + 52) / 2, q[1], 2.2, 52 - 19.6, 1.6, fr.ry));
       }
-      pil.forEach((m) => kit(m, creamCol));
+      pil.forEach((m) => kit(m, creamCol, 'precast'));
       // gate towers
       const tw = [], cap = [], band = [], awn = [], quoin = [], signs = [];
       gates.forEach((s, gi) => {
@@ -270,8 +283,8 @@ export default {
         const aw = loc(fr, 0, 18); awn.push(mat4(aw[0], 14.5, aw[1], 17, 1.4, 8, fr.ry));  // dark green awning
         if (s === homeGate.s) signs.push(fr);
       });
-      tw.forEach((m) => kit(m, brickCol)); cap.concat(band, quoin).forEach((m) => kit(m, creamCol)); awn.forEach((m) => kit(m, '#2d4a3c'));
-      rect.forEach((m) => kit(m, glassCol));
+      tw.forEach((m) => kit(m, brickCol, 'brick')); cap.concat(band, quoin).forEach((m) => kit(m, creamCol, 'precast')); awn.forEach((m) => kit(m, '#2d4a3c', 'metalRoof'));
+      rect.forEach((m) => kit(m, glassCol, 'glass'));
       inst(archWin, mGlass, win);
       inst(archTall, mGlass, tallWin);
       inst(archSur, mCream, sur);
@@ -296,12 +309,12 @@ export default {
       const nE = new THREE.Vector2(-d.y, d.x); if (nE.x < 0) nE.multiplyScalar(-1);   // pointing east, away from the park
       const at = (t, o) => new THREE.Vector2(WH.a[0], WH.a[1]).addScaledVector(d, t).addScaledVector(nE, o);
       const mid = at(WH.t0 + WH.len / 2, WH.w / 2), ry = Math.atan2(d.x, d.y);
-      kit(mat4(mid.x, WH.h / 2, mid.y, WH.w, WH.h, WH.len, ry), brickCol);                         // brick core
-      kit(mat4(mid.x, WH.h + 1.2, mid.y, WH.w + 2, 2.6, WH.len + 2, ry), '#cfc3a4');                // cornice / parapet
-      kit(mat4(mid.x, WH.h + 3.6, mid.y, WH.w - 8, 2.2, WH.len - 8, ry), '#4a5558');                // dark roof
+      kit(mat4(mid.x, (WH.h - 3) / 2, mid.y, WH.w, WH.h + 3, WH.len, ry), brickCol, 'brick');       // brick core (from the ground, y = -3)
+      kit(mat4(mid.x, WH.h + 1.2, mid.y, WH.w + 2, 2.6, WH.len + 2, ry), '#cfc3a4', 'precast');     // cornice / parapet
+      kit(mat4(mid.x, WH.h + 3.6, mid.y, WH.w - 8, 2.2, WH.len - 8, ry), '#4a5558', 'membrane');    // dark roof
       const west = at(WH.t0 + WH.len / 2, -6);
-      kit(mat4(west.x, 17, west.y, 12, 1.6, WH.len, ry), '#3d4a47');                                // replica ground-floor canopy
-      for (const t of [WH.t0 + 120, WH.t0 + WH.len / 2, WH.t0 + WH.len - 120]) { const c = at(t, WH.w / 2); kit(mat4(c.x, WH.h + 12, c.y, 14, 18, 14, ry), creamCol); }
+      kit(mat4(west.x, 17, west.y, 12, 1.6, WH.len, ry), '#3d4a47', 'steel');                                // replica ground-floor canopy
+      for (const t of [WH.t0 + 120, WH.t0 + WH.len / 2, WH.t0 + WH.len - 120]) { const c = at(t, WH.w / 2); kit(mat4(c.x, WH.h + 12, c.y, 14, 18, 14, ry), creamCol, 'precast'); }
       // window faces: two long planes (west face looks at the park, east face at the street)
       const sideTex = rep(textTexture((g, w, h) => {      // brick with 7 rows of windows, one bay per 20 ft
         g.fillStyle = brickCol; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(40,20,10,0.2)';
@@ -338,14 +351,14 @@ export default {
       const rx = -(-fz), rz = -fx;                                                           // right-hand axis seen from home
       const bry = Math.atan2(fx, fz);
       const P = (u, v, w) => [BX + rx * u + fx * w, v, BZ + rz * u + fz * w];
-      const bb = (u, v, w, sx, sy, sz, col) => { const q = P(u, v, w); kit(mat4(q[0], q[1], q[2], sx, sy, sz, bry), col); };
+      const bb = (u, v, w, sx, sy, sz, col, kind) => { const q = P(u, v, w); kit(mat4(q[0], q[1], q[2], sx, sy, sz, bry), col, kind); };
       const bm = (a, b, th, col) => kit(beam(P(...a), P(...b), th), col);
       const dark = '#16221d', panelCol = '#26332e', frameCol = '#3a4743', steel2 = '#2b3835';
       // lower row of blank ad panels, video face, header band
-      bb(-35.5, 50, 1.5, 23, 36, 3, panelCol); bb(-1, 50, 1.5, 44, 36, 3, '#1d2b25'); bb(36.5, 50, 1.5, 23, 36, 3, panelCol);
+      bb(-35.5, 50, 1.5, 23, 36, 3, panelCol, 'glass'); bb(-1, 50, 1.5, 44, 36, 3, '#1d2b25', 'glass'); bb(36.5, 50, 1.5, 23, 36, 3, panelCol, 'glass');
       bb(0, 50, -3, 98, 40, 6, steel2);                                                      // body behind the lower row
       bb(0, 86, 0, 84, 38, 8, steel2);                                                       // body behind the video face
-      bb(0, 86, 4.3, 80, 34, 1.2, dark);                                                     // blank video face
+      bb(0, 86, 4.3, 80, 34, 1.2, dark, 'glass');                                                     // blank video face
       for (const [u, v, sx, sy] of [[0, 103.4, 84, 2.4], [0, 68.6, 84, 2.4], [-41.4, 86, 2.4, 34], [41.4, 86, 2.4, 34]]) bb(u, v, 4.6, sx, sy, 1.6, frameCol);
       bb(0, 109.4, 1, 84, 12, 6, '#2f3d3a'); bb(0, 109.4, 4.2, 70, 8, 0.6, '#3c4a46');       // header band (plain)
       // lattice columns: front and back posts, x-braces, catwalks, top truss
@@ -362,35 +375,35 @@ export default {
       bb(0, 112, -14, 114, 1, 1, steelCol); bb(0, 112, 4, 114, 1, 1, steelCol);
       // clock crown (plain clock, no marks): cream drum and dark face, two hands, two finial posts
       const ck = P(0, 126, 3.2);
-      const drum = ctx.add(new THREE.CylinderGeometry(7.5, 7.5, 2.6, 24), lam(creamCol)); drum.rotation.set(Math.PI / 2, 0, -bry); drum.position.set(ck[0], ck[1], ck[2]);
-      const face = ctx.add(new THREE.CylinderGeometry(6, 6, 2.8, 24), lam('#222d29')); face.rotation.copy(drum.rotation); face.position.copy(drum.position);
-      bb(0, 128.4, 4.9, 0.6, 4.4, 0.4, creamCol); bb(1.6, 126, 4.9, 3.2, 0.6, 0.4, creamCol);
-      bb(0, 118.8, 2.5, 26, 2.2, 3, creamCol);
-      for (const u of [-24, 24]) { bb(u, 123.5, 2, 1.2, 9, 1.2, steelCol); bb(u, 129, 2, 3, 3, 3, creamCol); }
+      const drum = ctx.add(new THREE.CylinderGeometry(7.5, 7.5, 2.6, 24), mCream); drum.rotation.set(Math.PI / 2, 0, -bry); drum.position.set(ck[0], ck[1], ck[2]);
+      const face = ctx.add(new THREE.CylinderGeometry(6, 6, 2.8, 24), ctx.mat('glass', '#222d29')); face.rotation.copy(drum.rotation); face.position.copy(drum.position);
+      bb(0, 128.4, 4.9, 0.6, 4.4, 0.4, creamCol, 'precast'); bb(1.6, 126, 4.9, 3.2, 0.6, 0.4, creamCol, 'precast');
+      bb(0, 118.8, 2.5, 26, 2.2, 3, creamCol, 'precast');
+      for (const u of [-24, 24]) { bb(u, 123.5, 2, 1.2, 9, 1.2, steelCol); bb(u, 129, 2, 3, 3, 3, creamCol, 'precast'); }
       // flagpoles on the frame corners
-      for (const u of [-56, 56]) { bb(u, 128, 4, 0.7, 20, 0.7, '#cfc3a4'); bb(u, 139.5, 4, 1.4, 1.4, 1.4, '#cfc3a4'); }
+      for (const u of [-56, 56]) { bb(u, 128, 4, 0.7, 20, 0.7, '#cfc3a4', 'precast'); bb(u, 139.5, 4, 1.4, 1.4, 1.4, '#cfc3a4', 'precast'); }
     }
 
     // ======================================================================================================
     // CENTER FIELD: batter's eye (dark wall, 37 ft by pinhole scale in photo 3) with the roof deck on top (photo 7); left-center bullpens
     // ======================================================================================================
     {
-      kbox(-52, 36, 0, 36.5, -462, -404, '#1f3326');                     // eye block (dark panel wall)
-      kbox(-52, 36, 36.5, 37.6, -462, -404, '#b9ab8c');                  // roof-deck floor
-      kbox(-52, 36, 37.6, 41.2, -405, -404.6, '#3d4a47');                // front rail panel
-      kbox(-24, 86, 0, 54, -522, -462, '#7a5240');                       // lounge building
-      kbox(-26, 88, 54, 57, -524, -460, '#51615f');                      // gray roof
+      kbox(-52, 36, -3, 36.5, -462, -404, '#1f3326', 'precast');         // eye block (dark panel wall)
+      kbox(-52, 36, 36.5, 37.6, -462, -404, '#b9ab8c', 'concrete');      // roof-deck floor
+      kbox(-52, 36, 37.6, 41.2, -405, -404.6, '#3d4a47', 'glass');       // front rail panel
+      kbox(-24, 86, -3, 54, -522, -462, '#7a5240', 'brick');             // lounge building
+      kbox(-26, 88, 54, 57, -524, -460, '#51615f', 'metalRoof');         // gray roof
       for (const x of [-48, -30, -10, 10, 30]) kbox(x - 0.7, x + 0.7, 37.6, 50, -450.7, -449.3, steelCol);   // canopy posts
-      kbox(-52, 36, 50, 51.8, -452, -420, '#4a5558');                    // deck canopy (dark flat roof)
-      if (!low) for (let i = 0; i < 6; i++) kbox(-44 + i * 14.5, -37 + i * 14.5, 41, 42, -441, -434, '#c8793c');   // umbrellas over the deck
+      kbox(-52, 36, 50, 51.8, -452, -420, '#4a5558', 'metalRoof');       // deck canopy (dark flat roof)
+      if (!low) for (let i = 0; i < 6; i++) kbox(-44 + i * 14.5, -37 + i * 14.5, 41, 42, -441, -434, '#c8793c', 'membrane');   // umbrellas over the deck
       for (const [x0, x1] of [[-150, -108], [-100, -58]]) {              // bullpens: raised lawns behind a low wall
-        kbox(x0, x1, 0, 5, -470, -410, '#8d8363');
-        kbox(x0 + 2, x1 - 2, 5, 5.3, -468, -412, '#6f8c4c');
-        if (!low) kbox(x0 + 14, x1 - 14, 5.3, 5.6, -440, -414, '#b58258');
+        kbox(x0, x1, -3, 5, -470, -410, '#8d8363', 'stone');
+        kbox(x0 + 2, x1 - 2, 5, 5.3, -468, -412, '#6f8c4c', 'grass');
+        if (!low) kbox(x0 + 14, x1 - 14, 5.3, 5.6, -440, -414, '#b58258', 'gravel');
       }
-      kbox(-152, -56, 0, 12, -472, -468, '#8a5742');                    // brick back wall of the bullpens
-      kbox(-190, -50, 0, 12, -520, -472, '#cfc3a4');                    // picnic terrace above and behind the bullpens
-      if (!low) for (let i = 0; i < 14; i++) kbox(-184 + (i % 7) * 20, -176 + (i % 7) * 20, 18, 19.6, -509 + Math.floor(i / 7) * 20, -501 + Math.floor(i / 7) * 20, '#c8793c');
+      kbox(-152, -56, -3, 12, -472, -468, '#8a5742', 'brick');                    // brick back wall of the bullpens
+      kbox(-190, -50, -3, 12, -520, -472, '#cfc3a4', 'concrete');                    // picnic terrace above and behind the bullpens
+      if (!low) for (let i = 0; i < 14; i++) kbox(-184 + (i % 7) * 20, -176 + (i % 7) * 20, 18, 19.6, -509 + Math.floor(i / 7) * 20, -501 + Math.floor(i / 7) * 20, '#c8793c', 'membrane');
     }
 
     // ======================================================================================================
@@ -398,7 +411,7 @@ export default {
     // ======================================================================================================
     {
       const [rp, rn, ra] = tools.cut(0.1, 0.9);
-      const dk = dims.deckAt, mRib = lam('#1b2823');
+      const dk = dims.deckAt, mRib = ctx.mat('glass', '#1b2823');
       ctx.add(sweepSolid(rp, rn, (i) => { const g = ra + i, d = dk.d0(g) - 0.5, h = dk.h0(g); return [[d, h - 6], [d, h - 2.4], [d - 0.5, h - 2.4], [d - 0.5, h - 6]]; }, [0, 0, 0, 0], 0), [mRib]);
     }
 
@@ -434,18 +447,215 @@ export default {
     {
       const polesM = [], pitch = low ? 110 : 52;
       for (let s = 20; s < OUT.L - 10; s += pitch) { const fr = frameAt(OUT, s); polesM.push(mat4(fr.x - fr.nx * 2, Y_OUT + 7, fr.z - fr.nz * 2, 0.45, 14, 0.45)); }
-      polesM.forEach((m) => kit(m, '#cfc3a4'));
+      polesM.forEach((m) => kit(m, '#cfc3a4', 'precast'));
     }
 
     // ---------- flush the box kit: every plain box above is one instanced draw call
-    {
-      const km = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam('#ffffff'), KIT.length);
-      KIT.forEach((m, i) => { km.setMatrixAt(i, m); km.setColorAt(i, KC[i]); });
+    for (const [kind, k] of Object.entries(KITS)) {
+      const km = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.mat(kind, '#ffffff'), k.m.length);
+      k.m.forEach((m, i) => { km.setMatrixAt(i, m); km.setColorAt(i, k.c[i]); });
       km.instanceMatrix.needsUpdate = true; km.instanceColor.needsUpdate = true; G.add(km);
+    }
+
+    // ======================================================================================================
+    // LEVEL 5, A: SURROUNDINGS (everything through ctx.tools.env; traced on the wide sheet, see the top comment)
+    // ======================================================================================================
+    {
+      const E = tools.env, insidePoly = tools.insidePoly;
+      const E1 = [0.463, 0.887], E2 = [0.887, -0.463];                 // Eutaw Street grid: E1 runs south along the warehouse, E2 east
+      const UVp = (u, v) => [v * E2[0] + u * E1[0], v * E2[1] + u * E1[1]];
+      const rectAt = (cx, cz, a, b) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => [cx + s * a / 2 * E1[0] + t * b / 2 * E2[0], cz + s * a / 2 * E1[1] + t * b / 2 * E2[1]]);
+      const dSeg = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2, 0, 1); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
+      const dPl = (p, pts) => { let m = 1e9; for (let i = 0; i < pts.length - 1; i++) m = Math.min(m, dSeg(p, pts[i], pts[i + 1])); return m; };
+      const ribbon = (pts, w) => {                                       // closed polygon of width w around a polyline
+        const L = [], Rr = [];
+        pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let nx = -(b[1] - a[1]), nz = b[0] - a[0]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; L.push([p[0] + nx * w / 2, p[1] + nz * w / 2]); Rr.push([p[0] - nx * w / 2, p[1] - nz * w / 2]); });
+        return L.concat(Rr.reverse());
+      };
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      const areaOf = (p) => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]); return Math.abs(a / 2); };
+
+      E.ground(2500, { color: '#8d8a82' });
+
+      // ---- ground surfaces around the park (plaza, Eutaw Street promenade, parking and gravel lots, lawns, water)
+      E.area([[-430, -570], [-300, -600], [-120, -615], [100, -575], [230, -490], [300, -380], [345, -250], [392, -130], [430, -30], [455, 50], [430, 120], [340, 250], [250, 330], [150, 340], [60, 425], [-30, 440], [-130, 400], [-250, 350], [-300, 230], [-345, 100], [-400, -100], [-440, -300]], 'plaza', { color: '#c9bda2', y: -2.45 });
+      E.area(ribbon([UVp(-740, 372), UVp(-300, 372), UVp(0, 372), UVp(330, 372)], 62), 'pavers', { color: '#b5917a', y: -2.15 });          // Eutaw Street promenade between the park and the warehouse
+      E.area(rectAt(...UVp(-690, 372), 120, 150), 'plaza', { color: '#c4b79c', y: -2.15 });                                                // north plaza at the Camden Street end
+      E.area([[-104, 336], [-100, 356], [-78, 376], [-59, 381], [-30, 376], [-10, 356], [-14, 336], [-30, 296], [-59, 291], [-90, 300]], 'pavers', { color: '#b8ab92', y: -2.15 });  // plaza circle behind home
+      E.area([[-84, 336], [-72, 322], [-59, 318], [-46, 322], [-34, 336], [-46, 350], [-59, 354], [-72, 350]], 'gravel', { color: '#8a6a50', y: -2.0 });
+      E.area([[5, 430], [150, 300], [375, 258], [450, 320], [420, 430], [345, 600], [250, 690], [165, 760], [120, 759], [80, 704], [10, 520]], 'parking', { color: '#6f6e6a', y: -2.3 });    // south parking lot
+      E.area([[360, 780], [380, 650], [450, 600], [540, 570], [620, 560], [690, 610], [700, 720], [685, 790], [520, 815], [380, 830]], 'gravel', { color: '#a7a397', y: -2.3 });             // gravel lot inside the loop ramp
+      E.area([[335, 960], [560, 925], [800, 910], [800, 1300], [330, 1300]], 'gravel', { color: '#a09c90', y: -2.3 });                                                                   // gravel lot south of the viaduct
+      E.area([[423, 45], [509, 36], [573, 136], [536, 218], [445, 173]], 'gravel', { color: '#9a6e55', y: -2.3 });                                                                      // clay lot east of the park
+      E.area([[750, -670], [900, -670], [900, -500], [750, -500], [740, -600]], 'parking', { color: '#72716d', y: -2.3 });
+      E.area([[1100, -100], [1230, -150], [1430, 230], [1250, 280], [1160, 150]], 'parking', { color: '#6f6e6a', y: -2.3 });                                                              // lot beside the east industrial block
+      E.area([[-330, 430], [-200, 470], [-100, 640], [-60, 830], [-290, 900], [-370, 820], [-400, 600]], 'lawn', { color: '#7a7d54', y: -2.3 });                                           // wooded lot west of Russell Street
+      E.area([[-1100, -440], [-840, -400], [-720, -270], [-760, -250], [-1000, -230], [-1090, -310]], 'gravel', { color: '#8f8a7c', y: -2.3 });                                           // yard block west of the park
+      E.area([[2380, -900], [3400, -900], [3400, 900], [2380, 900]].map(([v, u]) => UVp(u, v)), 'water', { color: '#5a7378', y: -2.1 });                                     // Inner Harbor basin (estimated, beyond the sheet)
+      E.area(ribbon([UVp(-900, 2345), UVp(900, 2345)], 70), 'pavers', { color: '#b8aa91', y: -2.05 });                                                                           // harbor promenade
+
+      // ---- streets
+      const RD = [
+        { p: [[-900, -600], [-800, -420], [-680, -260], [-600, -150], [-510, -10], [-440, 120], [-338, 257], [-220, 430], [-130, 560], [-40, 700], [50, 840], [110, 950], [150, 1100], [195, 1300]], w: 64, lanes: 4 },     // Russell Street, west carriageway
+        { p: [[-375, 68], [-215, 323], [-69, 577], [-30, 660]], w: 50, lanes: 3 },                                                                                                                   // east carriageway beside the plaza
+        { p: [[-515, -1250], [-505, -1000], [-495, -843], [-479, -713], [-465, -513], [-505, -380], [-540, -200], [-515, -60]], w: 80, lanes: 6 },                                                    // boulevard north of Russell
+        { p: [[-483, -591], [-300, -620], [-180, -643], [-41, -704], [80, -730]], w: 44, lanes: 4 },                                                                                                // Camden Street
+        { p: [[120, -1500], [150, -1250], [225, -1050], [300, -900], [383, -747]], w: 62, lanes: 4, lines: false },                                                                                  // Howard Street (light rail in the middle)
+        { p: [[300, -950], [440, -760], [520, -640], [660, -500], [900, -110], [1150, 320], [1330, 600]], w: 80, lanes: 6 },                                                                         // wide avenue east of the rail yard
+        { p: [[1020, -750], [1110, -520], [1350, -160], [1550, 130], [1620, 400]], w: 44, lanes: 2 },                                                                                               // avenue through the east row houses
+        { p: [[1000, -1000], [1250, -1150], [1550, -1300]], w: 60, lanes: 4 },
+        { p: [[385, 520], [470, 440], [560, 380], [640, 330], [740, 290], [850, 250]], w: 50, lanes: 4 },                                                                                           // street south-east of the park
+        { p: [[10, 425], [5, 520], [90, 700], [175, 765], [260, 740], [350, 640], [440, 480], [500, 360]], w: 26, lanes: 2, lines: false },                                                          // ring road around the south lot
+        { p: [[-1586, 300], [-1300, 436], [-1082, 593], [-900, 700], [-780, 790]], w: 90, lanes: 6 },                                                                                              // approach to the I-395 viaduct
+        { p: [[-1020, 300], [-1012, 640]], w: 40, lanes: 2 },
+        { p: [[-1286, 955], [-1150, 800], [-1041, 654]], w: 40, lanes: 2 },
+      ];
+      RD.forEach((r) => E.road(r.p, r.w, { lanes: r.lanes, lines: r.lines, sidewalk: r.w > 60 ? 12 : 9 }));
+      // elevated I-395 viaduct on the south side, and the loop ramps
+      const rampUp = (s) => Math.min(28, s * 0.06);
+      E.viaduct([[-900, 805], [-700, 870], [-520, 935], [-318, 960], [-182, 945], [0, 914], [227, 877], [500, 845], [800, 832], [1050, 820]], 95, rampUp, { lanes: 6, spacing: 90 });
+      E.viaduct([[300, 795], [355, 677], [418, 595], [500, 532], [591, 518], [673, 559], [691, 641], [673, 732], [655, 777]], 30, 26, { lanes: 2, spacing: 70, lines: false });
+      E.viaduct([[364, 940], [300, 1032], [282, 1123], [291, 1250]], 28, (s) => Math.max(0, 26 - s * 0.075), { lanes: 2, spacing: 70, lines: false });
+      // rail: light rail on Howard Street, then the Camden Line yard along the warehouse
+      E.rail([[132, -1250], [210, -1051], [314, -903], [383, -747]], { tracks: 2, y: -1.8 });
+      E.rail([[383, -747], [510, -490], [750, -100], [930, 200], [1100, 480], [1250, 790]], { tracks: 5 });
+      E.rail([[-420, 1000], [-250, 1015], [-60, 1012], [100, 1040], [190, 1120]], { tracks: 2 });                  // rails south of the viaduct
+      // glass skywalk over Howard Street (beam bridge)
+      E.bridge([[150, -1062], [285, -1135]], { type: 'beam', width: 16, height: 38, color: '#8a8f88' });
+
+      // ---- buildings traced from the wide sheet: footprint polygon p, height h (ft), material m, colour c, floor height f
+      const SB = [
+  {p:[[-492,-778],[-284,-916],[-93,-730],[-319,-591]],h:95,m:'precast',c:'#b9b3a2',f:14},
+  {p:[[-275,-938],[-228,-947],[-93,-739],[-132,-713]],h:300,m:'windows',c:'#a8adab',f:11},
+  {p:[[-163,-990],[-7,-1064],[54,-903],[-41,-817]],h:85,m:'precast',c:'#c4bda9',f:13},
+  {p:[[-639,-695],[-570,-743],[-492,-695],[-492,-591],[-570,-565]],h:105,m:'windows',c:'#b0a998'},
+  {p:[[-639,-1051],[-440,-1189],[-362,-1085],[-483,-990],[-501,-955],[-596,-973]],h:240,m:'windows',c:'#9fa7a6',f:11},
+  {p:[[-319,-1250],[-102,-1250],[-102,-1137],[-180,-1142],[-319,-1163]],h:60,m:'precast',c:'#cbc5b4'},
+  {p:[[115,-713],[175,-791],[219,-739],[158,-678]],h:55,m:'brick',c:'#8f5f4a'},
+  {p:[[-84,-1655],[80,-1767],[201,-1577],[28,-1482]],h:290,m:'windows',c:'#7d8a95',f:11},
+  {p:[[305,-1896],[417,-1905],[417,-1750],[305,-1775]],h:95,m:'precast',c:'#c9c3b2'},
+  {p:[[434,-1870],[719,-1914],[719,-1672],[451,-1655]],h:85,m:'precast',c:'#cfc9b8'},
+  {p:[[287,-1568],[382,-1594],[382,-1482],[296,-1473]],h:60,m:'brick',c:'#9a7a62'},
+  {p:[[123,-1793],[166,-1827],[296,-1655],[244,-1620]],h:230,m:'windows',c:'#b4b2a6',f:11},
+  {p:[[-291,-1335],[-145,-1387],[-6,-1326],[-41,-1240],[-205,-1145],[-300,-1223]],h:70,m:'precast',c:'#bdb8a8'},
+  {p:[[-300,-1551],[-205,-1585],[-196,-1447],[-300,-1439]],h:190,m:'windows',c:'#aab2b0'},
+  {p:[[-188,-1447],[-15,-1516],[2,-1404],[-136,-1309]],h:110,m:'windows',c:'#a39e8f'},
+  {p:[[166,-1240],[305,-1197],[184,-1119],[106,-1171]],h:45,m:'precast',c:'#bcb6a4'},
+  {p:[[-1430,-490],[-1280,-570],[-1210,-470],[-1350,-380]],h:55,m:'precast',c:'#d2cfc4'},
+  {p:[[-1200,-750],[-1120,-780],[-1000,-620],[-1070,-560]],h:60,m:'precast',c:'#d0cdc2'},
+  {p:[[-730,-450],[-650,-470],[-600,-400],[-670,-350]],h:50,m:'brick',c:'#7e6a5a'},
+  {p:[[-1500,-380],[-1440,-400],[-1400,-300],[-1460,-240]],h:70,m:'windows',c:'#b8b4a6'},
+  {p:[[-1500,-180],[-1430,-200],[-1380,-80],[-1460,-40],[-1500,-100]],h:55,m:'precast',c:'#c7c1b0'},
+  {p:[[-670,-110],[-630,-125],[-600,-20],[-635,-10]],h:40,m:'precast',c:'#c8c4b8'},
+  {p:[[-1095,818],[-1000,791],[-945,859],[-1027,920]],h:40,m:'precast',c:'#7c8085'},
+  {p:[[-1136,1023],[-1027,948],[-932,1057],[-1027,1132]],h:38,m:'precast',c:'#d8d6cf'},
+  {p:[[-1327,791],[-1191,723],[-1157,805],[-1286,859]],h:36,m:'precast',c:'#6f7378'},
+  {p:[[-455,1173],[-243,1159],[-230,1432],[-455,1473]],h:32,m:'concrete',c:'#8e7f6c'},
+  {p:[[-455,1630],[-291,1602],[-277,1705],[-455,1773]],h:36,m:'precast',c:'#d9d8d2'},
+  {p:[[-455,1186],[-282,1159],[-273,1250],[-455,1250]],h:28,m:'concrete',c:'#98907f'},
+  {p:[[-127,1141],[0,1127],[82,1159],[82,1250],[-127,1250]],h:28,m:'concrete',c:'#9a917f'},
+  {p:[[860,-420],[1040,-530],[1090,-450],[920,-330]],h:42,m:'precast',c:'#cfd0cb'},
+  {p:[[970,-330],[1080,-420],[1200,-280],[1290,-180],[1230,-140],[1090,-140]],h:38,m:'precast',c:'#d2d3ce'},
+  {p:[[880,-550],[940,-555],[945,-500],[890,-500]],h:22,m:'precast',c:'#d8d3c4'},
+  {p:[[840,-600],[920,-600],[920,-530],[840,-530]],h:26,m:'brick',c:'#8a6a55'},
+  {p:[[450,-460],[520,-450],[520,-380],[450,-390]],h:30,m:'precast',c:'#d3cfc2'},
+  {p:[[427,-445],[473,-465],[527,-409],[473,-350]],h:30,m:'precast',c:'#d9d4c6'}
+];
+      const bigEnough = (b) => !low || b.h >= 100 || areaOf(b.p) > 18000;
+      E.buildings(SB.filter(bigEnough).map((b) => ({ poly: b.p, height: b.h, mat: b.m, color: b.c, floor: b.f || 12, base: b.m === 'windows' && b.h > 150 ? { mat: 'stone', height: 24, color: '#b3a68e' } : undefined, roof: 'flat' })));
+      // Convention Center (long low halls)
+      E.buildings([
+        { poly: rectAt(547, -1030, 740, 300), height: 70, mat: 'precast', color: '#cfd0cb', roof: 'flat' },
+        { poly: rectAt(960, -1495, 230, 620), height: 55, mat: 'precast', color: '#d2d3ce', roof: 'flat' },
+        { poly: rectAt(990, -1745, 120, 260), height: 40, mat: 'precast', color: '#cdcdc8', roof: 'flat' },
+      ]);
+      // Camden Station: red brick, cream base, hipped metal roof and corner towers
+      {
+        const cs = [200, -790];
+        E.building(rectAt(cs[0], cs[1], 80, 200), 58, { mat: 'windows', floor: 18, color: '#9d6049', base: { mat: 'precast', height: 16, color: '#cdbf9f' }, roof: 'hip', pitch: 0.22, roofMat: 'metalRoof', roofColor: '#5f6f68' });
+        for (const t of [-85, 0, 85]) { const c = [cs[0] + t * E2[0] + (t === 0 ? 34 : 0) * E1[0], cs[1] + t * E2[1] + (t === 0 ? 34 : 0) * E1[1]]; E.building(rectAt(c[0], c[1], 26, 26), t === 0 ? 112 : 96, { mat: 'brick', color: '#94583f', base: { mat: 'precast', height: 20, color: '#cdbf9f' }, roof: 'hip', pitch: 1.1, roofMat: 'metalRoof', roofColor: '#5f6f68' }); }
+      }
+      // Bromo Seltzer clock tower (289 ft, estimated position from the bearing in photograph 2; it lies past the sheet edge)
+      {
+        const bt = [225, -2060];
+        E.building(rectAt(bt[0], bt[1], 46, 46), 150, { mat: 'brick', color: '#b7a88c', roof: 'flat' });
+        E.building(rectAt(bt[0], bt[1], 38, 38), 55, { mat: 'brick', color: '#b9ab90', y: 147, roof: 'flat' });
+        E.building(rectAt(bt[0], bt[1], 44, 44), 36, { mat: 'precast', color: '#cfc5aa', y: 202, roof: 'flat' });                 // clock stage (plain)
+        E.building(rectAt(bt[0], bt[1], 34, 34), 50, { mat: 'metalRoof', color: '#6f7d74', y: 238, roof: 'hip', pitch: 1.6, roofMat: 'metalRoof', roofColor: '#6f7d74' });
+      }
+      // Inner Harbor shore: a row of mid-rise hotels and offices on the promenade (estimated, past the sheet edge)
+      E.buildings([[-700, 120, 70], [-520, 90, 150], [-330, 130, 110], [-120, 90, 200], [60, 110, 90], [250, 80, 130], [420, 120, 170], [640, 90, 100]]
+        .filter((b) => !low || b[2] >= 110).map(([u, a, h], i) => [rectAt(...UVp(u, 2230), a, 100), h, { mat: i % 3 === 1 ? 'precast' : 'windows', color: ['#a4aaa6', '#bdb7a6', '#98a1a3'][i % 3], floor: 12 }]));
+      // downtown skyline north of the sheet (estimated heights and positions; glass and stone towers)
+      E.buildings([
+        [rectAt(-1450, -1650, 90, 80), 390, { mat: 'windows', color: '#9aa4a6', floor: 12 }], [rectAt(-1050, -1850, 100, 90), 470, { mat: 'windows', color: '#aab0ad', floor: 12 }],
+        [rectAt(-700, -2000, 80, 80), 330, { mat: 'windows', color: '#b4b0a2', floor: 12 }], [rectAt(-300, -2150, 110, 100), 540, { mat: 'windows', color: '#a2aaa8', floor: 12 }],
+        [rectAt(60, -2220, 120, 90), 300, { mat: 'windows', color: '#aaa89a', floor: 12 }], [rectAt(440, -2150, 90, 80), 410, { mat: 'windows', color: '#9ea8aa', floor: 12 }],
+        [rectAt(800, -2050, 100, 90), 360, { mat: 'windows', color: '#b0ada0', floor: 12 }], [rectAt(1150, -1860, 90, 90), 280, { mat: 'windows', color: '#aaaea8', floor: 12 }],
+        [rectAt(-1250, -1950, 120, 90), 250, { mat: 'precast', color: '#c2bba8', floor: 12 }], [rectAt(-560, -2250, 110, 100), 260, { mat: 'precast', color: '#c6bfac', floor: 12 }],
+        [rectAt(640, -2250, 120, 90), 230, { mat: 'precast', color: '#c2bba8', floor: 12 }],
+      ].filter((b) => !low || b[1] > 250));
+
+      // ---- row houses (brick, three floors): blocks of two rows on the Pigtown / Ridgely's Delight street grid, filled where the sheet shows houses
+      const REG = [
+        { p: [[-1500, -260], [-1150, -300], [-980, -120], [-860, -60], [-700, 0], [-560, 100], [-480, 300], [-440, 560], [-560, 640], [-760, 720], [-900, 690], [-1100, 525], [-1300, 360], [-1500, 260]], n: 1 },
+        { p: [[-1560, 820], [-1230, 740], [-1000, 900], [-880, 1000], [-880, 1500], [-1200, 1700], [-1450, 1400]], n: 2 },
+        { p: [[-820, 1000], [-600, 1050], [-560, 1500], [-800, 1500]], n: 3 },
+        { p: [[1080, -700], [1250, -800], [1500, -1000], [1800, -1000], [1950, -800], [1950, 500], [1700, 600], [1400, 450], [1250, 200], [1130, -80], [1080, -300]], n: 4, swap: true },
+        { p: [[-1500, -700], [-1300, -700], [-1260, -420], [-1500, -330]], n: 5 },
+      ];
+      const BRK = ['#a4684f', '#9a6650', '#ad755a', '#8f6250', '#a77a62', '#97705a', '#b48064'], PNT = ['#b9ad96', '#a89f8e', '#c1b49a'];
+      const OCC = SB.map((b) => b.p).concat([rectAt(547, -1030, 740, 300), rectAt(960, -1495, 230, 620), [[860, -530], [1290, -480], [1290, -100], [860, -100]], [[1100, -100], [1230, -150], [1430, 230], [1250, 280]], [[-1100, -440], [-720, -270], [-1000, -230]]]);
+      const houses = [], hTrees = [];
+      const roadsNear = RD.map((r) => [r.p, r.w / 2 + 22]);
+      const clear = (pt) => !roadsNear.some(([p, d]) => dPl(pt, p) < d) && !OCC.some((q) => insidePoly(q, pt[0], pt[1]));
+      const ROOFS = ['#6f6d68', '#8a8780', '#7d7a72', '#9a958a'];
+      for (const R of REG) {
+        const PU = 132, PV = 340;                                       // two 44 ft rows back to back (8 ft alley), 36 ft street; 300 ft blocks
+        for (let u0 = -1900; u0 < 2300; u0 += PU) for (let v0 = -2200; v0 < 2300; v0 += PV) {
+          const mk = (uu, vv) => (R.swap ? UVp(vv, uu) : UVp(uu, vv));     // swap: rows run along E1 (the east neighbourhood)
+          const bc = mk(u0 + 48, v0 + 150), bc2 = mk(u0 + 48, v0 + 60);
+          if (!insidePoly(R.p, bc[0], bc[1]) && !insidePoly(R.p, bc2[0], bc2[1])) continue;
+          if (low && Math.hypot(bc[0], bc[1]) > 1150) continue;
+          for (const ru of [0, 52]) {
+            let v = v0 + 3 + rnd() * 8;
+            while (v < v0 + 312) {
+              const len = 70 + rnd() * 90, vv = Math.min(len, v0 + 318 - v), cu = u0 + 4 + ru + 22, cv = v + vv / 2, ctr = mk(cu, cv);
+              const ends = [mk(cu, v + 3), mk(cu, v + vv - 3)];
+              if (vv > 30 && insidePoly(R.p, ctr[0], ctr[1]) && clear(ctr) && ends.every(clear)) {
+                const h = 28 + Math.floor(rnd() * 3) * 5 + (rnd() < 0.1 ? 12 : 0);
+                const pt = rnd() < 0.85;
+                houses.push({ poly: R.swap ? rectAt(ctr[0], ctr[1], vv, 44) : rectAt(ctr[0], ctr[1], 44, vv), height: h, mat: pt ? 'brick' : 'stucco', color: pt ? BRK[Math.floor(rnd() * BRK.length)] : PNT[Math.floor(rnd() * PNT.length)], roof: 'flat', roofColor: ROOFS[Math.floor(rnd() * ROOFS.length)] });
+                if (rnd() < 0.55) { const t = mk(cu + (ru ? 34 : -34), cv + (rnd() - 0.5) * vv * 0.6); if (clear(t)) hTrees.push(t); }
+              }
+              v += vv + 4 + rnd() * 6;
+            }
+          }
+        }
+      }
+      E.buildings(houses);
+
+      // ---- trees: street rows, the Russell Street median, the wooded lot and the harbor promenade
+      if (!low) {
+        const tr = [];
+        E.treeRow(RD[0].p.slice(4), 38, { offset: 52, size: 30, seed: 11 }); E.treeRow(RD[0].p.slice(4), 38, { offset: -42, size: 30, seed: 12 });
+        E.treeRow([[-375, 68], [-215, 323], [-69, 577]], 34, { offset: -42, size: 32, seed: 13 }); E.treeRow([[-375, 68], [-215, 323], [-69, 577]], 34, { offset: 38, size: 28, seed: 14 });
+        E.treeRow([[-515, -1250], [-505, -1000], [-495, -843], [-479, -713], [-465, -513], [-505, -380], [-540, -200]], 42, { offset: 54, size: 30, seed: 15 });
+        E.treeRow(RD[3].p, 40, { offset: 36, size: 26, seed: 16 }); E.treeRow(RD[5].p, 48, { offset: 56, size: 30, seed: 17 });
+        E.treeRow([UVp(-700, 346), UVp(300, 346)], 36, { size: 26, seed: 18 });                                                      // trees beside the Eutaw promenade
+        E.treeRow([[-120, 400], [-20, 445], [60, 430], [150, 345], [250, 335], [330, 255], [420, 140]], 34, { offset: -34, size: 26, seed: 19 });
+        const lot = [[-330, 430], [-200, 470], [-100, 640], [-60, 830], [-290, 900], [-370, 820], [-400, 600]];
+        for (let i = 0; i < 90; i++) { const x = -400 + rnd() * 340, z = 430 + rnd() * 470; if (insidePoly(lot, x, z)) tr.push([x, z]); }
+        E.trees(tr, { size: 30, seed: 21 }); E.trees(hTrees, { size: 26, seed: 23 });
+        E.treeRow([UVp(-900, 2290), UVp(900, 2290)], 40, { size: 28, seed: 22 });
+        E.lamps([...Array(16)].map((_, i) => UVp(-640 + i * 60, 372 + (i % 2 ? 24 : -24))), { height: 22, seed: 31 });
+      }
     }
 
     // ---------- extra views
     { const f = homeGate.f; views.gate = { pos: [f.x + f.nx * 125, 10, f.z + f.nz * 125], look: [f.x + f.nx * 6, 52, f.z + f.nz * 6], label: 'Gate' }; }
+    views.district = { pos: [-1250, 1150, 1500], look: [120, 20, -700], orbit: true, label: 'Neighborhood' };
+    views.street = { pos: [236, 13, -1075], look: [214, 48, -790], label: 'Howard Street' };
     views.roof = { pos: [-120, 150, 330], look: [-60, 80, 120], label: 'Roof', orbit: false };
     views.eutaw = { pos: [292, 9, -260], look: [246, 40, -349], label: 'Eutaw Street' };
   },

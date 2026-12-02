@@ -1,4 +1,26 @@
-// Detail module: Wrigley Field, Chicago (opened 1914, ivy 1937). Units: feet.   LEVEL 4: photographs, heights, seating shape, boards.
+// Detail module: Wrigley Field, Chicago (opened 1914, ivy 1937). Units: feet.   LEVEL 5: surroundings + library materials (on top of level 4).
+//
+// LEVEL 5 ADDED (section 8 and the material changes):
+//  A. SURROUNDINGS, traced from the wide sheet (wide.png -> wide_plain.png, home plate and second base picked by hand; the city grid is
+//     41.4 deg off the field axis, measured as the dominant edge angle of the sheet; e = east, n = north in a rotated frame, P() converts):
+//     - streets: Addison (56 ft, 4 lanes), Waveland (48), Sheffield (44), Clark Street diagonal (66, 4 lanes, 19 control points read off the
+//       sheet), 8 more N-S and 7 more E-W 32-ft streets at the spacing seen in the sheet (330-380 ft); N-S streets are cut at the E-W streets,
+//       Clark sits 0.8 ft higher so crossings do not z-fight; brick-paver ring (26 ft) around the facade, the plaza west of the park with its lawn oval.
+//     - the elevated Red Line: 4 tracks on a steel viaduct 18 ft high, along e = 486 (one block east of Sheffield), through the whole sheet.
+//     - buildings: ~15 named footprints traced from the sheet (hotel on Waveland, long Clark block, hotel/office at Sheffield and Addison with
+//       green roofs, school block, townhouse court, shed, far north-east apartment slabs), Clark Street frontage (both sides, ~110), the
+//       two rooftop rows (Waveland: 22 three-flats north of the street; Sheffield: 24 three-flats east of it) each with a blank 3-tier
+//       rooftop bleacher (blue deck, steel risers, guard rail), and ~700 three-flats / two-flats generated block by block (2 rows per block,
+//       92 ft deep, 46 ft wide, 29-45 ft high, brick-tinted window texture, no signs). Parking lots (north-west lot, small lot by the L),
+//       ball diamond and playing field in the far north-east corner. Trees along the streets and plaza, street lamps on Addison and Waveland.
+//     - view 'street' (Waveland, from Sheffield looking west along the rooftops); the stock 'district' view is unchanged.
+//     - the shared generator's round sidewalk apron (y = -1.5) is removed because it hid the streets.
+//     MEASURED: street centre lines and widths (sheet), block spacing, footprints of the named buildings, lot rows along Waveland and Sheffield.
+//     ESTIMATED: heights (floor counts: three-flat 3 floors ~ 37 ft, 11-12 ft per floor in larger buildings; the sheet shadows only as a rough
+//     check: the north-east tower casts a shadow of about 0.7 x its height), all lot lines inside blocks, the alleys (not drawn), colours.
+//  C. MATERIALS: facade = stucco (cream), brick band, clay tile canopy, steel frame; roof = standing-seam metal deck, concrete soffit, steel
+//     fascias; ivy wall base brick/concrete; tier skirts concrete; all instanced parts (beams, lamp racks, pilasters, scoreboard, boards)
+//     and merged prisms go through ctx.mat('steel' | 'concrete' | 'glass') tinted per instance (window openings are glass). Seats keep the seat-row texture.
 //
 // MEASURED FROM THE SATELLITE SHEET (survey.png, 1.1 px/ft; home plate = origin; field axis ~37 deg east of north):
 //  - Outfield wall line (last warning-track pixel on rays every 3 deg, +2 ft): LF pole 355, ~350 at -27 deg (the left-center "well"),
@@ -99,37 +121,45 @@ export default {
     const mat4 = (x, y, z, sx, sy, sz, ry = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(0, ry, 0); tmp.scale.set(sx, sy, sz); tmp.updateMatrix(); return tmp.matrix.clone(); };
     // Every box-like part goes into ONE instanced mesh with per-instance colours (a handful of draw calls for the whole module).
     const BOXES = [], CONES = [], PR = [];
-    const box = (x, y, z, sx, sy, sz, ry, color) => BOXES.push([mat4(x, y, z, sx, sy, sz, ry), color]);
+    // material kind of a part from its colour: pale parts are concrete / precast, dark window colours are glass, the rest painted steel
+    const CONC = new Set(['#dccfae', '#d6c9a6', '#cdc7b0', '#dcd6c2', '#d9d4c4', '#ddd8c6', '#b9b39f', '#a7a698', '#8d8c80', '#76796c', '#ece6d2', '#cfcab6', '#e8dcbc']);
+    const GLASSC = new Set(['#2d3d35', '#232d2a', '#2a3633', '#2b3633', '#1d2a27', '#18211e']);
+    const kindOf = (c) => (CONC.has(c) ? 'concrete' : GLASSC.has(c) ? 'glass' : 'steel');
+    const box = (x, y, z, sx, sy, sz, ry, color) => BOXES.push([mat4(x, y, z, sx, sy, sz, ry), color, kindOf(color)]);
     const beam = (a, b, th, color) => {              // thin box from a to b ([x,y,z])
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
       tmp.position.copy(A).add(B).multiplyScalar(0.5); tmp.up.set(0, 1, 0);
       if (Math.abs(B.x - A.x) + Math.abs(B.z - A.z) < 1e-6) tmp.up.set(1, 0, 0);
-      tmp.lookAt(B); tmp.scale.set(th, th, A.distanceTo(B)); tmp.updateMatrix(); BOXES.push([tmp.matrix.clone(), color]);
+      tmp.lookAt(B); tmp.scale.set(th, th, A.distanceTo(B)); tmp.updateMatrix(); BOXES.push([tmp.matrix.clone(), color, kindOf(color)]);
     };
     // plan polygon [[x,z],...] extruded from y0 to y1; all prisms are merged into one vertex-coloured mesh
     const prism = (pts, y0, y1, color) => {
       const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
       const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 });
-      g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); PR.push([g, color]);
+      g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); PR.push([g, color, kindOf(color)]);
     };
     const flush = () => {
+      // one InstancedMesh per material kind (instance colours tint the library texture)
       const make = (geo, list) => {
-        if (!list.length) return;
-        const m = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: '#ffffff' }), list.length);
-        const c = new THREE.Color();
-        list.forEach(([mx, col], i) => { m.setMatrixAt(i, mx); m.setColorAt(i, c.set(col)); });
-        m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; G.add(m);
+        for (const kind of ['steel', 'concrete', 'glass']) {
+          const L = list.filter((q) => q[2] === kind); if (!L.length) continue;
+          const m = new THREE.InstancedMesh(geo, ctx.mat(kind, '#ffffff'), L.length);
+          const c = new THREE.Color();
+          L.forEach(([mx, col], i) => { m.setMatrixAt(i, mx); m.setColorAt(i, c.set(col)); });
+          m.instanceMatrix.needsUpdate = true; m.instanceColor.needsUpdate = true; G.add(m);
+        }
       };
-      make(new THREE.BoxGeometry(1, 1, 1), BOXES); make(new THREE.ConeGeometry(0.78, 1, 4), CONES);
-      if (PR.length) {
+      make(new THREE.BoxGeometry(1, 1, 1), BOXES);
+      for (const kind of ['steel', 'concrete', 'glass']) {
+        const L = PR.filter((q) => q[2] === kind); if (!L.length) continue;
         const pos = [], nor = [], col = [], c = new THREE.Color();
-        for (const [geo, color] of PR) {
+        for (const [geo, color] of L) {
           const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array, n = g.attributes.normal.array; c.set(color);
           for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n[i], n[i + 1], n[i + 2]); col.push(c.r, c.g, c.b); }
         }
         const out = new THREE.BufferGeometry();
         out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-        ctx.add(out, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+        ctx.add(out, ctx.mat(kind, '#ffffff', { vertexColors: true }));
       }
     };
     // position of a local (lx, lz) offset from a point, for a part rotated by ry about y (local +z = facing direction)
@@ -195,7 +225,7 @@ export default {
       }, 128, 64));
       const [p, n, dg] = tools.span(-45, 45);
       const h = (i) => wallH(ctx.spec, dg[i]);
-      const mats = [new THREE.MeshLambertMaterial({ map: ivyTex, side: THREE.DoubleSide }), lam('#3a4a35')];
+      const mats = [new THREE.MeshLambertMaterial({ map: ivyTex, side: THREE.DoubleSide }), ctx.mat('concrete', '#566a55')];
       ctx.add(sweepSolid(p, n, (i) => [[-0.4, 0], [-0.4, h(i)], [0.9, h(i)], [0.9, 0]], [0, 1, 1, -1], 1), mats);
       // basket: thin sloped wire screen leaning into the field
       ctx.add(sweepSolid(p, n, (i) => [[0.9, h(i)], [-2.6, h(i) + 0.7], [-2.6, h(i) + 1.5], [0.9, h(i) + 0.9]], [1, 1, 1, 1], 1), mats);
@@ -233,7 +263,7 @@ export default {
       for (let j = 0; j < NV; j++) { const v0 = j / NV, v1 = (j + 1) / NV; wallQuad(pt(0, v0), hAt(v0), pt(0, v1), hAt(v1)); wallQuad(pt(1, v0), hAt(v0), pt(1, v1), hAt(v1)); }
       for (let i = 0; i < NU; i++) wallQuad(pt(i / NU, 0), hAt(0), pt((i + 1) / NU, 0), hAt(0));
       const sk = new THREE.BufferGeometry(); sk.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); sk.setIndex(si); sk.computeVertexNormals();
-      ctx.add(sk, lam('#2c4636'));
+      ctx.add(sk, ctx.mat('concrete', '#5d7262'));
       // aisles: two radial concrete strips up the tier
       for (const u of [0.28, 0.72]) for (let j = 0; j < NV; j++) {
         const a = pt(u, j / NV), b = pt(u, (j + 1) / NV); beam([a[0], hAt(j / NV) + 0.15, a[1]], [b[0], hAt((j + 1) / NV) + 0.15, b[1]], 3.2, '#b9b39f');
@@ -349,7 +379,7 @@ export default {
       const rib = (a, b) => {
         const [p, n, dg] = tools.span(a, b);
         if (p.length < 2) return;
-        ctx.add(sweepSolid(p, n, (i) => { const hw = wallH(ctx.spec, dg[i]); return [[1.3, hw + 0.6], [1.3, hw + 4.2], [2.1, hw + 4.2], [2.1, hw + 0.6]]; }, [0, 1, 0, -1], 1), [lam('#1d2824'), lam('#35523f')]);
+        ctx.add(sweepSolid(p, n, (i) => { const hw = wallH(ctx.spec, dg[i]); return [[1.3, hw + 0.6], [1.3, hw + 4.2], [2.1, hw + 4.2], [2.1, hw + 0.6]]; }, [0, 1, 0, -1], 1), [ctx.mat('steel', '#2a3a34'), ctx.mat('steel', '#35523f')]);
       };
       rib(-42, -21); rib(21, 36);
     }
@@ -372,12 +402,12 @@ export default {
       return { x: F[i][0] + (F[i + 1][0] - F[i][0]) * u, z: F[i][1] + (F[i + 1][1] - F[i][1]) * u, nx: Fn[i][0], nz: Fn[i][1] };
     };
     {
-      const mats = [lam(COL.buff), lam(COL.brick), lam(COL.terra), lam(COL.green)];
+      const mats = [ctx.mat('stucco', COL.buff), ctx.mat('brick', COL.brick), ctx.mat('tile', COL.terra), ctx.mat('steel', COL.green)];
       // masonry: cream ground floor, projecting red tile canopy, cream second level, brick band with cornice
       ctx.add(sweepSolid(F, Fn, () => [[0, 0], [0, GF], [CAN_D, GF - 0.6], [CAN_D, GF + 0.4], [0.2, GF + 3.8], [0.2, UPW], [1.6, UPW], [1.6, BRK], [2.4, BRK], [2.4, MAS], [-10, MAS], [-10, 0]],
         [0, 2, 2, 2, 0, 1, 1, 0, 0, 0, -1, -1], 0), mats);
       // open steel level: dark back wall (concourse side) with green beams in front of it
-      ctx.add(sweepSolid(F, Fn, () => [[-12, MAS], [-12, Y_OUT - 4], [-11, Y_OUT - 4], [-11, MAS]], [0, 0, 0, 0], 0), [lam('#27332e')]);
+      ctx.add(sweepSolid(F, Fn, () => [[-12, MAS], [-12, Y_OUT - 4], [-11, Y_OUT - 4], [-11, MAS]], [0, 0, 0, 0], 0), [ctx.mat('concrete', '#4c5a54')]);
       ctx.add(sweepSolid(F, Fn, () => [[-0.4, MAS + 18.6], [-0.4, MAS + 20.2], [1.2, MAS + 20.2], [1.2, MAS + 18.6]], [0, 0, 0, 0], 0), [mats[3]]);   // mid beam
       ctx.add(sweepSolid(F, Fn, () => [[-0.6, Y_OUT - 2.4], [-0.6, Y_OUT], [1.8, Y_OUT], [1.8, Y_OUT - 2.4]], [0, 0, 0, 0], 0), [mats[3]]);          // top beam
       const rp = []; for (let i = 0; i < F.length; i += 2) rp.push([F[i][0] + Fn[i][0] * 0.4, F[i][1] + Fn[i][1] * 0.4]);
@@ -430,21 +460,19 @@ export default {
     const Rin = smooth(ROOF_IN, low ? 70 : 110);
     const Rout = Rin.map((p) => nearestOn(F, p));
     {
-      const pos = [], colr = [], cc = new THREE.Color();
-      const strip = (P, Q, hex) => {                      // quad strip between two 3D polylines, one flat colour
-        cc.set(hex);
-        for (let i = 0; i < P.length - 1; i++) for (const v of [P[i], Q[i], Q[i + 1], P[i], Q[i + 1], P[i + 1]]) { pos.push(v.x, v.y, v.z); colr.push(cc.r, cc.g, cc.b); }
+      // four quad strips between two 3D polylines; each is its own mesh with a library material (world-mapped, so no UVs are needed)
+      const strip = (P, Q, mat) => {
+        const pos = [];
+        for (let i = 0; i < P.length - 1; i++) for (const v of [P[i], Q[i], Q[i + 1], P[i], Q[i + 1], P[i + 1]]) pos.push(v.x, v.y, v.z);
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+        ctx.add(g, mat);
       };
       const at = (pt, y) => new THREE.Vector3(pt[0], y, pt[1]);
       const Itop = Rin.map((p) => at(p, Y_IN)), Otop = Rout.map((p) => at(p, Y_OUT));
-      strip(Itop, Otop, COL.roof);                                                   // roof deck
-      strip(Rin.map((p) => at(p, Y_IN - 3)), Rout.map((p) => at(p, Y_OUT - 3)), '#2a3a31');   // soffit
-      strip(Rin.map((p) => at(p, Y_IN - 8)), Itop, '#31503d');                       // front fascia (green steel)
-      strip(Rout.map((p) => at(p, Y_OUT - 3)), Otop, COL.green);                     // rear fascia
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3));
-      g.computeVertexNormals();
-      ctx.add(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      strip(Itop, Otop, ctx.mat('metalRoof', '#7f8a82', { scale: 1.2 }));                                  // roof deck: standing-seam metal
+      strip(Rin.map((p) => at(p, Y_IN - 3)), Rout.map((p) => at(p, Y_OUT - 3)), ctx.mat('concrete', '#8a9a90'));   // soffit
+      strip(Rin.map((p) => at(p, Y_IN - 8)), Itop, ctx.mat('steel', '#31503d'));                          // front fascia (green steel)
+      strip(Rout.map((p) => at(p, Y_OUT - 3)), Otop, ctx.mat('steel', COL.green));                        // rear fascia
       const every = low ? 8 : 4;
       for (let i = 0; i < Rin.length; i += every) {
         const a = Rin[i], b = Rout[i], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], ym = (Y_IN + Y_OUT) / 2 - 8;
@@ -493,6 +521,226 @@ export default {
     flush();
 
     // ======================================================================================================
+    // 8. SURROUNDINGS (level 5): street grid, Clark Street diagonal, elevated Red Line, three-flat blocks, rooftop bleachers
+    // ======================================================================================================
+    {
+      const E = tools.env;
+      // City grid frame read from wide.png: e = east, n = north, streets 41.4 deg off the field axis; the sheet frame is offset by 200 ft in z.
+      const TH = 41.4 * D2R, CS = Math.cos(TH), SN = Math.sin(TH);
+      const P = ([e, n]) => [e * CS - n * SN, -e * SN - n * CS - 200];
+      const PP = (a) => a.map(P);
+      const U = ([u, v]) => P([-1500 + 2 * u, 1500 - 2 * v]);          // pixel of the 0.5 px/ft north-up crop used for tracing
+      const UU = (a) => a.map(U);
+      let sd = 4242; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+      const pip = (pt, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < ((b[0] - a[0]) * (pt[1] - a[1])) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+      const segDist = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dz * t); };
+      const ROADS = [], MASK = [];
+      const clearance = (p) => { let m = 1e9; for (const r of ROADS) for (let i = 0; i < r.pts.length - 1; i++) { const d = segDist(p, r.pts[i], r.pts[i + 1]) - r.hw; if (d < m) m = d; } return m; };
+      const blocked = (poly) => {
+        const c = [poly.reduce((a, p) => a + p[0], 0) / poly.length, poly.reduce((a, p) => a + p[1], 0) / poly.length];
+        for (const q of [c, ...poly]) { if (MASK.some((m) => pip(q, m))) return true; if (clearance(q) < 3) return true; }
+        return false;
+      };
+      const BR = ['#9b6a50', '#a77b5b', '#8c5d48', '#b08a64', '#c0a37c', '#8f6048', '#b9a07a', '#7f5a48', '#a98a6c', '#b49580'];
+      const STONE = ['#c9bea5', '#b7a98d', '#bca78c', '#cfc3a8', '#aab0a4', '#a99d87'];
+      const pick = (a) => a[Math.floor(R() * a.length)];
+      const rect = (e0, n0, e1, n1) => [[e0, n0], [e1, n0], [e1, n1], [e0, n1]];
+      MASK.push(FAC.map(([x, z]) => { const l = Math.hypot(x - center[0], z - center[1]); return [x + ((x - center[0]) / l) * 8, z + ((z - center[1]) / l) * 8]; }));   // the ballpark itself
+
+      E.ground(2500);
+      // the shared generator lays a round sidewalk apron (y = -1.5) under every park; it would hide the streets, so take it out
+      const apr = G.children.find((o) => o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && Math.abs(o.position.y + 1.5) < 1e-3);
+      if (apr) ctx.remove(apr);
+
+      // ---------- streets. Major roads sit 0.1 ft higher than minor ones so crossings do not z-fight; N-S streets are cut at E-W streets.
+      const NS = [-1356, -1042, -700, -388, -14, 266, 644, 1018, 1376];
+      const EW = [-1420, -1080, -736, -390, -70, 285, 700, 1018, 1388];
+      const wNS = (e) => (e === 266 ? 44 : 32), wEW = (n) => (n === -390 ? 56 : n === 285 ? 48 : 32);
+      const road = (en, w, o = {}) => { const pts = PP(en); ROADS.push({ pts, hw: w / 2 + (o.sidewalk ?? 10) }); E.road(pts, w, Object.assign({ sidewalk: 10 }, o)); };
+      const EMIN = -1750, EMAX = 1750;
+      for (const n of EW) {
+        const major = n === -390 || n === 285;
+        if (low && !major) continue;
+        let a = EMIN, b = EMAX;
+        if (n === -70) { road([[EMIN, n], [-590, n]], 32); road([[330, n], [EMAX, n]], 32); continue; }
+        road([[a, n], [b, n]], wEW(n), { y: major ? -1.9 : -2 });
+      }
+      for (const e of NS) {
+        if (low && e !== 266) continue;
+        for (let i = 0; i < EW.length - 1; i++) {
+          const n0 = EW[i], n1 = EW[i + 1];
+          if ((e === -388 || e === -14) && n0 >= -390 && n1 <= 285) continue;              // the park block
+          road([[e, n0 + wEW(n0) / 2 + 2], [e, n1 - wEW(n1) / 2 - 2]], wNS(e), { y: e === 266 ? -1.9 : -2 });
+        }
+        road([[e, EW[EW.length - 1] + 20], [e, 1800]], wNS(e)); road([[e, -1800], [e, EW[0] - 20]], wNS(e));
+      }
+      // Clark Street: the diagonal on the west of the park, four lanes plus parking, 66 ft
+      const CLARK = [[-1420, 1470], [-1371, 1400], [-1221, 1193], [-1086, 993], [-1000, 843], [-871, 657], [-757, 486], [-657, 314], [-586, 171], [-529, 43], [-470, -100], [-410, -260], [-320, -390], [-220, -560], [-100, -760], [20, -990], [200, -1300], [310, -1500], [400, -1650]];
+      for (const [a, b] of [[0, 5], [4, 9], [8, 13], [12, 18]]) road(CLARK.slice(a, b + 1), 66, { y: -1.2, lanes: 4 });
+      // diagonal avenue in the north-east corner of the sheet
+      road([[1560, 1060], [1700, 700], [1890, 330]], 50, { y: -1.9 });
+
+      // Red Line (Addison station area): four tracks on a steel viaduct 18 ft up, running north-south east of Sheffield
+      ROADS.push({ pts: PP([[486, -1900], [486, 1900]]), hw: 44 });
+      E.rail(PP([[486, -1900], [486, 1900]]), { tracks: 4, elevated: 18, color: '#4a4e4a' });
+
+      // ---------- ground surfaces around the park
+      {   // brick plaza ring in front of the facade, and the plaza west of the park next to Clark Street
+        const F0 = FAC;
+        for (let i = 0; i < F0.length - 1; i++) {
+          const a = F0[i], b = F0[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; let nx = dz / l, nz = -dx / l;
+          const mx = (a[0] + b[0]) / 2 - center[0], mz = (a[1] + b[1]) / 2 - center[1]; if (nx * mx + nz * mz < 0) { nx = -nx; nz = -nz; }
+          E.area([a, b, [b[0] + nx * 26, b[1] + nz * 26], [a[0] + nx * 26, a[1] + nz * 26]], 'pavers', { y: -2.25, color: '#9b6f58' });
+        }
+        E.area(UU([[500, 730], [575, 700], [578, 922], [540, 928], [505, 830]]), 'pavers', { y: -2.25, color: '#9b6f58' });
+        const oval = []; for (let k = 0; k < 18; k++) { const a = (k / 18) * Math.PI * 2; oval.push(U([527 + Math.cos(a) * 26, 737 + Math.sin(a) * 22])); }
+        E.area(oval, 'lawn', { y: -2.2 });
+        MASK.push(oval);
+        MASK.push(UU([[500, 730], [575, 700], [578, 922], [540, 928], [505, 830]]));
+      }
+      E.area(PP(rect(-993, 1070, -607, 1420)), 'parking');               // the big lot north-west of the park
+      MASK.push(PP(rect(-993, 1070, -607, 1420)));
+      E.area(PP(rect(325, 322, 440, 372)), 'parking'); MASK.push(PP(rect(325, 322, 440, 372)));   // small lot beside the L, north of Waveland
+      E.area(PP(rect(1790, 610, 1920, 740)), 'lawn'); E.area(PP(rect(1300, 1240, 1390, 1320)), 'gravel');   // playing field and ball diamond (far north-east)
+      MASK.push(PP(rect(1780, 600, 1930, 750)), PP(rect(1290, 1230, 1400, 1330)));
+
+      // ---------- named large buildings (footprints traced from the sheet; heights from floor counts and shadows)
+      const BIG = [];
+      const big = (poly, h, o = {}) => { BIG.push([poly, h, o]); MASK.push(poly); };
+      big(UU([[452, 612], [568, 606], [568, 700], [500, 702], [470, 668]]), 84, { color: '#a99d87', base: { mat: 'stone', height: 16, color: '#b5a88c' } });                 // hotel on Waveland (west)
+      big(UU([[430, 770], [462, 750], [536, 905], [500, 920]]), 78, { color: '#b7ad98', base: { mat: 'stone', height: 16, color: '#a99d87' } });                                // long retail / office block on Clark
+      big(UU([[748, 955], [838, 955], [838, 1005], [800, 1005], [800, 1048], [748, 1048]]), 66, { color: '#cfc7b4', base: { mat: 'precast', height: 14 } });                 // hotel / office at Sheffield and Addison
+      big(UU([[800, 1058], [880, 1058], [880, 1112], [800, 1112]]), 52, { color: '#c8bfae' });
+      big(UU([[838, 958], [880, 958], [880, 1003], [838, 1003]]), 40, { mat: 'concrete', color: '#c9c3b3', roofColor: '#5d7a4a' });                                             // green-roofed podium
+      big(UU([[752, 1050], [800, 1050], [800, 1112], [752, 1112]]), 30, { mat: 'concrete', color: '#c9c3b3', roofColor: '#5d7a4a' });
+      big(UU([[1258, 660], [1347, 660], [1347, 775], [1290, 775], [1290, 806], [1256, 806]]), 58, { color: '#cbc2ad', base: { mat: 'precast', height: 14 } });                // school-scale block east of the L
+      big(UU([[1388, 642], [1500, 642], [1500, 795], [1388, 795]]), 46, { mat: 'brick', color: '#9a5f4a' });                                                                  // brick townhouse court
+      big(UU([[1243, 882], [1388, 882], [1388, 930], [1243, 930]]), 28, { mat: 'concrete', color: '#bfb9a8', roofColor: '#5d7a4a' });
+      big(UU([[348, 1035], [460, 1035], [460, 1097], [348, 1097]]), 24, { mat: 'metalRoof', color: '#8f958c' });                                                              // low shed / garage (south-west)
+      big(UU([[440, 955], [510, 955], [510, 1010], [440, 1010]]), 58, { color: '#cdc4b0', base: { mat: 'precast', height: 14 } });
+      // far north-east: tall apartment slabs and an 8-storey block
+      big(PP(rect(1400, 1075, 1585, 1135)), 176, { color: '#b9bcb4', floor: 11 });
+      big(PP(rect(1500, 700, 1585, 880)), 150, { color: '#c3c0b2', floor: 11 });
+      big(PP(rect(1320, 660, 1500, 880)), 92, { color: '#b9ad98', floor: 11 });
+      big(PP(rect(1245, 830, 1440, 985)), 70, { color: '#cfc7b4', base: { mat: 'precast', height: 14 } });
+      big(PP(rect(1700, 770, 1770, 990)), 20, { mat: 'concrete', color: '#85857d' });
+      E.buildings(BIG.map(([poly, height, o]) => ({ poly, height, ...o })));
+
+      // ---------- Clark Street frontage: mixed-use buildings on both sides, 40 ft along the street, 60 ft deep
+      {
+        const path = PP(CLARK), cl = [0]; for (let i = 1; i < path.length; i++) cl.push(cl[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+        const at = (s) => { let i = 0; while (i < path.length - 2 && cl[i + 1] < s) i++; const a = path[i], b = path[i + 1], L = cl[i + 1] - cl[i], u = (s - cl[i]) / L; return { p: [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], t: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }; };
+        const list = [];
+        for (let s = 10; s < cl[cl.length - 1] - 50; s += 46) for (const side of [-1, 1]) {
+          const w = 38 + R() * 8, { p, t } = at(s), nrm = [-t[1] * side, t[0] * side], d0 = 43, dep = 52 + R() * 20;
+          const poly = [[0, 0], [w, 0], [w, dep], [0, dep]].map(([a, b]) => [p[0] + t[0] * a + nrm[0] * (d0 + b), p[1] + t[1] * a + nrm[1] * (d0 + b)]);
+          if (Math.hypot(poly[0][0], poly[0][1]) > 1900 || (low && Math.hypot(poly[0][0], poly[0][1]) > 900)) continue;
+          if (blocked(poly)) continue;
+          const tall = R() < 0.25;
+          list.push({ poly, height: tall ? 52 + R() * 12 : 30 + R() * 14, color: pick(R() < 0.5 ? STONE : BR), mat: R() < 0.55 ? 'brick' : 'windows', base: R() < 0.4 ? { mat: 'stone', height: 13 } : undefined });
+        }
+        E.buildings(list);
+      }
+
+      // ---------- rooftop rows with bleachers: Waveland Avenue (north of the park) and Sheffield Avenue (east of it)
+      {
+        const SP = [], SP2 = [];                                      // [poly, y0, y1, colour] prisms for steel / wood
+        const prismTo = (arr, poly, y0, y1, color) => arr.push([poly, y0, y1, color]);
+        // one bleacher on a roof: front edge point f (model xz), t = unit along the front edge, o = unit pointing away from the field
+        const bleacher = (f, t, o, w, roofY) => {
+          const q = (a, b) => [f[0] + t[0] * a + o[0] * b, f[1] + t[1] * a + o[1] * b];
+          for (let k = 0; k < 3; k++) {
+            const b0 = 2 + k * 5, b1 = b0 + 5, top = roofY + 2.6 * (k + 1);
+            prismTo(SP, [q(-w / 2, b0), q(w / 2, b0), q(w / 2, b1), q(-w / 2, b1)], roofY, top, '#566277');
+            prismTo(SP2, [q(-w / 2 + 0.5, b0 + 0.4), q(w / 2 - 0.5, b0 + 0.4), q(w / 2 - 0.5, b1 - 0.4), q(-w / 2 + 0.5, b1 - 0.4)], top, top + 0.35, '#3f5a82');   // seat deck
+          }
+          prismTo(SP, [q(-w / 2, 0.6), q(w / 2, 0.6), q(w / 2, 1.2), q(-w / 2, 1.2)], roofY, roofY + 3.4, '#cfcab6');   // front guard
+        };
+        const rowList = [];
+        // Waveland: lots north of the street, fronts to the south; field is toward -n
+        const nw0 = 330, lotW = 25.5;
+        const northRow = [];
+        for (let e = -290; e < 255; e += lotW) northRow.push(e);
+        for (const e of northRow) {
+          const poly = PP(rect(e, nw0, e + lotW - 3, nw0 + 80)), h = 37 + (R() < 0.3 ? 3 : 0);
+          rowList.push({ poly, height: h, mat: 'windows', floor: 12, color: pick(BR), seed: Math.floor(R() * 999) }); MASK.push(poly);
+          const f = P([e + (lotW - 3) / 2, nw0]), t = [CS, -SN], o = [-SN, -CS];   // along +e / away from the field (north)
+          bleacher(f, t, o, lotW - 8, h + 0.1);
+        }
+        // Sheffield: lots east of the street, fronts to the west; field is toward -e
+        const es0 = 300;
+        for (let n = -335; n < 255; n += lotW) {
+          const poly = PP(rect(es0, n, es0 + 78, n + lotW - 3)), h = 36 + (R() < 0.3 ? 3 : 0);
+          rowList.push({ poly, height: h, mat: 'windows', floor: 12, color: pick(BR), seed: Math.floor(R() * 999) }); MASK.push(poly);
+          const f = P([es0, n + (lotW - 3) / 2]), t = [-SN, -CS], o = [CS, -SN];   // along +n / away from the field (east)
+          bleacher(f, t, o, lotW - 8, h + 0.1);
+        }
+        E.buildings(rowList);
+        // merged bleacher geometry: steel and seat decks (blank, no signs)
+        const mk = (arr, mat) => {
+          const pos = [], nor = [], col = [], c = new THREE.Color();
+          for (const [poly, y0, y1, color] of arr) {
+            const sh = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
+            const g = new THREE.ExtrudeGeometry(sh, { depth: y1 - y0, bevelEnabled: false, curveSegments: 1 }).toNonIndexed();
+            g.rotateX(-Math.PI / 2); g.translate(0, y0, 0); const p = g.attributes.position.array, nn = g.attributes.normal.array; c.set(color);
+            g.computeVertexNormals();
+            const n2 = g.attributes.normal.array;
+            for (let i = 0; i < p.length; i += 3) { pos.push(p[i], p[i + 1], p[i + 2]); nor.push(n2[i], n2[i + 1], n2[i + 2]); col.push(c.r, c.g, c.b); }
+          }
+          const out = new THREE.BufferGeometry();
+          out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+          ctx.add(out, mat, parts.surroundings);
+        };
+        mk(SP, ctx.mat('steel', '#ffffff', { vertexColors: true })); mk(SP2, ctx.mat('wood', '#ffffff', { vertexColors: true }));
+      }
+
+      // ---------- three-flat and two-flat blocks: two rows of lots per block, ~50 ft frontage per building, 70 ft deep
+      {
+        const hwNS = (e) => wNS(e) / 2 + 12, hwEW = (n) => wEW(n) / 2 + 12;
+        const list = [];
+        const lot = (e0, n0, e1, n1) => {
+          const poly = PP(rect(e0, n0, e1, n1));
+          if (low && Math.hypot(poly[0][0], poly[0][1]) > 1000) return;
+          if (Math.hypot(poly[0][0], poly[0][1]) > 2300 || blocked(poly)) return;
+          const r = R(), h = r < 0.7 ? 36 + R() * 5 : r < 0.9 ? 29 + R() * 4 : 45 + R() * 10;
+          const brick = R() < 0.82;
+          list.push({ poly, height: h, mat: 'windows', floor: 12, color: pick(brick ? BR : STONE), seed: Math.floor(R() * 999) });
+        };
+        const eSegs = [];
+        for (let i = 0; i < NS.length - 1; i++) {
+          let a = NS[i] + hwNS(NS[i]), b = NS[i + 1] - hwNS(NS[i + 1]);
+          if (NS[i] === 266) { eSegs.push([a, 440], [540, b]); } else eSegs.push([a, b]);
+        }
+        eSegs.unshift([-1750, NS[0] - hwNS(NS[0])]); eSegs.push([NS[NS.length - 1] + hwNS(NS[NS.length - 1]), 1750]);
+        const nSegs = [[-1900, EW[0] - hwEW(EW[0])]];
+        for (let j = 0; j < EW.length - 1; j++) nSegs.push([EW[j] + hwEW(EW[j]), EW[j + 1] - hwEW(EW[j + 1])]);
+        nSegs.push([EW[EW.length - 1] + hwEW(EW[EW.length - 1]), 1900]);
+        const step = low ? 104 : 52, dep = 92;
+        for (const [e0, e1] of eSegs) for (const [n0, n1] of nSegs) {
+          const W = e1 - e0; if (W < 50) continue;
+          const rows = W > 170 ? [[e0 + 3, e0 + 3 + dep], [e1 - 3 - dep, e1 - 3]] : [[e0 + 3, e1 - 3]];
+          for (const [a, b] of rows) for (let n = n0 + 3; n + step - 6 < n1; n += step) lot(a, n, b, n + step - 6);
+        }
+        E.buildings(list);
+      }
+
+      // ---------- trees: street rows and the plaza (high detail only; the tool adds nothing on phones)
+      if (!low) {
+        const tr = (en, o) => E.treeRow(PP(en), 46, o);
+        for (const e of NS) for (let i = 0; i < EW.length - 1; i++) {
+          if ((e === -388 || e === -14) && EW[i] >= -390 && EW[i + 1] <= 285) continue;
+          const a = EW[i] + 30, b = EW[i + 1] - 30; if (Math.abs(e) > 1100) continue;
+          tr([[e, a], [e, b]], { offset: wNS(e) / 2 + 3, seed: i + e, size: 0.9 }); tr([[e, a], [e, b]], { offset: -(wNS(e) / 2 + 3), seed: i + e + 5, size: 0.9 });
+        }
+        tr([[-1100, 285], [1100, 285]], { offset: 28, seed: 7 });
+        tr([[300, -390], [1100, -390]], { offset: -32, seed: 3 }); tr([[-1100, -390], [-420, -390]], { offset: -32, seed: 4 });
+        E.trees(UU([[520, 722], [534, 752], [506, 748], [548, 735]]), { kind: 'deciduous', size: 1.1, seed: 5 });
+        const lp = []; for (let e = -1000; e <= 1000; e += 90) { lp.push(P([e, -390 + 38]), P([e, 285 + 34])); }
+        E.lamps(lp.filter(([x, z]) => !MASK.some((m) => pip([x, z], m))), { height: 24, seed: 3 });
+      }
+    }
+
+    // ======================================================================================================
     // 7. VIEWS
     // ======================================================================================================
     {   // the stock upper-deck view: keep its camera clear of the roof columns
@@ -504,6 +752,11 @@ export default {
       for (let k = 0; k < 12 && blocked(); k++) { v.pos[0] += (tx / tl) * 5; v.pos[2] += (tz / tl) * 5; }
       v.dir = new THREE.Vector3(...v.look).sub(new THREE.Vector3(...v.pos)).normalize();
     }
+    {
+      const th = 41.4 * D2R;
+      var P2 = ([e, n], y) => [e * Math.cos(th) - n * Math.sin(th), y, -e * Math.sin(th) - n * Math.cos(th) - 200];
+    }
+    views.street = { pos: P2([268, 292], 12), look: P2([-200, 335], 38), label: 'Waveland' };
     views.roof = { pos: [-430, 170, 150], look: [-230, 70, -120], label: 'Roof' };
     views.ivy = { pos: [150, 9, -170], look: [-110, 11, -350], walk: false, label: 'Ivy Wall' };
     views.scoreboard = { pos: [20, 40, -230], look: [48, 66, -505], label: 'Scoreboard' };

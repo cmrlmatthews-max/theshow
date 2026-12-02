@@ -1,3 +1,20 @@
+// LEVEL 5 (surroundings and real materials), added on top of the level 4 park below.
+//  A SURROUNDINGS, traced on the wide sheet (refs/MIA/wide.png, 1.6404 ft/px, north up; home plate fitted at px 1143,843 from the facade
+//  circle, which is centred at px 1223,906; centre field bearing about 128 deg true). Measured on the sheet: 24 streets with real widths
+//  (NW 12th Ave arterial about 64 ft / 6 lanes, east arterial about 78 ft / 6 lanes, NW 7th St about 50 ft / 4 lanes, side streets 28-32 ft),
+//  the four parking garages (rectangles about 335x246, 463x249, 472x189, 463x190 ft), the two lawns/fields west of
+//  the park, two surface lots, the dead-end canal north-west, a slip and a corner of the Miami River north-east, tree rows beside the garages
+//  and the west promenade, about 21 larger buildings (apartment towers and slabs north-east, courtyard block, warehouses, mid-rises).
+//  House blocks (about 2,500 lots, desktop only) come from a 28 px cell grid sampled on the sheet: roof colour sets the type (orange tile hip,
+//  white flat, grey/brown shingle gable or hip, tree crown); footprints are cell-sized boxes, not surveyed lots.
+//  HEIGHTS: no clean shadow of a part of known height could be separated (roof is closed in the sheet), so heights are from the garage
+//  shadow band (about 33 px = 55 ft against the facade shadow of about 100 ft for 118 ft, ratio about 0.85, giving garages of 6 levels = 66 ft),
+//  tower shadows (150-230 ft), and floor counts for houses (1 floor 11-14 ft) and white blocks (2-3 floors).
+//  Miami skyline: 20 schematic glass towers on an arc about 2,300 ft east (bearings 52-100 deg), 280-900 ft tall: NOT to scale or position
+//  (downtown is miles away and outside the sheet). Phone: streets, water, garages, the larger buildings and white flat blocks only.
+//  C MATERIALS: stucco (facade band, columns, pylons), glass (storefront, curved wall, suite band, outfield glass), metalRoof (roof panels,
+//  gray metal band), steel (undersides, girders, braces, boards), concrete (concourse floors), precast (girder tops, back wall), grass/water (plaza basin).
+//  Views: gate, facade moved (the old spots now sit in a garage); street (Little Havana Street) added.
 // Detail module: loanDepot park, Miami Marlins (opened 2012, formerly Marlins Park). Units: feet.
 // MEASURED FROM THE SURVEY SHEET (survey.png, 1.1 px/ft, home plate = origin). The mosaic shows the roof CLOSED, so the field
 // itself is hidden: home plate and second base were fitted by symmetry of the bowl.
@@ -139,10 +156,16 @@ export default {
         quad(o, A0, A1, B1, B0);
       }
     };
+    // library material per colour bucket (level 5): white stucco facade and columns, precast, concrete floors, steel, dark glass, metal panels
+    const KIND = {
+      [stucco]: ['stucco'], [white]: ['stucco'], '#e6e2d6': ['stucco'], '#d9d5c8': ['steel'], [plinth]: ['concrete'], '#bdb5a0': ['concrete'], '#a89f86': ['concrete'], '#c9c5b8': ['concrete'],
+      [grayMetal]: ['metalRoof', { scale: 0.5 }], '#33495a': ['glass', { reflect: 0.5 }], '#6f7b83': ['steel'], '#7f878b': ['steel'], '#8e969b': ['steel'], '#6d7a82': ['steel'], '#4a5156': ['steel'],
+      '#6d747a': ['steel'], '#a7a7a0': ['steel'], [steel]: ['steel'], '#c4c0b4': ['precast'], '#46594f': ['precast'],
+    };
     const flush = () => {
       for (const [key, o] of B) {
         if (!o.p.length) continue;
-        const m = key[0] === '*' ? new THREE.MeshBasicMaterial({ color: key.slice(1), side: THREE.DoubleSide }) : lam(key);
+        const m = key[0] === '*' ? new THREE.MeshBasicMaterial({ color: key.slice(1), side: THREE.DoubleSide }) : (KIND[key] ? ctx.mat(KIND[key][0], key, KIND[key][1]) : lam(key));
         ctx.add(toGeo([o]), m);
       }
     };
@@ -175,7 +198,7 @@ export default {
       // louvred glass wall (textured, one mesh)
       const lv = tex((g, w, h) => { g.fillStyle = '#3d5365'; g.fillRect(0, 0, w, h); g.fillStyle = '#6f8b9d'; g.fillRect(0, 0, w, h * 0.45); g.fillStyle = '#cfd8dc'; g.fillRect(0, h - 6, w, 6); }, 16, 64);
       const go = geo(); ring(go, 42, 86, n, -1.5, -1.5, 44 / 4.5);
-      ctx.add(toGeo([go]), new THREE.MeshLambertMaterial({ map: lv, side: THREE.DoubleSide }));
+      ctx.add(toGeo([go]), ctx.mat('glass', '#4b6578', { reflect: 0.4, roughness: 0.3 }));
       // round white columns on the ground floor and seams in the metal band (instanced boxes through the buckets)
       const nc = low ? 48 : 96;
       for (let i = 0; i < nc; i++) { const th = (i + 0.5) / nc * Math.PI * 2, r = radius(13) + 1.5;
@@ -211,7 +234,7 @@ export default {
         prev = { p, y0: da.lowTop(kk) + 2, y1: da.h0(kk) - 7.4 };
       }
       const mu = tex((g, w, h) => { g.fillStyle = '#86a0ae'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8dfe0'; g.fillRect(0, 0, 3, h); g.fillRect(0, 0, w, 4); g.fillRect(0, h - 4, w, 4); }, 32, 32);
-      ctx.add(toGeo([gl]), new THREE.MeshLambertMaterial({ map: mu, side: THREE.DoubleSide }));
+      ctx.add(toGeo([gl]), ctx.mat('glass', '#6f8b9b', { reflect: 0.5, roughness: 0.3 }));
       const rb = bk('*#1d2a36');
       for (let k = i0; k < i1; k += step) { const k2 = Math.min(k + step, i1), a = bPts[k], b = bPts[k2], d1 = da.d0(k) - 0.4, d2 = da.d0(k2) - 0.4;
         quad(rb, [a[0] + bN[k][0] * d1, da.h0(k) - 6.2, a[1] + bN[k][1] * d1], [b[0] + bN[k2][0] * d2, da.h0(k2) - 6.2, b[1] + bN[k2][1] * d2], [b[0] + bN[k2][0] * d2, da.h0(k2) - 2.9, b[1] + bN[k2][1] * d2], [a[0] + bN[k][0] * d1, da.h0(k) - 2.9, a[1] + bN[k][1] * d1]); }
@@ -247,7 +270,7 @@ export default {
         quad(top, a, b, c, d);
         quad(und, [a[0], a[1] - 5, a[2]], [b[0], b[1] - 5, b[2]], [c[0], c[1] - 5, c[2]], [d[0], d[1] - 5, d[2]]);
       }
-      ctx.add(toGeo([top]), lam('#f1eee6')); ctx.add(toGeo([und]), lam(under));
+      ctx.add(toGeo([top]), ctx.mat('metalRoof', '#f1eee6', { scale: 2 })); ctx.add(toGeo([und]), ctx.mat('steel', under));
       // radial ribs on the underside of the ring (flat lattice strips)
       const lat = tex((g, w, h) => { g.strokeStyle = '#5c6268'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 2); g.lineTo(w, 2); g.moveTo(0, h - 2); g.lineTo(w, h - 2);
         g.moveTo(0, h); g.lineTo(w / 2, 0); g.lineTo(w, h); g.stroke(); }, 64, 32, false);
@@ -268,7 +291,7 @@ export default {
       for (let x = 0; x < w; x += w / 2) { g.moveTo(x, h); g.lineTo(x + w / 4, 0); g.lineTo(x + w / 2, h); } g.stroke(); }, 128, 48, false);
     latU.wrapS = THREE.RepeatWrapping;
     const webMat = new THREE.MeshLambertMaterial({ map: latU, transparent: true, alphaTest: 0.4, side: THREE.DoubleSide });
-    const topMat = lam('#f6f3ec'), underMat = lam('#b4b9b8');
+    const topMat = ctx.mat('metalRoof', '#f6f3ec', { scale: 2.5 }), underMat = ctx.mat('steel', '#b4b9b8');
     const roofList = [];
     PANELS.forEach((p) => {
       const nu = 4, nv = low ? 14 : 24, w = p.t1 - p.t0, len = p.a1 - p.a0;
@@ -344,7 +367,7 @@ export default {
       }
       // left-centre: dark back wall 28 ft behind the fence up to 58 ft, six 40 x 60 ft glass panels above it (text: 240 x 60 ft)
       const [sp, sn] = tools.span(-40, -4.6), OFF = 28, wp = sp.map((p, i) => [p[0] + sn[i][0] * OFF, p[1] + sn[i][1] * OFF]);
-      const wb = bk('#2a3a35'), ws = bk('#cfc9b6'), fr = bk('#6d7a82');
+      const wb = bk('#46594f'), ws = bk('#cfc9b6'), fr = bk('#6d7a82');
       for (let i = 0; i < wp.length - 1; i++) {
         const a = wp[i], b = wp[i + 1];
         quad(wb, [a[0], 0, a[1]], [b[0], 0, b[1]], [b[0], 58, b[1]], [a[0], 58, a[1]]);
@@ -355,7 +378,7 @@ export default {
       }
       const gg = geo();
       for (let i = 0; i < wp.length - 1; i++) { const a = wp[i], b = wp[i + 1]; quad(gg, [a[0], 59.2, a[1]], [b[0], 59.2, b[1]], [b[0], 117, b[1]], [a[0], 117, a[1]]); }
-      const glassMat = new THREE.MeshLambertMaterial({ color: '#b9d2da', transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+      const glassMat = ctx.mat('glass', '#6f93a2', { opacity: 0.45 });
       ctx.add(toGeo([gg]), glassMat).renderOrder = 2;
       // mullions every 40 ft along the arc
       const seg = []; let tot = 0; for (let i = 0; i < wp.length - 1; i++) { const l = Math.hypot(wp[i + 1][0] - wp[i][0], wp[i + 1][1] - wp[i][1]); seg.push([tot, l]); tot += l; }
@@ -403,8 +426,8 @@ export default {
 
     // ---- fixed pieces carried over from the first pass
     // left-field plaza: oval garden with a basin (no sculpture)
-    { const bed = ctx.add(new THREE.CylinderGeometry(34, 34, 1.2, 28), lam('#6e8a58')); bed.position.set(-422, 0.6, -254); bed.scale.z = 1.5;
-      const pool = ctx.add(new THREE.CylinderGeometry(22, 22, 1.4, 28), lam('#8fb2c0')); pool.position.set(-422, 0.8, -254); pool.scale.z = 1.5; }
+    { const bed = ctx.add(new THREE.CylinderGeometry(34, 34, 1.2, 28), ctx.mat('grass', '#6e8a58')); bed.position.set(-422, 0.6, -254); bed.scale.z = 1.5;
+      const pool = ctx.add(new THREE.CylinderGeometry(22, 22, 1.4, 28), ctx.mat('water', '#8fb2c0')); pool.position.set(-422, 0.8, -254); pool.scale.z = 1.5; }
     // west-plaza V ramps
     {
       const ramp = (a, b, y0, y1) => {
@@ -415,25 +438,151 @@ export default {
       };
       ramp([403, 53], [350, -25], 10, 30); ramp([403, 53], [415, -80], 10, 30);
     }
-    // parking garages in the corners of the block (pastel tile), from the mosaic
-    {
-      const rects = [[[315, -10], [700, 135]], [[785, -10], [1295, 130]], [[205, 1050], [725, 1210]], [[810, 1060], [1320, 1210]]];
-      const cols = ['#d8c9ae', '#cfd8c8', '#d5c4b4', '#c8d3d6'];
-      rects.forEach(([a, b], i) => {
-        const p0 = MOS(a[0], a[1]), p1 = MOS(b[0], a[1]), p2 = MOS(b[0], b[1]), p3 = MOS(a[0], b[1]), cx = (p0[0] + p2[0]) / 2, cz = (p0[1] + p2[1]) / 2;
-        const w = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]), h = Math.hypot(p3[0] - p0[0], p3[1] - p0[1]);
-        boxB(cols[i], cx, 34, cz, h, 68, w, Math.atan2(p1[0] - p0[0], p1[1] - p0[1]) - Math.PI / 2);
-      });
-    }
-
     flush();
 
+    // ======================= LEVEL 5: SURROUNDINGS (wide sheet, 1.6404 ft/px, north up; home plate px 1143,843) =======================
+    // Everything below is traced on wide.png in sheet pixels and converted to model feet by PX(). Streets, garages, lawns, parking,
+    // canal and the larger buildings are hand-traced; the house blocks come from a 28 px (46 ft) cell grid classified by roof colour
+    // (orange tile, white flat, grey/brown shingle, tree crown) and are therefore approximate lots, not surveyed footprints.
+    {
+      const E = tools.env, FTP = 1.6404, HX = 1143, HY = 843, UX = 0.786, UY = 0.619, CS = 28;
+      const PX = ([px, py]) => { const dx = px - HX, dy = py - HY; return [(-dx * UY + dy * UX) * FTP, -(dx * UX + dy * UY) * FTP]; };
+      const PL = (a) => a.map(PX);
+      let sd = 12345; const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+      const STREETS = [[[[625,-80],[622,200],[618,470],[618,650],[600,780],[568,900],[558,1000],[555,1150],[552,1300],[545,1500],[538,1700],[532,1900]],64,6],[[[2175,-80],[2180,200],[2175,400],[2190,700],[2195,1000],[2200,1400],[2210,1900]],78,6],[[[-80,495],[600,472],[1200,446],[1800,425],[2150,408],[2480,400]],50,4],[[[-80,700],[595,688]],32,2],[[[-80,912],[560,892]],32,2],[[[650,295],[1090,295]],30,2],[[[-80,1118],[540,1112]],30,2],[[[585,1112],[850,1118]],30,2],[[[-80,1292],[540,1290]],30,2],[[[600,1325],[1300,1305],[2150,1283]],32,2],[[[600,1525],[1300,1508],[2150,1490]],32,2],[[[-80,1700],[540,1700]],30,2],[[[1480,640],[2150,630]],30,2],[[[1080,-80],[1082,450]],30,2],[[[25,-80],[28,470]],28,2],[[[176,500],[185,1900]],30,2],[[[258,1300],[262,1900]],28,2],[[[455,1300],[460,1900]],28,2],[[[55,1300],[70,1900]],28,2],[[[455,-80],[455,460]],22,1],[[[850,1000],[858,1900]],30,2],[[[1195,1295],[1200,1900]],28,2],[[[1512,480],[1530,1900]],30,2],[[[1840,430],[1845,1900]],30,2]];
+      const GARAGES = [[936,498,1140,648],[1188,490,1470,642],[874,1160,1162,1275],[1206,1150,1488,1266]];
+      const BIG = [[[[1462,12],[1495,10],[1445,115],[1428,110]],150,"t"],[[[1448,132],[1462,140],[1418,228],[1400,222]],150,"t"],[[[1462,182],[1478,172],[1625,238],[1615,262]],90,"m"],[[[1555,12],[1600,2],[1620,70],[1575,95]],230,"t"],[[[1645,25],[1690,5],[1685,95],[1648,120]],230,"t"],[[[1700,142],[1830,185],[1822,215],[1698,172]],170,"d"],[[[1382,255],[1508,255],[1508,285],[1382,285]],100,"m"],[[[1382,390],[1508,390],[1508,420],[1382,420]],100,"m"],[[[1382,285],[1412,285],[1412,390],[1382,390]],100,"m"],[[[1478,285],[1508,285],[1508,390],[1478,390]],100,"m"],[[[1540,298],[1625,298],[1625,418],[1540,418]],130,"t"],[[[800,385],[897,385],[897,447],[800,447]],32,"c"],[[[2250,150],[2400,150],[2400,235],[2250,235]],36,"c"],[[[2255,270],[2330,270],[2330,380],[2255,380]],36,"c"],[[[2205,450],[2350,450],[2350,520],[2205,520]],36,"c"],[[[2065,505],[2160,505],[2160,610],[2065,610]],62,"m"],[[[2070,648],[2165,648],[2165,790],[2070,790]],62,"m"],[[[170,525],[300,525],[300,590],[170,590]],36,"c"],[[[400,515],[460,515],[460,590],[400,590]],70,"m"],[[[472,505],[515,505],[515,568],[472,568]],70,"m"]];
+      const LAWNS = [[[604,700],[740,690],[790,700],[800,870],[700,880],[606,872]],[[602,905],[805,905],[805,1060],[602,1065]]], PARK = [[[685,505],[792,505],[792,650],[685,650]],[[1700,245],[1830,245],[1830,420],[1700,420]]], CANAL = [[252,45],[276,45],[278,300],[298,360],[292,400],[270,425],[250,420],[240,380],[247,330]];
+      const ROWS = [
+      '..kkhghhTThghggh.gghg..oggghhhkgTThhgg.ThgghhhoggThh..g...k..kgghgkhwkWWWwhw...ThhhTT',
+      '..hhhkTTT.gkTToh.hggT..khhTgkTgggTTTTh.kghggggggTTk..TT......hhgkgTTgTwWWwhh...gkh.TT',
+      '..Tkkkgg..hokTkh.hhTT..TTghkhhghwgggTw.khkhTTgTgThk..TTw.....TTghghTTTTTwwhk...hk...g',
+      '..TThThh..kokgkk.ookh..gTghhhhggwhghkh.hkkwhkhTThTk.kghk.k..gTTTTTkwTWTTghwwk..Twhghh',
+      '..TTTTTh..kohTgh.hhhh..kghhwwghTwhkkww.wwTghkgggTTg.gTThhhhwTTTTTTgTwWTTkThww..hwwwww',
+      '..WTgTho..hhgTgh.hkhg..ThhThhTTTTghwkT.TTThogghhTTh.gTTTggTh...TTTTwWwgTgwWwT..g.....',
+      '..hhhTwW..kghTgh.khgh..gTwhhkgkTTkkwTT.koggwgTTgTg....kgTTTkh.....kggggghhhwk..g.....',
+      '..hwTTkT..kwkTwh.wwgh..TTTgThTgTkwThgh.hhTTggTkhTk.kh....TTkkhh...kTgTggkhThk..T.....',
+      '..hhTTgw..wkkTgg.ohTh..hggowohhhkwgwgh.ThTThTThTTTgTTTw...TTw....ghTTkhkkTwwk..T.....',
+      '..ohhThh..whTToh.whTw..kggowhhhhhkwWwk.hgTTTgTwTk.....gTk.Tg......wkkkkwkhwww..k...wW',
+      '..wkkkhh...okTwh.hhTg...................kgTgwkTgh.....T....T......hhhhhkkhhh...h....W',
+      '..wwwkgo...khgww.hgTk..kgkhokwTwwwwkhg.kTgTTThhgT..w..T...TT......gTghTkkkTh...k....W',
+      '..okhhhk...hohhh.hhTh..kgTkkwwghwwkTTh.hhhWwkhhTk..T..T...Tk......kTThTgkwhh...k....W',
+      '..kwkTkk...khToh.khTh..kThTTk...gkhhhk.whkkwwhkkT..T..T...hw......kwwWwkwWwW...k.....',
+      '..hhggkT...ghTok.kkWw..khwkw....gwwwTw.gkkWwwkwTT....................................',
+      '..ohhhhhT.gTkkww.khhT..kkwgw......................................................TTT',
+      '..o.....................................................kwkhkhkhh.khhThTwwWgT.......T',
+      '..............................wwh........h.............whwkkwTwTg.khTkkThhgg........T',
+      '....k......hkw.....Wh..k.....TwwT........T.............wTghgWTwgk.ThWWWwg...........g',
+      'kTWwTh.....khk.....Wk..h.....TWTw........k.............TTThTTTwhT.hhghhhh......WWWwTw',
+      'kkwkTw.....kkT.....Wk..h.....Twhk........g.............kkhhkTTwhT..khwwkh......WwkgTW',
+      'hhhhTh.TTTTTgTTgghWWk..T.....TkkT........T.............kkwwkwkwgT..kgwkkk......WkTkTg',
+      'hkTgkh.wThkwwgghhhWwg..T.....TwTT..............................................wkkTTg',
+      'hwwhhk.hkhowwhkkkkWwk..hg...wWwh..............................kTg..Tgkhhwg.....wwwhhk',
+      '.......................Ww..kkkwg.......................gkhghwhhTg..kkkhkWh......wkohw',
+      '...............hkgT..........TTTThww................T..khgghwThhg..hhwhwwh......kghkh',
+      'khTTkh.wThwogkhgkhh..........TgTkkw....................ghgTkkhhkh..hThhhgh......hhTTk',
+      'TTTgkw.hggoohohgTThh.........TThhT.....................TggkTohhwk..khhhwhk......kgThh',
+      'TTgook.ThThggTgTTkkk.........TTThw.....................gghkTohhTT..kgTTkhh......hTghh',
+      'Tghhgw.ghghhggghgkkw.........TTTh......................gggkhohhhk..hkgTTwkWkw...kTTkg',
+      'oowkkW.okwwhkooThkhw.........kTTT......................gTgwkwWwTw..TkTTTkkkww...kkgkT',
+      'wwwkk......................whhTTT......................TgghThkghw..TkkgkTwhkw...kwTkw',
+      '.............................gTwT......................khooTTowwk..kTwgwwwTTT...kwwwW',
+      'wkkhgh.hhhhhkwhhkhh..........TTgh......................kgookwohwk..whTgwwThww...wThhk',
+      'kookhk.khhgghwhhkhh..........TTTk......................khkhTThhhk..hhhhgwTTww...kwkww',
+      'kkohkk.TTggTTgThkkk..........T.TkT.....................Thkhwgkkkw..hhwhkwwTkw...wkwgg',
+      'TTTgwk.TThhggTgTTTT..........T.Thk.....................khwwWhkhgh..kkWhkWwgww...whhhg',
+      'TTTwkk.wwkwThhkwggg..........T.TTT...................T.TgwkkgThhg..hhhhgwkTkg...hhkkh',
+      'wkkhgh.Thkwkkwkhhhw..gTgTTTTTk.Tgww.................wg.gggTTTgwkT..TggTThkkTT...wwggh',
+      '...............................hgwwT................wg.ghTkhhgggk..khkwwhwkhw...hghhw',
+      '...............................wggTgT..............Tw..TTThgkgggk..wTkWWwwhTg...hTghw',
+      'whokkh.hkkkghhTgwgh..ghgwWwTwg.........................TgTTTTgTTT..khkwwkThww...hgTTk',
+      'Wkowkh.whhkhhTgghTT..kTThWwTww.........................wgggggkhTg..hhhWTwhThg...wTgkw',
+      'TTTTwT.kTwkghhTTgTo..wTggTTghh............h............g.hwwwWwww..TggTwhhhww...w.gwk',
+      'wTTkhh.wkwwggkhwgWo..kThhghTkk............k............hhhWwhwwwo..hhhTThhhWW...TTghg',
+      '.....................hwTwwhgTg............w............kkww.....................gTTTg',
+      '.....................kw.........................................................hghhh',
+      'o..hhT.g..gkhkkw.Th.........................kwThhkwkkw.WWohwTkhwk..hwWwkkkohh...hgkkg',
+      'k..ooT.g..hTTWkh.hk..hTTTgTTTh.khhWwhwwhkw.wkwThkhWWgk.Wwohwwkwwo..whkwwwooww...hggkg',
+      'o..ooT.TT.TTThhg.w...hghkgwTkk.ghhWwhwwTwk.wWwTkhhwThh.WWkkTThhkh..whTkkhhhhW...kgTTw',
+      'W..ooT.Th.Thhgkk.w...hghhTgThg.hhgwhTkhhTk.hhhhTTgggTh.khhhTThhwh..kwTTwkwwhW...TgThw',
+      'g..ohT.gh.wkghgh.T...hghhgghhk.kkhgwwTghWk.TghhhhhhTgk.hhkkhThhWh..kwwwWTWWkW...hhkgh',
+      'o..TTT.kh.kkhhhh.g...hhhhThhhk.hhhhwwghhkh..hhkhhhkgkw.khhkhThwwk..ThhTTTg......wwWkw',
+      'h..hTT.wg.whhwhk.w...gThkkwhh...................................................wwwkw',
+      'h..hTT.hh.kkkkok.k.....................................kwggThkThk..kkwwwkTgTT...wwkkk',
+      'o..hgT.kh.Wwwkoo.h...hkwwwwwTk.wgThhhhkhWW..wkhhhhkkkk.kThwwwhhkg..kwwwkkTggg...hhghw',
+      'h..hhh.ww.hhTkhh.h...WTkohhkTT.WWhwwwhwhWW..wkhhhhgwhh.hkkwwwwwTg..wWhkwkTgTT...hhTgk',
+      'wk.hhw.Ww.TTTkoo.h...khkokhkhh.Whhwwwghhgg..TTThThTwgg.hhhhkhghkk..wwwwwTTgwW...hkTWw',
+      'hh.kwk.kw.wwwwhh.h..wkhTgkTghw.wggkwwThwwk..gTTTkghkhh.kohkwwhhww..WWWWWTThWW...WWwWW',
+      'hT.hhT.ow.whkkgk.w..wkgkhkkhkk.khhkwwThWwW..ghkTkWhwhk.kogkwwhTww..WWWWWwThTwh..Wwwww',
+      '....................whwwkkTgkg.kwwhkwhhwwW..gkkTkwhwTk.koggwwTTTk..wwwwwkgThkk..wwTkw',
+      'k..hTk....ThWhk..w..whhkkkwhkg.kwwkhhwhwwW..hgggTTgTkh.wkghhhhTgg..kwkkkkgThhh..wTkww',
+      'wT.hgk.wk.wThhTw.w..kwhTkwTTTg.wgWwwwgkkww..TghghTTTTh.khggkgTThw..hhkkkhh.h....whkwW',
+      'Tw.hhk.Tg.wwkTwk.w..khhhhwgTTh.hkhghwWhwwW..wTgghWkTgg.ghghhhThko..WWkkhkhhh.h..hhhhW',
+      ];
+      E.ground(2500, { color: '#8b8b84' });
+      // paved plaza ring round the facade
+      { const pts = []; for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; pts.push([CX + Math.sin(a) * 430, CZ - Math.cos(a) * 430]); } E.area(pts, 'plaza', { y: -2.4 }); }
+      // water: the small dead-end canal in the north-west, a slip and the Miami River in the north-east corner of the sheet
+      E.area(PL(CANAL), 'water', { y: -2.1 });
+      E.area(PL([[2235, 108], [2420, 98], [2420, 140], [2240, 144]]), 'water', { y: -2.1 });
+      E.area(PL([[2290, 40], [2420, 24], [2420, -140], [2300, -140]]), 'water', { y: -2.1 });
+      // lawns and surface parking
+      E.area(PL(LAWNS[0]), 'lawn', { y: -2.2 }); E.area(PL(LAWNS[1]), 'lawn', { y: -2.2, color: '#8d8a5c' });
+      PARK.forEach((p) => E.area(PL(p), 'parking', { y: -2.2 }));
+      // streets (width in feet, lanes): west and east arterials and NW 7th Street first
+      STREETS.forEach(([pts, w, ln], i) => E.road(PL(pts), w, { lanes: ln, sidewalk: w > 45 ? 10 : 6, y: -2 - i * 0.012, oneWay: false }));
+      // the four parking garages: 6 levels, slab edges and open bays (windows texture), flat deck with parapet
+      GARAGES.forEach(([a, b, c, d2], i) => E.building(PL([[a, b], [c, b], [c, d2], [a, d2]]), 66, { mat: 'windows', floor: 11, color: ['#cfc9b9', '#d3cdbd', '#cbc6b7', '#d0cabb'][i], roof: 'flat', base: { mat: 'precast', height: 11, color: '#cdc8b9' } }));
+      // larger buildings traced by hand (t = tower, m = mid-rise, d = dark glass slab, c = low commercial / warehouse)
+      const STY = { t: { mat: 'windows', floor: 11, color: '#d2d4cf' }, m: { mat: 'windows', floor: 10, color: '#ddd5c2' }, d: { mat: 'windows', floor: 11, color: '#8f9aa1' }, c: { mat: 'stucco', color: '#e5dfd0' } };
+      E.buildings(BIG.map(([p, h, k]) => ({ poly: PL(p), height: h, ...STY[k] })));
+      // house blocks from the cell grid (phones: skipped)
+      const trees = [], palms = [], houses = [];
+      const WALL = ['#e4d9c1', '#d8c8a8', '#e9e1d0', '#d1c4a8', '#dcd0b8', '#e2cfc0'];
+      ROWS.forEach((row, j) => {
+        for (let i = 0; i < row.length; i++) {
+          const ch = row[i]; if (ch === '.') continue;
+          const cx = i * CS + CS / 2 + (rnd() - 0.5) * 3, cy = j * CS + CS / 2 + (rnd() - 0.5) * 3, c = PX([cx, cy]);
+          if (ch === 'T') { (rnd() < 0.2 ? palms : trees).push(c); continue; }
+          const w = CS * (0.6 + rnd() * 0.2), h = CS * (0.58 + rnd() * 0.22), poly = PL([[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]]);
+          const wall = WALL[Math.floor(rnd() * WALL.length)];
+          if (ch === 'o') houses.push({ poly, height: 11 + rnd() * 3, mat: 'stucco', color: wall, roof: 'hip', pitch: 0.5, roofMat: 'tile', roofColor: '#b0654a' });
+          else if (ch === 'w') houses.push({ poly, height: rnd() < 0.3 ? 22 : 12, mat: 'stucco', color: '#e6e1d4', roof: 'flat' });
+          else if (ch === 'W') houses.push({ poly, height: [24, 24, 35][Math.floor(rnd() * 3)], mat: 'stucco', color: ['#e8e2d3', '#e3d6c4', '#dde0d6'][Math.floor(rnd() * 3)], roof: 'flat' });
+          else { houses.push({ poly, height: 11 + rnd() * 2.5, mat: 'stucco', color: wall, roof: rnd() < 0.5 ? 'gable' : 'hip', pitch: 0.45, roofMat: ch === 'k' ? 'metalRoof' : 'tile', roofColor: ch === 'g' ? '#6b625b' : ch === 'h' ? '#8d7c6e' : '#a8a9a3' }); if (rnd() < 0.35) trees.push(PX([cx + (rnd() - 0.5) * 20, cy + (rnd() - 0.5) * 20])); }
+        }
+      });
+      if (low) E.buildings(houses.filter((h) => h.roof === 'flat' && h.height > 20));
+      else {
+        E.buildings(houses);
+        E.trees(trees, { kind: 'deciduous', size: 30, seed: 11 }); E.trees(palms, { kind: 'palm', size: 40, seed: 12 });
+      }
+      // tree rows: promenade bands beside the park, tree-lined parking, garage edges, arterials
+      const ROWS_T = [[[815, 700], [815, 900]], [[868, 700], [870, 900]], [[775, 705], [778, 870]], [[700, 540], [790, 540]], [[700, 580], [790, 580]], [[700, 615], [790, 615]],
+        [[1495, 650], [1495, 900]], [[1455, 660], [1458, 900]], [[880, 1288], [1170, 1288]], [[1215, 1273], [1490, 1273]], [[940, 660], [1470, 660]], [[1500, 1100], [1505, 1290]]];
+      ROWS_T.forEach((r, i) => E.treeRow(PL(r), 26, { kind: i % 3 === 2 ? 'palm' : 'deciduous', size: 30, seed: 20 + i }));
+      // Miami skyline: schematic backdrop of towers about 2,300 ft out toward the east (real downtown is miles away; beyond the sheet)
+      {
+        const sky = [], tint = ['#aeb7bd', '#c8c3b4', '#9fa9ad', '#d2d0c4', '#8f9ca3'];
+        for (let k = 0; k < 20; k++) {
+          const b = (52 + k * 2.4 + (rnd() - 0.5) * 1.5) * D2R, phi = b - 128 * D2R, r = 2280 + rnd() * 220;
+          const x = Math.sin(phi) * r, z = -Math.cos(phi) * r, w = 55 + rnd() * 55, d3 = 55 + rnd() * 45, a = -phi + (rnd() - 0.5) * 0.3, ca = Math.cos(a), sa = Math.sin(a);
+          const poly = [[-w, -d3], [w, -d3], [w, d3], [-w, d3]].map(([u, v]) => [x + u * ca - v * sa, z + u * sa + v * ca]);
+          sky.push({ poly, height: 280 + rnd() * rnd() * 520 + (k % 5 === 2 ? 120 : 0), mat: 'windows', floor: 12, color: tint[k % tint.length] });
+        }
+        E.buildings(sky);
+      }
+    }
+
     // ---- extra views
-    ctx.views.gate = { pos: [-470, 40, 260], look: [0, 70, -160], label: 'West Side' };
+    const Q = (px, py) => { const dx = px - 1143, dy = py - 843; return [(-dx * 0.619 + dy * 0.786) * 1.6404, -(dx * 0.786 + dy * 0.619) * 1.6404]; };   // sheet px -> model ft
+    { const g = Q(860, 960); ctx.views.gate = { pos: [g[0], 62, g[1]], look: [0, 55, -168], label: 'West Side' }; }
     ctx.views.roof = { pos: [-330, 250, 360], look: [100, 110, -200], orbit: true, label: 'Roof' };
     { const q = tools.foulAt(0.3, dm.d0 + dm.dU * 0.55, dm.h0 + dm.sU * dm.dU * 0.55 + 4.5); ctx.views.stands = { pos: [q.x, q.y, q.z], look: [-120, 30, -260], label: 'Vista Level' }; }
     { const q = tools.foulAt(0.78, dm.deckAt.dL(Math.round(0.78 * dm.N1)) * 0.5, dm.deckAt.lowTop(Math.round(0.78 * dm.N1)) * 0.62 + 4.5); ctx.views.board = { pos: [q.x, q.y, q.z], look: [150, 70, -440], label: 'Video Board' }; }
-    ctx.views.facade = { pos: [-470, 26, 330], look: [-250, 70, 120], label: 'Facade' };
+    { const f = Q(1186, 1215); ctx.views.facade = { pos: [f[0], 48, f[1]], look: [0, 45, -168], label: 'Facade' }; }
+    { const sp = (() => { const dx = 560 - 1143, dy = 760 - 843; return [(-dx * 0.619 + dy * 0.786) * 1.6404, -(dx * 0.786 + dy * 0.619) * 1.6404]; })();
+      ctx.views.street = { pos: [sp[0], 12, sp[1]], look: [0, 55, -168], label: 'Little Havana Street' }; }
     for (const v of Object.values(ctx.views)) v.dir = new THREE.Vector3(...v.look).sub(new THREE.Vector3(...v.pos)).normalize();
 
     // swap the roof list in the live park (keeps toggleRoof working)

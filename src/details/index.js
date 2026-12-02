@@ -1,7 +1,3 @@
-// Detail modules for hand-detailed ballparks. Key = Phase 1 team id.
-import ATL from './ATL.js';
-import NYY from './NYY.js';
-import SF from './SF.js';
 import BAL from './BAL.js';
 import BOS from './BOS.js';
 import TBR from './TBR.js';
@@ -29,4 +25,33 @@ import ARI from './ARI.js';
 import COL from './COL.js';
 import LAD from './LAD.js';
 import SD from './SD.js';
-export const DETAILS = { ATL, NYY, SF, BAL, BOS, TBR, TOR, CWS, CLE, DET, KC, MIN, ATH, HOU, LAA, SEA, TEX, MIA, NYM, PHI, WSH, CHC, CIN, MIL, PIT, STL, ARI, COL, LAD, SD };
+import ATL from './ATL.js';
+import NYY from './NYY.js';
+import SF from './SF.js';
+import H_ebbets_field from './H-ebbets-field.js';
+import H_polo_grounds from './H-polo-grounds.js';
+import H_forbes_field from './H-forbes-field.js';
+import H_tiger_stadium_detroit from './H-tiger-stadium-detroit.js';
+import H_yankee_stadium_1923 from './H-yankee-stadium-1923.js';
+import H_crosley_field from './H-crosley-field.js';
+import H_shibe_park from './H-shibe-park.js';
+import H_comiskey_park from './H-comiskey-park.js';
+import H_sportsmans_park from './H-sportsmans-park.js';
+import H_griffith_stadium from './H-griffith-stadium.js';
+import H_shea_stadium from './H-shea-stadium.js';
+import H_astrodome from './H-astrodome.js';
+export const DETAILS = {
+  BAL, BOS, TBR, TOR, CWS, CLE, DET, KC, MIN, ATH, HOU, LAA, SEA, TEX, MIA, NYM, PHI, WSH, CHC, CIN, MIL, PIT, STL, ARI, COL, LAD, SD, ATL, NYY, SF, 
+  'H-ebbets-field': H_ebbets_field,
+  'H-polo-grounds': H_polo_grounds,
+  'H-forbes-field': H_forbes_field,
+  'H-tiger-stadium-detroit': H_tiger_stadium_detroit,
+  'H-yankee-stadium-1923': H_yankee_stadium_1923,
+  'H-crosley-field': H_crosley_field,
+  'H-shibe-park': H_shibe_park,
+  'H-comiskey-park': H_comiskey_park,
+  'H-sportsmans-park': H_sportsmans_park,
+  'H-griffith-stadium': H_griffith_stadium,
+  'H-shea-stadium': H_shea_stadium,
+  'H-astrodome': H_astrodome,
+};

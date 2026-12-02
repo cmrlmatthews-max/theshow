@@ -38,6 +38,23 @@
 //  from the mosaic, +-40 ft), the open positions of the panels (they stack on the north side), the deck depth tables (the roof
 //  hides the bowl on the sheet; the dome ring distance behind each section is measured, the split between lower and upper tiers is
 //  read from photos 3-5 and not counted row by row), row rises, the hotel footprint (216 x 46 ft), outfield tier depths.
+// LEVEL 5 (surroundings and real materials). SHEET: refs/TOR/wide.png, 1.6404 ft/px, north up; the building and the downtown street grid
+//  are parallel and sit 15 deg from north in the image. Home plate was fixed by fitting the roof circle (r 337, center z -140) and the
+//  rail towers (x +-347..372) onto the sheet (wide_plain.png, rails and circle line up to a few feet).
+//  SURROUNDINGS (all in parts.surroundings): Bremner Blvd (ring road r 385 around the south drum, legs east and west), Lower Simcoe St,
+//   Spadina Ave, York St, Rees St, Lake Shore Blvd, Queens Quay (widths and lane counts read from the sheet, 12 ft sidewalks), the
+//   Gardiner Expressway as an elevated 120 ft deck (38 ft) with piers, the rail corridor north of the park (about 8 tracks, gravel bed)
+//   crossed by three beam bridges (Spadina, Lower Simcoe, York), about 70 buildings (towers traced as footprints from the sheet,
+//   the convention centre halls, the aquarium hall, the CN Tower podium as a C-shaped drum), parking lots, pavers plazas, lawns,
+//   three boat slips and Lake Ontario, about 250 trees (street rows, parks). The CN Tower was moved to its measured foot
+//   (548, 265); the old estimate was the pod position. Views added: district (adjusted) and bremner (street level).
+//  HEIGHTS: shadow length / 1.1 (the CN pod, 1,100 ft, throws a shadow of about 1,200 ft from its foot, sun about 42 deg), shadows falling
+//   toward -z, +-25 %; low halls 40-110 ft by guess from roof type. ESTIMATED: all footprints (+-15 ft), all heights, the lake edge south
+//   of z 1,360 (the sheet ends there), the Gardiner height and ramps, bridge heights (rail corridor drawn at street level), the podium ring.
+//  MATERIALS: precast (facade mass, gate pavilions, hotel), concrete (piers, belt beams, rail towers, tower, podium, halls), glass
+//   (storefront, gallery, hotel rooms), steel (roof ribs, bogies, boards, lamps, light bars), membrane (roof panels, translucent),
+//   windows/brick/precast/concrete on the surrounding buildings. An invisible opaque twin of each roof panel casts the roof shadow
+//   (the translucent panel casts none, so no light leaks through the roof).
 const D2R = Math.PI / 180;
 const CZ = -140, RR = 337;                              // roof circle: center z, radius
 const RS = 480, YC = -198;                              // roof sphere radius and center height (apex = 282)
@@ -106,7 +123,7 @@ export default {
 
     // ---- materials
     const CONC = '#aaa595', CONC_D = '#8c8779', CONC_L = '#c6c1b0', GLASS = '#4d6c82', STEEL = '#59595a', ROOFC = '#f1ebd6';
-    const mConc = lam(CONC), mConcD = lam(CONC_D), mConcL = lam(CONC_L), mGlass = lam(GLASS), mSteel = lam(STEEL);
+    const mConc = ctx.mat('precast', CONC), mConcD = ctx.mat('concrete', CONC_D), mConcL = ctx.mat('concrete', CONC_L), mGlass = ctx.mat('glass', GLASS), mSteel = ctx.mat('steel', STEEL);
 
     // ---- merged-box helpers (one draw call for any number of small parts)
     const tpl = new THREE.BoxGeometry(1, 1, 1);
@@ -177,14 +194,14 @@ export default {
     const eSide = [[372, -519], [372, 40]], wSide = [[-372, 40], [-372, -519]];   // rail tower side walls
     const hash = (i) => { const s = Math.sin(i * 12.9898 + 4.1414) * 43758.5453; return s - Math.floor(s); };
     const louverTex = textTexture((g, w, h) => {                                    // horizontal slats, 16 per panel height
-      g.fillStyle = '#3d4244'; g.fillRect(0, 0, w, h);
-      for (let k = 0; k < 16; k++) { g.fillStyle = '#5c6262'; g.fillRect(0, k * (h / 16), w, h / 40); g.fillStyle = '#2a2e30'; g.fillRect(0, k * (h / 16) + h / 20, w, h / 60); }
+      g.fillStyle = '#596063'; g.fillRect(0, 0, w, h);
+      for (let k = 0; k < 16; k++) { g.fillStyle = '#7d8486'; g.fillRect(0, k * (h / 16), w, h / 40); g.fillStyle = '#434a4c'; g.fillRect(0, k * (h / 16) + h / 20, w, h / 60); }
     }, 16, 128);
     const glassTex = textTexture((g, w, h) => {                                     // storefront glass with mullions
       g.fillStyle = '#3f5c70'; g.fillRect(0, 0, w, h); g.fillStyle = '#22303a';
       g.fillRect(0, 0, 3, h); g.fillRect(w / 2 - 1, 0, 2, h); g.fillRect(0, 0, w, 3); g.fillRect(0, h * 0.34, w, 2); g.fillRect(0, h * 0.67, w, 2);
     }, 64, 64);
-    const mLouv = new THREE.MeshLambertMaterial({ map: louverTex }), mGlassT = new THREE.MeshLambertMaterial({ map: glassTex });
+    const mLouv = new THREE.MeshStandardMaterial({ map: louverTex, roughness: 0.8, metalness: 0 }), mGlassT = ctx.mat('glass', '#44657a');
     {
       // bay grid along a polyline: bay centres (with width) and pier positions at the bay boundaries
       const bayGrid = (poly, step) => {
@@ -285,7 +302,7 @@ export default {
       const aN = Math.asin(278 / (RR + 4)), aS = Math.asin(295 / (RR + 4));
       const north = arc(-aN, aN, low ? 24 : 40);
       const south = arc(Math.PI - aS, Math.PI + aS, low ? 24 : 40);
-      for (const poly of [north, south]) sweepAlong(poly, [[0, H_MASS], [0, HRIM + 3], [7, HRIM + 3], [7, H_MASS]], [-1, 3, 3, -1], 3, [mConc, mConc, mConc, lam('#85816f')]);
+      for (const poly of [north, south]) sweepAlong(poly, [[0, H_MASS], [0, HRIM + 3], [7, HRIM + 3], [7, H_MASS]], [-1, 3, 3, -1], 3, [mConc, mConc, mConc, ctx.mat('steel', '#85816f')]);
     }
 
     // =========================================================================================================
@@ -293,7 +310,7 @@ export default {
     // =========================================================================================================
     const seamTex = textTexture((g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(120,128,134,0.55)'; g.fillRect(0, 0, 2, h); g.fillRect(0, 0, w, 1); }, 32, 32);
     seamTex.wrapS = seamTex.wrapT = THREE.RepeatWrapping;
-    const roofMat = () => new THREE.MeshLambertMaterial({ map: seamTex, color: ROOFC, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+    const roofMat = () => ctx.mat('membrane', ROOFC, { opacity: 0.55 });
 
     // height-field panel: columns follow x, rows follow z between zr(x)[0] and zr(x)[1]; origin shifted to zc
     const panelGeo = (x0, x1, nx, nz, zr, h, zc, skirts) => {
@@ -338,9 +355,10 @@ export default {
       for (const sx of [-1, 1]) for (const z of [zA + 8, zB - 8]) m.push(mxb(sx * (X - 3), barrel(X) - 9, z - zc, 7, 7, 12));
       boxes(m, mSteel, parent);
     };
-    const mRib = lam('#6d6859');
+    const mRib = ctx.mat('steel', '#6d6859');
 
     // panel 1: fixed north dome
+    let domeMesh = null;
     {
       const mesh = ctx.add(panelGeo(-278, 278, nxP, low ? 8 : 12, (x) => [Z_N, zRimN(x)], (x, z) => sph(Math.hypot(x, z - CZ)), 0, ''), roofMat());
       const m = [], K = low ? 5 : 9;
@@ -353,6 +371,7 @@ export default {
         }
       }
       boxes(m, mRib, mesh);
+      domeMesh = mesh;
     }
     // panels 2, 3, 4: sliding. closed origin z = zc; open positions stack toward the north (negative z)
     const panels = [
@@ -371,6 +390,10 @@ export default {
         boxes(m, mRib, p);
       } },
     ];
+    // an invisible opaque twin casts the roof shadow (the translucent panel itself casts none)
+    const proxyMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+    const shadowProxy = (mesh) => { const q = new THREE.Mesh(mesh.geometry, proxyMat); q.renderOrder = -5; mesh.add(q); };
+    if (domeMesh) shadowProxy(domeMesh);
     const pv = typeof window !== 'undefined' && window.__show && window.__show.park;
     const R = pv && pv.roof && pv.roof.length ? pv.roof : null;
     panels.forEach((P, i) => {
@@ -381,6 +404,7 @@ export default {
         e.closedZ = P.zc; e.closedY = 0; e.openZ = P.zc + P.open[0]; e.openY = P.open[1];
       } else { mesh = ctx.add(P.geo(), roofMat()); mesh.position.set(0, 0, P.zc); }
       P.ribs(mesh);
+      shadowProxy(mesh);
     });
     if (R) {
       while (R.length > panels.length) { const e = R.pop(); if (e.panel.parent) e.panel.parent.remove(e.panel); e.panel.geometry.dispose(); }
@@ -451,7 +475,7 @@ export default {
     // =========================================================================================================
     {
       const z0 = -436, ZB = -482, HH = 104, BY = 72;            // hotel front face, back face, roof height; board centre height
-      const frame = lam('#2a2c30'), conc = [], cornice = [], steel = [], glass = [], grate = [];
+      const frame = ctx.mat('steel', '#2a2c30'), conc = [], cornice = [], steel = [], glass = [], grate = [];
       boxes([mxb(0, HH / 2, (z0 + ZB) / 2, 216, HH, z0 - ZB)], mConc);                            // hotel mass
       cornice.push(mxb(0, HH + 1.5, (z0 + ZB) / 2, 220, 3, z0 - ZB + 4));
       // five rows of rooms (photo 7); the main board covers the middle of the lower rows
@@ -495,7 +519,7 @@ export default {
         const f = ctx.add(new THREE.PlaneGeometry(24, 12), new THREE.MeshBasicMaterial({ map: flagTex(kind), side: THREE.DoubleSide })); f.position.set(x, 118, z0 - 30);
         steel.push(mxb(x, 131, z0 - 30, 0.5, 14, 0.5));
       });
-      boxes(cornice, mConcL); boxes(glass, mGlassT); boxes(steel, mSteel); boxes(grate, lam('#6a6d6e'));
+      boxes(cornice, mConcL); boxes(glass, mGlassT); boxes(steel, mSteel); boxes(grate, ctx.mat('steel', '#6a6d6e'));
       // catwalk rail
       G.add(tools.rail([[-56, bz + 7.8], [56, bz + 7.8]], () => 53.9, { height: 3.5, color: '#4b4d4f', lod: ctx.lod }));
       // two small line-score boards set into the outfield wall, left and right of center
@@ -532,15 +556,134 @@ export default {
     {
       const prof = [[34, 0], [30, 40], [20, 300], [14, 700], [10.5, 1000], [10, 1040], [30, 1062], [34, 1090], [34, 1110], [20, 1124], [9, 1128], [8, 1250], [14, 1440], [15, 1470], [8, 1490], [5, 1500], [3, 1815], [0.5, 1815]];
       const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), low ? 10 : 14);
-      const tw = ctx.add(g, lam('#cfc9b6')); tw.position.set(565, 0, -365);
-      const base = ctx.add(new THREE.CylinderGeometry(70, 80, 24, 6), lam('#bfb8a4')); base.position.set(565, 12, -365);
+      const tw = ctx.add(g, ctx.mat('concrete', '#cfc9b6')); tw.position.set(548, 0, 265);
+      const base = ctx.add(new THREE.CylinderGeometry(70, 80, 24, 6), ctx.mat('concrete', '#bfb8a4')); base.position.set(548, 12, 265);
+    }
+
+    // =========================================================================================================
+    // 9. SURROUNDINGS (level 5): streets, rail corridor, Gardiner viaduct, towers, plazas, parks, harbour (ctx.tools.env).
+    //    Traced from refs/TOR/wide.png in model coordinates (the street grid and the building are parallel: the sheet is
+    //    rotated 15 deg from north). Footprints are read from four 800 px tiles and converted: x = ox + 2 px, z = oz + 2 px.
+    //    Heights come from shadow length / 1.1 (CN pod calibration), +-25 %. Nothing carries a sign or a name.
+    // =========================================================================================================
+    const E = tools.env;
+    if (E) {
+      const TL = { NW: [-1500, -1500], NE: [-100, -1500], SW: [-1500, -100], SE: [-100, -100] };
+      const rect = (t, a, b, c, d) => { const [ox, oz] = TL[t]; return [[ox + 2 * a, oz + 2 * b], [ox + 2 * c, oz + 2 * b], [ox + 2 * c, oz + 2 * d], [ox + 2 * a, oz + 2 * d]]; };
+      const circ = (cx, cz, r, n = 12) => Array.from({ length: n }, (_, k) => [cx + Math.cos((k / n) * 6.2832) * r, cz + Math.sin((k / n) * 6.2832) * r]);
+      const R4 = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+      E.ground(2500, { color: '#a7a398' });
+
+      // ---- water: Lake Ontario beyond the harbour front, and three boat slips between the quays
+      E.area([[-1900, 1100], [-700, 1100], [-400, 1340], [300, 1360], [340, 1470], [1900, 1480], [1900, 2000], [-1900, 2000]], 'water', { y: -2.2 });
+      if (!low) for (const [a, b, c, d] of [[110, 1030, 250, 1380], [520, 1260, 680, 1480], [820, 1050, 1020, 1390]]) E.area(R4(a, b, c, d), 'water', { y: -2.2 });
+
+      // ---- rail corridor north of the park (about 8 tracks in two bands, ballast between)
+      E.area([[-1700, -700], [-600, -700], [0, -712], [1000, -722], [1700, -745], [1700, -585], [1000, -565], [0, -555], [-600, -540], [-1700, -520]], 'gravel', { y: -2.4, color: '#8d8777' });
+      E.rail([[-1700, -650], [-600, -652], [0, -664], [1000, -678], [1700, -705]], { tracks: 4, color: '#6b665a' });
+      E.rail([[-1700, -560], [-600, -572], [0, -588], [1000, -606], [1700, -628]], { tracks: 4, color: '#6b665a' });
+
+      // ---- streets (centre lines, width, lanes)
+      const S = [
+        [[[-1090, -1500], [-1090, -740]], 100, 4], [[[-1090, -535], [-1090, 480]], 100, 4],                  // Spadina Ave (wide, streetcar median)
+        [[[385, -1500], [385, -745]], 50, 4], [[[385, -530], [385, 470]], 50, 4],                           // Lower Simcoe St
+        [[[1390, -1500], [1390, -750]], 60, 4], [[[1390, -540], [1390, 480]], 60, 4],                       // York St
+        [[[-410, -520], [-410, 175]], 36, 2], [[[-720, -1500], [-720, -740]], 36, 2], [[[-720, -535], [-720, 480]], 36, 2],
+        [[[-1700, 485], [-600, 487], [350, 495], [1700, 460]], 64, 4],                                      // Lake Shore Blvd, under the Gardiner
+        [[[-1700, 935], [-600, 925], [400, 915], [1700, 905]], 70, 4],                                      // Queens Quay (streetcar)
+        [[[1700, -135], [1390, -135], [700, -125], [520, -110], [385, -50]], 50, 4],                        // Bremner Blvd east of the park
+        [[[-1090, -90], [-700, -80], [-520, -30], [-362, -8]], 46, 4],                                      // Bremner Blvd west of the park
+      ];
+      for (const [pts, w, ln] of S) E.road(pts, w, { lanes: ln, sidewalk: 12 });
+      {
+        const arc = []; for (let a = 160; a >= 20; a -= 10) arc.push([Math.cos(a * D2R) * 385, -140 + Math.sin(a * D2R) * 385]);
+        E.road(arc, 50, { lanes: 4, sidewalk: 14 });                                                        // ring road around the south drum
+        if (!low) E.lamps(arc.filter((_, k) => k % 1 === 0), { height: 28 });
+      }
+      // bridges over the rail corridor (beam girders)
+      for (const [x, w] of [[-1090, 100], [385, 50], [1390, 60]]) E.bridge([[x, -745], [x, -530]], { type: 'beam', width: w, height: 7, color: '#8d897c' });
+      // Gardiner Expressway: elevated six-lane deck, ramps omitted
+      E.viaduct([[-1700, 600], [-800, 610], [0, 636], [600, 612], [1200, 548], [1700, 482]], 120, 38, { lanes: 8, spacing: 90, color: '#8b877c' });
+
+      // ---- plazas, lots, lawns
+      E.area([[-620, -190], [-390, -190], [-390, 100], [-620, 100]], 'pavers');                              // west plaza
+      E.area([[-310, 190], [-70, 190], [-70, 460], [-310, 460]], 'parking');                                 // lot south of the dome
+      E.area([[-700, -1480], [-380, -1480], [-380, -1300], [-700, -1300]], 'parking');
+      E.area([[-880, -1260], [-740, -1260], [-740, -1040], [-880, -1040]], 'parking');
+      E.area([[-10, -1280], [100, -1280], [100, -1050], [-10, -1050]], 'parking');
+      E.area([[-100, 700], [330, 700], [330, 920], [-100, 920]], 'gravel');
+      E.area([[420, 0], [520, -90], [540, 250], [440, 250]], 'plaza');                                       // tower forecourt
+      E.area([[760, -110], [1340, -110], [1340, 150], [1100, 150], [900, 60], [760, 60]], 'lawn');            // lawns east of the tower
+      E.area([[1080, 150], [1340, 150], [1340, 330], [1080, 330]], 'lawn');
+      E.area([[1180, -400], [1360, -400], [1360, -250], [1180, -250]], 'lawn');
+      E.area([[-380, 1080], [-100, 1080], [-100, 1290], [-380, 1290]], 'lawn');                              // harbour-front park
+      E.area([[-100, 1080], [60, 1080], [60, 1290], [-100, 1290]], 'pavers');
+
+      // ---- buildings: [tile, px0, pz0, px1, pz1, height, opts]
+      const city = [
+        ['NW', 232, 345, 300, 400, 290], ['NW', 332, 350, 378, 415, 220], ['NW', 428, 170, 466, 262, 280], ['NW', 505, 140, 548, 232, 300],
+        ['NW', 590, 130, 735, 255, 110], ['NW', 607, 265, 700, 390, 60, { mat: 'precast', color: '#b9b4a6' }], ['NW', 710, 325, 770, 390, 60, { mat: 'concrete' }],
+        ['NW', 225, 118, 295, 205, 90, { mat: 'brick' }], ['NW', 310, 140, 350, 190, 40, { mat: 'brick' }], ['NW', 15, 520, 80, 650, 250],
+        ['NW', 10, 350, 90, 400, 300], ['NW', 115, 590, 165, 700, 200], ['NW', 120, 740, 165, 800, 120], ['NW', 250, 600, 300, 800, 330],
+        ['NW', 305, 660, 385, 730, 330], ['NW', 425, 560, 490, 650, 260], ['NW', 425, 655, 460, 720, 70, { mat: 'concrete' }],
+        ['NE', 320, 258, 640, 385, 75, { mat: 'precast', color: '#bdb8aa' }], ['NE', 245, 185, 335, 245, 55, { mat: 'precast' }],
+        ['NE', 280, 110, 340, 180, 60, { mat: 'brick', roofColor: '#a0554a' }], ['NE', 335, 60, 405, 115, 55, { mat: 'precast' }],
+        ['NE', 440, 60, 525, 225, 420], ['NE', 625, 120, 690, 225, 280], ['NE', 745, 270, 800, 340, 300], ['NE', 545, 250, 665, 288, 60, { mat: 'concrete' }],
+        ['NE', 105, 230, 160, 320, 300], ['NE', 95, 330, 155, 435, 90, { mat: 'concrete' }], ['NE', 0, 270, 95, 330, 60, { mat: 'concrete' }],
+        ['NE', 0, 340, 95, 395, 55, { mat: 'concrete' }], ['NE', 380, 545, 550, 665, 75, { mat: 'concrete', color: '#d6d3c9', roofColor: '#e3e0d6' }],
+        ['NE', 490, 520, 530, 545, 40, { mat: 'concrete' }], ['NE', 50, 10, 105, 90, 240], ['NE', 765, 10, 800, 120, 300],
+        ['SW', 240, 0, 290, 100, 320], ['SW', 318, 110, 370, 160, 250], ['SW', 425, 120, 495, 178, 330], ['SW', 320, 185, 480, 250, 80, { mat: 'concrete' }],
+        ['SW', 480, 255, 528, 330, 300], ['SW', 250, 160, 300, 300, 330], ['SW', 110, 215, 162, 295, 300], ['SW', 40, 195, 110, 230, 60, { mat: 'brick' }],
+        ['SW', 262, 455, 336, 540, 250], ['SW', 355, 410, 430, 500, 90, { mat: 'precast' }], ['SW', 432, 395, 465, 545, 300], ['SW', 480, 395, 585, 505, 250],
+        ['SW', 597, 430, 632, 540, 280], ['SW', 130, 490, 180, 540, 40, { mat: 'brick' }], ['SW', 300, 570, 365, 640, 100], ['SW', 0, 445, 100, 535, 120],
+        ['SW', 100, 30, 165, 130, 260],
+        ['SE', 262, 470, 300, 545, 300], ['SE', 360, 455, 398, 545, 280], ['SE', 455, 420, 492, 500, 260], ['SE', 565, 450, 640, 525, 250],
+        ['SE', 670, 440, 725, 520, 250], ['SE', 300, 435, 350, 500, 50, { mat: 'concrete' }], ['SE', 395, 435, 445, 500, 60, { mat: 'brick' }],
+        ['SE', 55, 258, 190, 292, 40, { mat: 'precast' }], ['SE', 265, 560, 345, 660, 60, { mat: 'concrete' }], ['SE', 350, 560, 395, 640, 60, { mat: 'precast' }],
+        ['SE', 695, 590, 765, 690, 50, { mat: 'concrete' }], ['SE', 415, 565, 455, 660, 100, { mat: 'concrete' }], ['SE', 770, 10, 800, 110, 260],
+      ];
+      const list = [];
+      for (const [t, a, b, c, d, h, o = {}] of city) {
+        const poly = rect(t, a, b, c, d), area = (c - a) * (d - b) * 4;
+        if (low && h < 240 && area < 12000) continue;
+        const tall = h >= 200 && !o.mat;
+        list.push({ poly, height: h, floor: tall ? 10.5 : 13, ...(tall ? { base: { mat: 'precast', height: 22 } } : {}), ...o });
+      }
+      list.push({ poly: circ(-620, -770, 60), height: 300, floor: 10.5 }, { poly: circ(-450, -764, 55), height: 300, floor: 10.5 });
+      E.buildings(list);
+
+      // ---- CN Tower podium: a C-shaped drum around a round plaza, north-east side open
+      {
+        const cx = 725, cz = 272, ring = [];
+        for (let a = 350; a <= 640; a += 15) ring.push([cx + Math.cos(a * D2R) * 285, cz + Math.sin(a * D2R) * 285]);
+        for (let a = 640; a >= 350; a -= 15) ring.push([cx + Math.cos(a * D2R) * 150, cz + Math.sin(a * D2R) * 150]);
+        E.area(circ(cx, cz, 150, 24), 'pavers', { y: -2.2 });
+        E.building(ring.reverse(), 42, { mat: 'concrete', color: '#a29e92', roofColor: '#8d897d' });
+      }
+
+      // ---- trees
+      if (!low) {
+        const rnd = (() => { let s = 7; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+        const scatter = (x0, z0, x1, z1, n) => Array.from({ length: n }, () => [x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0)]);
+        E.treeRow([[-1090 + 66, -1450], [-1090 + 66, -760]], 46, {}); E.treeRow([[-1090 - 66, -1450], [-1090 - 66, 470]], 46, {});
+        E.treeRow([[-1090 + 66, -520], [-1090 + 66, 470]], 46, {});
+        E.treeRow([[-1200, 425], [-380, 428]], 30, {}); E.treeRow([[110, 430], [900, 420]], 34, {});
+        E.treeRow([[-1700, 960], [1700, 938]], 40, {});
+        E.treeRow([[385 + 40, -1300], [385 + 40, -760]], 50, {}); E.treeRow([[385 - 40, -500], [385 - 40, 460]], 50, {});
+        E.trees(scatter(780, -100, 1330, 140, 24), { seed: 3 }); E.trees(scatter(1090, 160, 1330, 320, 14), { seed: 4 });
+        E.trees(scatter(1190, -390, 1350, -260, 12), { seed: 5 });
+        E.trees(scatter(-380, 1090, -110, 1280, 30), { seed: 6 }); E.trees(scatter(-1000, -1480, -760, -1380, 20), { seed: 8 });
+        E.trees(scatter(-1000, -1500, -800, -1380, 12), { seed: 9 });
+      }
     }
 
     // =========================================================================================================
     // 8. VIEWS
     // =========================================================================================================
+    views.district = { pos: [-1250, 1050, 1150], look: [250, 40, -150], orbit: true, label: 'Neighborhood' };
+    views.bremner = { pos: [-545, 16, 150], look: [40, 70, -190], label: 'Bremner Blvd' };
     views.gate = { pos: [60, 18, 330], look: [0, 62, 200], label: 'South Gate' };
-    views.roof = { pos: [-640, 360, 360], look: [0, 120, -150], orbit: true, label: 'Roof and Tower' };
+    views.roof = { pos: [-330, 430, 520], look: [0, 120, -150], orbit: true, label: 'Roof and Tower' };
     {
       const p = tools.foulAt(0.5, dims.d0 + dims.dU * 0.75, dims.hTop - 4 + 4);
       views.dome = { pos: [p.x, p.y, p.z], look: [0, 200, -380], label: 'Under the Dome' };

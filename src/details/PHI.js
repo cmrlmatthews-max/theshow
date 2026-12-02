@@ -35,6 +35,17 @@
 // STILL ESTIMATED: light tower positions (four facade corners), gate positions along the facade, bay pitch (28 ft), lamp counts, LF block outline
 //  (in shadow), board centre position (front edge of the block, 8 ft back), flagpole positions/count, secondary board sizes, the upper-deck
 //  mid-walkway notch (not modelled), mezzanine rows (merged into the upper deck front), outside buildings.
+// LEVEL 5 (wide sheet wide_survey.png, 0.5 px/ft, home plate (1162,949), second base (1169,876) of wide.png; plan view checked against it):
+//  A SURROUNDINGS: Pattison Avenue (6 lanes), the wide north-south street east of the park, 11th-St-type street west, the north street behind
+//    Ashburn Alley, the truck street further east, 4 smaller streets, ~30 parking lots (stripes), dirt yard, pavers/gravel lots, lawns, the round
+//    brick plaza at the 1B gate, 16 solar-canopy parking rows south of Pattison, Xfinity Live block as massing + plaza, ~40 buildings (offices,
+//    sheds, row houses), arena and football stadium as simple massing at the south edge, elevated highway (I-95 approach) at the north-east corner,
+//    tree rows along every street, lamps on the main streets, Center City skyline far north (compressed to 2,400 ft at half height, stylised).
+//    Centre lines and corners were read from the sheet to about 30 ft. Heights: from the shadow ratio 0.8 (134 ft roof band, shadow ~104 ft) and floors.
+//    No water, rail or bridges appear within the sheet. Added views: district (from the south, skyline behind), plaza (street level on Pattison).
+//  C MATERIALS: brick (facade, LF block, row houses), precast (cream courses, pavilions, sheds), stone (granite base), metalRoof (copper-green band),
+//    steel (towers, boards, canopy), glass (windows), pavers/grass/gravel/concrete (alley, bullpen, catwalks). Seats keep the seat texture.
+//  STILL ESTIMATED (level 5): all building heights, arena/stadium/skyline positions, highway height, canopy post spacing, tree positions.
 const FAC_H = 112, RIDGE = 134, TW_H = 165, BAND = 34;   // heights above the field (street is 23 ft above the field)
 
 // measured outer facade line (outer edge of the copper roof band), RF terrace end -> home -> LF leg top, [x, z]
@@ -120,7 +131,9 @@ export default {
     // ---- palette
     const brickCol = '#97503f', brickDk = '#7d3f33', cream = '#d8ccab', granite = '#a8907f';
     const copper = '#7aa392', steelCol = '#3c4247', black = '#26211f', glassCol = '#2a3338', lampCol = '#fff0bd';
-    const mBrick = lam(brickCol), mCream = lam(cream), mGran = lam(granite), mCopper = lam(copper), mSteel = lam(steelCol), mBrickDk = lam(brickDk);
+    const mat = ctx.mat;   // level 5: library materials, tinted with the module's muted colours
+    const mBrick = mat('brick', brickCol), mCream = mat('precast', cream), mGran = mat('stone', granite), mCopper = mat('metalRoof', copper, { scale: 1.2 }),
+      mSteel = mat('steel', steelCol), mBrickDk = mat('brick', brickDk), mGlass = mat('glass', glassCol);
     const steelB = [], lampB = [], brickB = [], creamB = [], glassB = [], diaB = [], capP = [], colB = [];
 
     // ---- polyline helpers
@@ -272,7 +285,7 @@ export default {
         if (!low) { const c = ctx.add(new THREE.BoxGeometry(w + 2, 2, dep + 2), mCream); c.position.set(x, h + 1, z); }
       });
       // Ashburn Alley: brick promenade behind the wall, concession row on its far side
-      const prom = ctx.add(new THREE.PlaneGeometry(380, 70).rotateX(-Math.PI / 2), lam('#a56b57')); prom.position.set(10, 0.25, -470);
+      const prom = ctx.add(new THREE.PlaneGeometry(380, 70).rotateX(-Math.PI / 2), mat('pavers', '#a56b57')); prom.position.set(10, 0.25, -470);
       const stall = [], roofs = [];
       for (let x = -150; x <= 190; x += low ? 68 : 34) { stall.push(mat4(x, 8, -508, 26, 16, 14)); roofs.push(mat4(x, 17, -508, 30, 2, 18)); }
       inst(mCream, stall); inst(mCopper, roofs);
@@ -294,8 +307,8 @@ export default {
         cols.forEach((c, i) => fm.setColorAt(i, new THREE.Color(c))); fm.instanceColor.needsUpdate = true;
       }
       // bullpens behind the right-centre wall: turf and dirt strips with a low fence
-      const bp = ctx.add(new THREE.PlaneGeometry(90, 50).rotateX(-Math.PI / 2), lam('#3f5f40')); bp.position.set(111, 0.3, -419);
-      const bd = ctx.add(new THREE.PlaneGeometry(90, 8).rotateX(-Math.PI / 2), lam('#8b6a4d')); bd.position.set(111, 0.4, -437);
+      const bp = ctx.add(new THREE.PlaneGeometry(90, 50).rotateX(-Math.PI / 2), mat('grass', '#3f5f40')); bp.position.set(111, 0.3, -419);
+      const bd = ctx.add(new THREE.PlaneGeometry(90, 8).rotateX(-Math.PI / 2), mat('gravel', '#8b6a4d')); bd.position.set(111, 0.4, -437);
       const fence = ctx.add(new THREE.BoxGeometry(92, 6, 1), mCopper); fence.position.set(111, 3, -393);
       // left-field block (roofed upper stand behind the LF seats) with the blank board on top
       const sh = new THREE.Shape(); LF_BLOCK.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z)));
@@ -350,7 +363,7 @@ export default {
       }
       // secondary ribbon board under the main face (blank dark strip, 110 x 7)
       const rib = ctx.add(new THREE.BoxGeometry(110, 7, 3), [mSteel, mSteel, mSteel, mSteel, basic('#202a2e'), mSteel], g); rib.position.set(-8, 50.2, 0.5);
-      inst2(g, mSteel, gl); inst2(g, mSteel, gs); inst2(g, lam('#6a665e'), walks);
+      inst2(g, mSteel, gl); inst2(g, mSteel, gs); inst2(g, mat('concrete', '#6a665e'), walks);
     }
     // RF terrace: three stepped tiers (about 130 ft deep). The end next to the bullpens is cut flush (normals swing to +x).
     {
@@ -383,9 +396,11 @@ export default {
       }
     }
 
-    inst(mBrick, brickB); inst(mCream, creamB); inst(basic(glassCol, { side: THREE.DoubleSide }), glassB);
+    inst(mBrick, brickB); inst(mCream, creamB); inst(mGlass, glassB);
     inst(basic(black), diaB, new THREE.BoxGeometry(1, 1, 1).rotateZ(Math.PI / 4)); inst(mCopper, capP);
     inst(mSteel, steelB); inst(mSteel, colB); inst(basic(lampCol), lampB);
+
+    surroundings(ctx);
 
     // ======================================================================================================
     // 5. Views
@@ -394,7 +409,142 @@ export default {
     views.gate = { pos: [gp[0], 36, gp[1]], look: [gl[0], 60, gl[1]], label: 'Gate & Towers' };
     const hf = frameAt(FAC, sNear(FAC, 0, 229)), hp = loc(hf, 120, 190), hl = loc(hf, 0, 0);
     views.facade = { pos: [hp[0], 70, hp[1]], look: [hl[0], 50, hl[1]], label: 'Brick Facade', orbit: true };
+    views.district = { pos: [-350, 950, 1650], look: [0, 30, -250], orbit: true, label: 'Neighborhood' };   // from the south: park, Pattison Avenue, lots, skyline behind
+    views.plaza = { pos: [-420, 14, 395], look: [-60, 45, 215], label: 'Pattison Ave' };
     views.alley = { pos: [20, 30, -330], look: [20, 18, -470], label: 'Ashburn Alley' };
-    for (const v of ['gate', 'facade', 'alley']) views[v].dir = new THREE.Vector3(...views[v].look).sub(new THREE.Vector3(...views[v].pos)).normalize();
+    for (const v of ['gate', 'facade', 'alley', 'plaza']) views[v].dir = new THREE.Vector3(...views[v].look).sub(new THREE.Vector3(...views[v].pos)).normalize();
   },
 };
+
+// ======================================================================================================
+// LEVEL 5 A: surroundings (South Philadelphia Sports Complex), traced from the wide sheet (wide_survey.png)
+// ======================================================================================================
+const rectP = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const ellipseP = (cx, cz, a, b, n = 22) => Array.from({ length: n }, (_, i) => [cx + a * Math.cos((i / n) * 6.2832), cz + b * Math.sin((i / n) * 6.2832)]);
+function surroundings(ctx) {
+  const { THREE } = ctx, E = ctx.tools.env, low = ctx.lod === 'low';
+  E.ground(2500, { color: '#6f6e6a' });
+
+  // ---- ground areas: plaza ring round the park, parking lots (stripes along the long edge), lawns, gravel
+  E.area([[-480, -545], [560, -540], [560, 320], [-480, 300]], 'plaza', { color: '#b9a58f', y: -2.35 });
+  E.area([[230, 215], [300, 205], [370, 245], [370, 300], [300, 340], [230, 300]], 'pavers', { color: '#a8654f', y: -2.25 });   // round brick plaza at the 1B gate
+  const lots = [
+    // north-west
+    [[-1160, -1060], [-560, -1050], [-555, -690], [-1160, -700]], [[-440, -1040], [-50, -1040], [-45, -690], [-440, -695]],
+    [[-1000, -1500], [-545, -1500], [-545, -1145], [-1000, -1160]], [[-440, -1500], [-60, -1500], [-60, -1145], [-440, -1145]],
+    [[-930, -560], [-560, -550], [-555, -290], [-930, -300]], [[-930, -265], [-560, -255], [-555, 80], [-930, 80]],
+    [[-1500, -570], [-1040, -565], [-1040, 150], [-1500, 150]],
+    // north-east
+    [[80, -1090], [640, -1090], [640, -690], [330, -690], [330, -840], [80, -840]], [[730, -1450], [850, -1450], [850, -920], [730, -920]],
+    [[960, -1250], [1290, -1250], [1290, -880], [960, -880]], [[730, -870], [960, -870], [960, -680], [730, -680]],
+    [[710, -380], [1240, -380], [1240, -110], [710, -110]], [[710, -90], [1240, -90], [1240, 380], [700, 380]], [[1340, -380], [1580, -380], [1580, 360], [1340, 360]],
+    [[420, 60], [545, 60], [545, 200], [420, 200]],
+    // south of Pattison Avenue
+    [[-1500, 520], [-1040, 520], [-1040, 800], [-1500, 800]], [[-1500, 900], [-1040, 900], [-1040, 1300], [-1500, 1300]],
+    [[-790, 680], [-610, 680], [-610, 880], [-790, 880]], [[-980, 1000], [-620, 1000], [-600, 1450], [-975, 1450]],
+    [[-350, 500], [-5, 500], [-5, 1000], [-350, 1000]], [[85, 500], [520, 500], [520, 1000], [85, 1000]], [[85, 1010], [500, 1010], [500, 1400], [95, 1400]],
+    [[650, 520], [1210, 520], [1210, 770], [650, 770]], [[640, 850], [1160, 850], [1160, 1140], [640, 1140]], [[1330, 520], [1600, 520], [1600, 1000], [1340, 1000]],
+    [[1380, 1010], [1600, 1010], [1600, 1300], [1400, 1300]],
+  ];
+  for (const p of lots) E.area(p, 'parking', { color: '#55565a', stripes: !low });
+  E.area(rectP(60, -840, 330, -650), 'gravel', { color: '#7a5e48' });                                  // dirt yard north of the park
+  E.area(rectP(140, -1400, 620, -1120), 'plaza', { color: '#cdbf9e' });                                // pale paved lot
+  E.area(rectP(1000, -1240, 1290, -880), 'gravel', { color: '#cfc4a6' });
+  E.area([[-500, 1160], [20, 1160], [40, 1400], [-500, 1400]], 'gravel', { color: '#c8b995' });          // gravel tailgate lot
+  E.area(rectP(640, 775, 1170, 845), 'pavers', { color: '#c9b99c' });
+  E.area(rectP(1080, -520, 1260, -400), 'lawn', { color: '#6b8456' });
+  // lawns (west park wedge, strips south-west, FDR-style park lawn at the south-west corner, ball field at the north-east)
+  E.area([[-1350, -1540], [-1150, -1520], [-1180, -950], [-1500, -930], [-1500, -1060], [-1420, -1200]], 'lawn', { color: '#58744a' });
+  E.area(rectP(-1500, 390, -1035, 495), 'lawn', { color: '#6a8454' });
+  E.area(rectP(-1500, 820, -1035, 885), 'lawn', { color: '#6a8454' });
+  E.area(rectP(-1500, 1290, -1040, 1500), 'lawn', { color: '#58744a' });
+  E.area([[-990, 1500], [-620, 1500], [-620, 1700], [-990, 1700]], 'lawn', { color: '#58744a' });
+  E.area(rectP(1500, -1740, 1990, -1560), 'lawn', { color: '#6b8456' });
+  E.area([[1690, -1690], [1740, -1650], [1690, -1610], [1640, -1650]], 'gravel', { color: '#b79870' });   // ball-field infield
+  // Xfinity Live block plaza and lawn
+  E.area(rectP(-960, 600, -800, 880), 'pavers', { color: '#a9674f' });
+  E.area(rectP(-940, 700, -830, 800), 'lawn', { color: '#58744a' });
+
+  // ---- streets (centre lines traced from the sheet; widths from the roadway edges)
+  const pattison = [[-1950, 205], [-1500, 260], [-500, 320], [100, 392], [600, 418], [920, 462], [1600, 475], [2000, 482]];
+  const ns11 = [[-505, -1600], [-500, -1000], [-490, 0], [-510, 320], [-550, 700], [-590, 1500]];
+  const nsBig = [[705, -1600], [690, -1500], [670, -600], [640, 100], [600, 700], [540, 1400]];
+  const nsE = [[1400, -1600], [1370, -1500], [1300, 100], [1250, 480]];
+  const n1 = [[-1950, -712], [-1500, -690], [-500, -637], [30, -590], [690, -548]];
+  const n2 = [[-1170, -1130], [-800, -1110], [-500, -1100], [-20, -1090]];
+  const ns30 = [[40, -1600], [30, -1100], [30, -640]];
+  const nsW = [[-1015, 330], [-1015, 1500]], ns45 = [[60, 470], [60, 1500]];
+  E.road(pattison, 84, { lanes: 6, sidewalk: 14, y: -1.94 });
+  E.road(nsBig, 76, { lanes: 6, sidewalk: 12, y: -1.96 });
+  E.road(nsE, 70, { lanes: 4, sidewalk: 10, y: -1.97 });
+  E.road(ns11, 62, { lanes: 4, sidewalk: 12, y: -1.98 });
+  E.road(n1, 56, { lanes: 4, sidewalk: 12, y: -1.99 });
+  E.road(n2, 40, { lanes: 3, sidewalk: 12, y: -2.0, oneWay: true });
+  E.road(ns30, 54, { lanes: 4, sidewalk: 12, y: -2.0 });
+  E.road(nsW, 40, { lanes: 2, sidewalk: 10, y: -2.0 });
+  E.road(ns45, 40, { lanes: 2, sidewalk: 8, y: -2.0 });
+  // elevated highway (I-95 approach) across the north-east corner of the sheet, on piers
+  E.viaduct([[1250, -1700], [1650, -1560], [2150, -1400]], 78, 26, { lanes: 6 });
+
+  // ---- buildings (footprints traced; heights estimated from shadow length, ratio about 0.8 calibrated on the 134 ft roof band, floors and photos)
+  const B = [];
+  const add = (poly, h, o = {}) => B.push({ poly, height: h, ...o });
+  // Xfinity Live block: octagonal white-roofed mass with a lower annex, kiosk
+  add([[-860, 470], [-820, 415], [-740, 405], [-660, 420], [-625, 480], [-640, 560], [-690, 620], [-770, 625], [-840, 590], [-865, 540]], 46, { mat: 'precast', color: '#d9d4c6', roof: 'flat' });
+  add(rectP(-715, 395, -650, 420), 20, { mat: 'precast', color: '#c9c2b0' });
+  add(rectP(-620, 560, -575, 625), 14, { mat: 'precast', color: '#d3cdbc' });
+  add(rectP(-775, 830, -715, 855), 12, { mat: 'precast', color: '#c8c1af' });
+  // buildings along the park's east side
+  add([[365, -480], [470, -482], [472, -362], [368, -360]], 34, { mat: 'precast', color: '#d4cdbb' });
+  add([[375, -420], [470, -422], [472, -262], [378, -258]], 28, { mat: 'precast', color: '#cfc7b4' });
+  add([[440, -270], [540, -272], [542, -20], [445, -18]], 30, { mat: 'precast', color: '#d8d2c2' });
+  add([[860, -550], [1070, -552], [1072, -420], [865, -418]], 22, { mat: 'precast', color: '#c6c0ae', roofColor: '#8aa08a' });   // green-roofed warehouse
+  // north-east office park (stepped, tallest wing the narrow one)
+  add([[860, -1500], [1115, -1505], [1118, -1290], [865, -1285]], 56, { mat: 'precast', color: '#cdc7b8' });
+  add([[860, -1290], [945, -1292], [948, -905], [865, -903]], 84, { mat: 'windows', color: '#bdb7a6', floor: 12 });
+  add([[205, -1470], [300, -1470], [300, -1400], [205, -1400]], 30, { mat: 'precast', color: '#c8c2b2' });
+  // east and south warehouses / distribution sheds
+  add([[1620, -1310], [1960, -1330], [1960, -800], [1630, -800]], 40, { mat: 'precast', color: '#d3cebf' });
+  add([[1600, -640], [1960, -650], [1960, -130], [1630, -130]], 36, { mat: 'precast', color: '#d6d1c3' });
+  add([[1620, -795], [1960, -795], [1960, -655], [1630, -655]], 24, { mat: 'precast', color: '#6a6a68' });
+  add([[640, 1160], [1160, 1155], [1160, 1340], [650, 1335]], 36, { mat: 'precast', color: '#d9d4c6' });
+  // north-west row houses
+  for (const [x0, z0, x1, z1] of [[-1470, -1420, -1432, -1200], [-1392, -1425, -1352, -1215], [-1340, -1440, -1305, -1250], [-1470, -1100, -1330, -1055]])
+    add(rectP(x0, z0, x1, z1), 32, { mat: 'brick', color: '#9a6a56', roof: 'flat' });
+  // sports complex: arena and football stadium as simple massing (only their north edges are inside the sheet)
+  add(ellipseP(-80, 1720, 470, 420), 118, { mat: 'windows', color: '#aeb3b3', floor: 20, base: { mat: 'precast', height: 30, color: '#c9c4b6' } });
+  add(ellipseP(-1560, 1880, 430, 370), 132, { mat: 'precast', color: '#bdb8ac' });
+  // Center City skyline, far to the north, compressed to 2,400 ft and 1:2 height (stylised, not to scale)
+  const sky = [[-430, 70, 300], [-340, 60, 230], [-250, 76, 360], [-150, 64, 270], [-40, 82, 560], [70, 64, 330], [160, 70, 420], [260, 60, 250], [360, 76, 300], [470, 66, 220], [-540, 60, 180], [560, 64, 200]];
+  sky.forEach(([x, w, h], i) => add(rectP(x - w / 2, -2380 - w / 2 - (i % 3) * 40, x + w / 2, -2380 + w / 2 - (i % 3) * 40), h, { mat: 'windows', color: ['#b5b8b6', '#a8aeb0', '#c0bcae'][i % 3], floor: 13 }));
+  E.buildings(B);
+
+  // ---- solar-canopy parking rows south of Pattison Avenue: two groups of eight rows on thin posts
+  {
+    const slabs = [], posts = [], tmp = new THREE.Object3D(), mk = (x, y, z, sx, sy, sz) => { tmp.position.set(x, y, z); tmp.scale.set(sx, sy, sz); tmp.updateMatrix(); return tmp.matrix.clone(); };
+    for (const [x0, x1] of [[-335, -20], [170, 490]]) for (let i = 0; i < 8; i++) {
+      const z = 560 + i * 60, cx = (x0 + x1) / 2;
+      slabs.push(mk(cx, 15, z, x1 - x0, 1.6, 33));
+      if (!low) for (let x = x0 + 8; x < x1; x += 52) posts.push(mk(x, 7, z - 13, 0.9, 14, 0.9), mk(x, 7, z + 13, 0.9, 14, 0.9));
+    }
+    const sm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.mat('metalRoof', '#9aa5a8', { scale: 1.5 }), slabs.length);
+    slabs.forEach((m, i) => sm.setMatrixAt(i, m)); ctx.parts.surroundings.add(sm);
+    if (posts.length) { const pm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#5a6064'), posts.length); posts.forEach((m, i) => pm.setMatrixAt(i, m)); ctx.parts.surroundings.add(pm); }
+  }
+
+  // ---- trees and lamps (nothing on phones)
+  const off = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [p[0] - dz / l * d, p[1] + dx / l * d]; });
+  if (!low) {
+    for (const [pts, d] of [[ns11, 50], [ns11, -50], [pattison, 58], [pattison, -58], [n1, 44], [n1, -44], [nsBig, -52], [ns30, 42], [ns30, -42], [nsW, 36], [ns45, 34], [ns45, -34]])
+      E.treeRow(off(pts, d), 44, { size: 0.9, seed: Math.round(d) + 7 });
+    E.treeRow(n2, 40, { offset: 0, size: 0.85, seed: 3 });
+    E.treeRow([[-340, 40], [-312, 255], [-120, 266]], 34, { size: 1.0, seed: 11 });
+    E.treeRow([[290, 262], [440, 180], [470, 30]], 36, { size: 1.0, seed: 12 });
+    E.treeRow([[-770, 700], [-770, 860]], 24, { size: 0.9, seed: 5 });
+    E.trees([[-1380, -1450], [-1300, -1380], [-1250, -1300], [-1330, -1200], [-1410, -1120], [-1260, -1100], [-1200, -1220], [-1440, -1000], [-1330, -980], [-1250, -1020], [-1220, -1400], [-1380, -1280],
+      [-1420, 1340], [-1330, 1380], [-1250, 1330], [-1160, 1400], [-1080, 1350], [-1380, 1450], [-1260, 1470], [-1120, 1460], [-880, 1560], [-800, 1620], [-700, 1560], [-900, 1660],
+      [1620, -1640], [1560, -1600], [1800, -1600], [1900, -1650], [1830, -1700]], { kind: 'deciduous', size: 1.1, seed: 9 });
+    E.lamps(off(pattison, 46).filter((p, i) => i % 1 === 0), { height: 30 });
+    E.lamps(off(ns11, -40), { height: 28 }); E.lamps(off(nsBig, 46), { height: 30 });
+  }
+}

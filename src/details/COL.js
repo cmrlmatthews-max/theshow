@@ -1,5 +1,26 @@
 // Detail module: Coors Field, Denver (opened 1995). Units: feet. Home plate = origin, center field = -z.
 // Level 4: facade from photographs, measured heights, per-side seating tables, scoreboards.
+// Level 5 (surroundings and real materials) on top of level 4:
+//  A. SURROUNDINGS (section 8; traced data in SB / SST / SAR / SRL / SVI below): measured from the wide satellite sheet (wide.png, 1.64 ft/px).
+//     Home plate and second base were located in the infield, the sheet re-projected to model coordinates, and checked against this module's
+//     own plan view (facade line, roof strip, wall corners and foul lines coincide). The street grid is turned 45 deg from the park axis, so the
+//     footprints are traced in a grid frame (u, v): x = (u - v) * 0.7071, z = (u + v) * 0.7071; every rectangle was overlaid on the sheet and
+//     matched to about +-10 ft. MEASURED: street centerlines and widths (curb to curb, sidewalks 8-9 ft), about 230 building footprints, surface
+//     lots, the plaza strip along the east facade, the red-paved gate plaza, the west rail yard (two bundles), the light-rail corridor along the
+//     boulevard south of the park, two ramp viaducts, the wide boulevard on the west edge, Union Station's train-shed tent (at the sheet edge).
+//     HEIGHTS: shadow length in the sheet divided by 0.8. The ratio was calibrated on this park: the roof edge (91 ft over the street) throws a
+//     57 ft shadow strip on the street north of the park with the sun almost due south (ratio 0.73-0.89). Cross-checked with floor counts
+//     (12 ft per floor) and building type. LoDo blocks south of the boulevard are brick warehouses (brick base, window bays), new blocks have
+//     glass-and-frame facades, garages are concrete. Street level is 21 ft above the field, so the surroundings are lifted to it: a street-level
+//     ground with a hole over the sunk bowl, a retaining wall around the open outfield end, roads, sidewalks, lots, trees, rail, ramps.
+//     NOT IN THE SHEET: no river or lake (the South Platte lies beyond the sheet edge), so no water and no bridge over water; the ramps are
+//     continuous concrete viaducts. ESTIMATED: the Union Station terminal (beyond the sheet; blank plain facade), the downtown skyline (schematic
+//     towers pulled in to the model edge), tree counts, lamp positions, building roof details, ramp heights (24-26 ft), hidden alley layouts.
+//  VIEWS: 'district' (orbit, from the north over the Rockpile toward LoDo and the skyline), 'blake' (street level on Blake Street), 'union' (lookout over the rail yard).
+//  C. MATERIALS: library kinds replace flat colours: brick (facade, tower, gate blocks, scoreboard base, Rockpile base), stone (cream courses,
+//     boulders), concrete (plaza slab, retaining wall, concourse, Rockpile steps), pavers (plaza top), steel (columns, rafters, scoreboard
+//     housings, lettering plates), metalRoof (the roof ribbon, the terrace roofs, the clock-tower cap), precast (roof fascia), glass (facade
+//     windows), grass (batter's eye, evergreens). The seat-row texture stays on the purple row. Roof is a closed 3 ft slab (no light leaks).
 //
 // MEASURED FROM THE SATELLITE SHEET (survey.png, 1.1 px/ft; home (800,752) and second base (810,612) in mosaic.png):
 //  - Outfield wall: left pole (-245,-246) -> corner (-107,-412) -> flat center wall z=-413..-415 -> corner (50,-415)
@@ -42,6 +63,13 @@
 //  heights, light portal size and legs, scoreboard depth and rear bracing, suite window rhythm, tree counts, Rockpile rows, ramps
 //  and stairs from street to plaza (not modeled), upper-deck cross aisle height, third-base roof lights (none modeled).
 const D2R = Math.PI / 180;
+// @@SURR_DATA_BEGIN (generated from the wide-sheet trace; street-grid frame u,v, see surroundings code)
+const SB = [[129,-829,241,-713,70,0],[337,-917,467,-862,66,0],[342,-862,467,-788,60,1],[346,-788,467,-721,36,3],[483,-1017,608,-821,48,2],[483,-821,608,-717,60,0],[337,-710,467,-612,55,0],[329,-529,467,-430,78,0],[372,-425,467,-272,78,0],[471,-533,596,-200,78,1],[596,-533,625,-270,78,2],[366,-275,475,-165,70,1],[483,-258,600,-150,70,1],[350,-180,475,-140,50,0],[141,-450,266,-358,40,1],[121,-1008,267,-900,50,2],[146,-1300,250,-1200,45,0],[125,-1192,250,-1088,50,0],[129,-1496,267,-1430,40,2],[317,-1496,454,-1346,60,0],[454,-1450,600,-1200,35,3],[475,-1200,600,-1100,45,2],[-88,-1500,50,-1333,45,4],[217,-60,267,140,28,2],[467,-46,633,96,40,2],[512,217,633,292,40,0],[104,429,292,567,55,0],[112,433,150,558,38,4],[167,567,292,633,40,1],[175,633,300,683,35,4],[375,429,512,529,60,0],[383,575,521,625,45,0],[529,575,650,625,45,0],[525,475,650,567,40,4],[546,633,633,683,35,4],[-100,475,-20,700,40,4],[29,642,79,700,40,0],[33,700,158,842,55,0],[179,700,254,750,40,0],[179,733,342,804,30,3],[392,700,517,833,55,0],[533,725,658,829,60,0],[-100,733,-17,842,45,4],[33,933,150,1067,80,0],[37,1058,215,1317,85,0],[215,1090,267,1190,85,0],[200,1212,329,1317,75,0],[183,917,317,1067,35,2],[367,913,517,1067,80,1],[392,1083,533,1275,60,0],[392,1267,533,1317,45,0],[187,1400,312,1500,60,0],[-100,1417,-33,1500,50,2],[400,1392,517,1500,45,2],[-500,-8,-455,67,25,4],[-460,108,-415,160,18,4],[-404,217,-358,283,22,4],[-309,229,-117,267,28,4],[-550,487,-492,720,45,2],[-492,487,-400,842,55,0],[-363,483,-179,550,55,0],[-325,550,-283,700,40,4],[-200,508,-100,700,60,1],[-333,746,-100,842,90,0],[-600,942,-450,1058,75,1],[-575,1067,-525,1333,50,4],[-533,1092,-433,1342,70,1],[-433,1092,-367,1342,55,2],[-304,929,-187,1067,40,2],[-175,917,-100,1058,60,1],[-304,1079,-187,1329,70,0],[-158,1129,-100,1200,50,0],[-158,1200,-100,1325,40,4],[-625,1400,-408,1500,60,0],[-300,1400,-167,1500,50,4],[-158,1408,-100,1500,45,2],[-600,1400,-430,1560,60,0],[837,-950,958,-850,50,0],[887,-825,958,-792,25,0],[825,-704,950,-633,45,4],[1033,-679,1167,-625,40,0],[1183,-737,1308,-633,45,0],[1046,-550,1167,-450,60,0],[1171,-550,1304,-150,75,0],[1046,-404,1125,-300,55,0],[1054,-192,1167,-150,45,0],[700,-542,833,-492,40,0],[862,-500,971,-446,35,0],[896,-400,967,-375,25,0],[896,-296,967,-242,35,0],[700,-384,833,-325,35,4],[700,-317,833,-200,35,4],[1387,-562,1500,-508,40,0],[1387,-233,1500,-158,35,0],[850,-67,983,33,40,0],[858,33,987,133,35,1],[858,137,992,287,50,0],[1050,4,1154,79,40,1],[1062,133,1146,229,45,0],[1204,25,1333,142,50,0],[1221,188,1338,229,30,2],[1204,254,1267,329,35,0],[1379,-67,1500,267,75,0],[725,420,858,470,40,0],[1221,408,1338,592,50,0],[892,600,975,700,45,0],[1050,642,1192,700,40,0],[688,-1021,814,-632,40,4],[835,-1014,960,-955,30,1],[737,908,837,996,45,0],[733,1000,817,1075,45,0],[879,954,937,996,25,0],[892,700,979,783,45,0],[733,700,842,817,50,0],[-1383,475,-1100,540,72,4],[-1383,640,-1100,720,72,4],[-1383,540,-1300,640,72,4],[-1175,540,-1100,640,72,4],[-1642,475,-1425,633,64,0],[-1092,570,-1008,700,50,0],[-1000,550,-950,700,55,4],[-1035,-285,-985,83,70,0],[-985,-100,-900,83,70,0],[-987,208,-900,308,60,0],[-1050,-1080,-890,-1005,50,0],[654,-1496,700,-1104,60,0],[700,-1500,925,-1260,70,0],[700,-1200,925,-1104,50,0],[1021,-1512,1083,-1412,35,4],[1100,-1267,1300,-1125,40,4],[1358,-1042,1500,-908,60,1],[1021,-1042,1154,-908,40,4],[1233,-1033,1300,-1000,25,0]];   // buildings: u0,v0,u1,v1,height,kind (M D R C W)
+const SST = [['HS',[[-1700,322],[-900,322],[-100,325],[700,330],[1500,345]],36,8],['HP',[[-190,-548],[300,-560],[700,-572],[1500,-575]],44,9],['HQ',[[310,-100],[1500,-105]],50,9],['HT',[[-620,908],[-300,895],[-100,885],[700,880],[1500,880]],40,8],['HU',[[-640,1380],[-100,1358],[700,1355],[1500,1350]],40,8],['HN',[[-800,-1040],[-200,-1045],[300,-1055],[1000,-1065],[1500,-1070]],56,9],['VB',[[290,-1100],[290,-560],[300,-300],[310,-100],[325,200],[340,350],[350,700],[365,1100],[380,1500]],40,9],['VC',[[650,-1050],[655,-700],[665,-100],[675,300],[690,700],[700,1100]],46,9],['VD',[[1000,-1050],[1004,-500],[1010,-100],[1016,400],[1025,700],[1040,1100]],44,9],['W1',[[-835,-1050],[-835,-500],[-838,0],[-842,500],[-846,1000],[-850,1360]],95,8],['VE',[[1340,-900],[1355,-500],[1360,-100],[1370,300]],50,9]];   // streets: name, centerline, width, sidewalk
+const SAR = [['parking',[[-610,-800],[-500,-770],[-400,-720],[-300,-650],[-215,-590],[-215,-550],[-610,-550]]],['gravel',[[-195,-1010],[300,-1010],[300,-600],[-195,-600]]],['gravel',[[-640,-540],[-500,-540],[-480,320],[-640,320]]],['gravel',[[373,-40],[496,-40],[496,195],[373,195]]],['parking',[[512,141],[642,141],[642,200],[512,200]]],['gravel',[[542,904],[683,904],[683,1217],[542,1217]]],['gravel',[[717,-67],[858,-67],[858,300],[717,300]]],['parking',[[505,-712],[597,-712],[597,-650],[505,-650]]],['parking',[[336,-1014],[470,-1014],[470,-920],[336,-920]]],['parking',[[333,-1342],[467,-1342],[467,-1100],[333,-1100]]],['parking',[[-100,-1300],[58,-1300],[58,-1090],[-100,-1090]]],['plaza',[[190,-540],[285,-540],[322,300],[200,300]]],['pavers',[[200,235],[262,200],[322,262],[300,312],[215,302]]]];   // flat areas: kind, polygon
+const SRL = [[[[-735,-1000],[-732,0],[-728,330],[-722,900],[-716,1400],[-705,1620]],3],[[[-675,-1000],[-675,0],[-672,330],[-668,900],[-662,1400],[-655,1620]],3],[[[-1500,385],[-1000,382],[-100,380],[700,382],[1100,385]],4]];   // rail: centerline, tracks
+const SVI = [['VA',[[-800,-920],[-700,-905],[-564,-885],[-480,-845],[-400,-795],[-330,-740],[-273,-682],[-210,-625],[-150,-575]],56,26],['VB',[[-880,385],[-777,425],[-680,530],[-625,650],[-592,780],[-585,880]],50,24]];   // viaduct ramps: name, centerline, width, start height
+// @@SURR_DATA_END
 
 // Roof outer / inner edge, [x, z]. Order: right-field end -> behind home -> left-field end.
 const ROOF_OUT = [[52, -530], [82, -541], [134, -491], [198, -436], [257, -373], [302, -327], [348, -300], [364, -289], [370, -146],
@@ -109,23 +137,14 @@ export default {
 
     // palette (muted)
     const BRICK = '#9b5a45', CREAM = '#dfd2ae', STEEL = '#33493c', ROOFC = '#9fb0b0', ROOF_U = '#6d7b78', GLASS = '#27333c', SAND = '#a99b80';
-    const mCream = lam(CREAM), mSteel = lam(STEEL), mGlass = lam(GLASS), mDark = lam('#1f2a2a');
-    const mBrickD = lam('#8a4d3b'), mBrickF = lam('#9b5a45');
+    const mat = ctx.mat;                                  // material library: textured, world-mapped, sun and shadow ready
+    const mCream = mat('stone', CREAM), mSteel = mat('steel', STEEL), mGlass = mat('glass', GLASS), mDark = lam('#1f2a2a');
+    const mBrickD = mat('brick', '#8a4d3b'), mBrickF = mat('brick', '#9b5a45');
 
     // textures: sweepSolid maps u = run / 24 ft and v = edge length / 3 ft, so repeat = 24 / tileW and 3 / tileH
     const tex = (w, h, draw, tileW, tileH) => {
       const t = textTexture(draw, w, h); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(24 / tileW, 3 / tileH); return t;
     };
-    const brickTex = tex(128, 64, (g, w, h) => {              // tile 6 ft x 3 ft: three courses
-      g.fillStyle = '#7d4a3b'; g.fillRect(0, 0, w, h);
-      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
-        const off = r % 2 ? 16 : 0, x = ((c * 32 + off) % 128);
-        const k = 0.9 + ((c * 7 + r * 13) % 5) * 0.045;
-        g.fillStyle = `rgb(${Math.round(155 * k)},${Math.round(90 * k)},${Math.round(69 * k)})`;
-        g.fillRect(x + 1, r * 21 + 1, 30, 19);
-        if (x + 30 > 128) g.fillRect(0, r * 21 + 1, 30 - (128 - x) + 1, 19);
-      }
-    }, 6, 3);
     const lozTex = tex(128, 64, (g, w, h) => {                // tile 12 ft x 6 ft: brick with cream diamond lattice
       g.fillStyle = '#9b5a45'; g.fillRect(0, 0, w, h);
       g.strokeStyle = '#dccfa8'; g.lineWidth = 3;
@@ -152,9 +171,9 @@ export default {
       g.fillStyle = '#b9ad8c'; g.fillRect(62, 8, 4, 44); g.fillRect(62, 68, 4, 44);
     }, 12, 11.5);
     const matMap = (t, color = '#ffffff', extra = {}) => lam(color, { map: t, ...extra });
-    const mBrick = matMap(brickTex), mLoz = matMap(lozTex), mDentil = matMap(dentilTex), mSuite = matMap(suiteTex);
+    const mBrick = mat('brick', '#9b5a45'), mLoz = matMap(lozTex), mDentil = matMap(dentilTex), mSuite = matMap(suiteTex);
     const mLattice = lam('#ffffff', { map: latTex(176, 256, 22, 33), alphaTest: 0.45 });
-    const mSand = lam(SAND), mPlaza = lam('#b3a68b'), mRetain = lam('#8d7b64');
+    const mSand = mat('stone', SAND), mPlaza = mat('pavers', '#b3a68b'), mRetain = mat('concrete', '#8d7b64');
 
     // ---------- polyline helpers
     const lenOf = (poly) => poly.reduce((s, p, i) => (i ? s + Math.hypot(p[0] - poly[i - 1][0], p[1] - poly[i - 1][1]) : 0), 0);
@@ -301,7 +320,7 @@ export default {
       for (const s of [1, -1]) { const f = add(new THREE.CircleGeometry(6, 32), basic('#ece4cc'), 0, Y0 + 70, 3.6 + s * 6.85); if (s < 0) f.rotation.y = Math.PI; }
       add(bx(0.6, 5, 0.3), basic('#2a2a2a'), 0.7, Y0 + 72, 10.6).rotation.z = -0.6;
       add(bx(0.5, 3.6, 0.3), basic('#2a2a2a'), 0, Y0 + 69, 10.6).rotation.z = 0.5;
-      const cap = ctx.add(ARCH, lam('#456354'), hg); cap.scale.set(7.8, 7.8, 13); cap.position.set(0, topT + 2.2, 3.6);
+      const cap = ctx.add(ARCH, mat('metalRoof', '#456354', { scale: 0.5 }), hg); cap.scale.set(7.8, 7.8, 13); cap.position.set(0, topT + 2.2, 3.6);
       add(new THREE.CylinderGeometry(0.2, 0.35, 28, 6), basic('#c9c4b4'), 0, topT + 17, 3.6);
       // terrace pavilions (steel posts, rail, dark-green flat roof) either side of the tower
       const sideIdx = (s) => homeIdx + Math.round(s / 6);
@@ -311,7 +330,7 @@ export default {
         const seg = facLine.slice(ia, ib + 1), nseg = FAC.nrm.slice(ia, ib + 1);
         // floor slab and roof slab, swept along the facade
         ctx.add(sweepSolid(seg, nseg, () => [[-12, PARAPET - 0.4], [-12, PARAPET], [0.6, PARAPET], [0.6, PARAPET - 0.4]], [-1, 4, -1, -1], 4), mats);
-        ctx.add(sweepSolid(seg, nseg, () => [[-12, PARAPET + 12], [-12, PARAPET + 13.4], [2.4, PARAPET + 13.4], [2.4, PARAPET + 12]], [-1, 0, 0, 0], 0), [lam('#41584a')]);
+        ctx.add(sweepSolid(seg, nseg, () => [[-12, PARAPET + 12], [-12, PARAPET + 13.4], [2.4, PARAPET + 13.4], [2.4, PARAPET + 12]], [-1, 0, 0, 0], 0), [mat('metalRoof', '#41584a')]);
         const rl = tools.rail(seg.map((q, k) => [q[0] - nseg[k][0] * 0.8, q[1] - nseg[k][1] * 0.8]), () => PARAPET, { height: 3.8, spacing: 5, color: '#33493c', lod: ctx.lod });
         G.add(rl);
         const nPost = Math.max(2, Math.round(Math.hypot(seg[seg.length - 1][0] - seg[0][0], seg[seg.length - 1][1] - seg[0][1]) / 12));
@@ -344,7 +363,7 @@ export default {
         }, 512, 128);
         const pl = ctx.add(new THREE.PlaneGeometry(25, 6.2), new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide }));
         pl.position.set(F.p[0] - F.n[0] * 3, PARAPET + 13.4 + 4.6, F.p[1] - F.n[1] * 3); pl.rotation.y = F.ry;
-        const back = ctx.add(ng(new THREE.BoxGeometry(26, 6, 1.2)), lam('#24352c')); back.position.set(F.p[0] - F.n[0] * 3.9, PARAPET + 13.4 + 4.3, F.p[1] - F.n[1] * 3.9); back.rotation.y = F.ry;
+        const back = ctx.add(ng(new THREE.BoxGeometry(26, 6, 1.2)), mat('steel', '#24352c')); back.position.set(F.p[0] - F.n[0] * 3.9, PARAPET + 13.4 + 4.3, F.p[1] - F.n[1] * 3.9); back.rotation.y = F.ry;
       };
       letters('COORS', 31); letters('FIELD', -31);
     }
@@ -358,8 +377,8 @@ export default {
     {
       const A = (y) => rOut.map((p) => [p[0], y, p[1]]);
       const B = (y) => rIn.map((p) => [p[0], y, p[1]]);
-      ctx.add(ribbonGeo(A(Y_OUT), B(Y_IN)), lam(ROOFC)); ctx.add(ribbonGeo(A(Y_OUT - ROOF_T), B(Y_IN - ROOF_T)), lam(ROOF_U));
-      ctx.add(ribbonGeo(A(Y_OUT), A(Y_OUT - ROOF_T - 1)), lam('#c7c1a6')); ctx.add(ribbonGeo(B(Y_IN), B(Y_IN - ROOF_T - 1)), lam('#c7c1a6'));
+      ctx.add(ribbonGeo(A(Y_OUT), B(Y_IN)), mat('metalRoof', ROOFC)); ctx.add(ribbonGeo(A(Y_OUT - ROOF_T), B(Y_IN - ROOF_T)), mat('steel', ROOF_U));
+      ctx.add(ribbonGeo(A(Y_OUT), A(Y_OUT - ROOF_T - 1)), mat('precast', '#c7c1a6')); ctx.add(ribbonGeo(B(Y_IN), B(Y_IN - ROOF_T - 1)), mat('precast', '#c7c1a6'));
       // exposed steel lattice between the facade parapet and the roof edge (photo 2), plus a chord at the roof edge
       ctx.add(sweepSolid(rOut, rOutN, () => [[-0.4, PARAPET - 1], [-0.4, Y_OUT - ROOF_T], [0.4, Y_OUT - ROOF_T], [0.4, PARAPET - 1]], [-1, -1, 0, -1], 0), [mLattice]);
       // steel columns along the inner edge, rafters under the roof
@@ -418,19 +437,20 @@ export default {
         if (!isFinite(d) || d < dE + 2) continue;
         A.push([p[0] + n[0] * dE, floorY, p[1] + n[1] * dE]); B.push([p[0] + n[0] * (d - 1), floorY, p[1] + n[1] * (d - 1)]);
       }
-      if (A.length > 2) ctx.add(ribbonGeo(A, B), lam('#6f6958'));
+      if (A.length > 2) ctx.add(ribbonGeo(A, B), mat('concrete', '#6f6958'));
       // two stories of club and suite glass between the lower-deck back and the upper-deck fascia
       const [uP, uNn, ua] = tools.cut(0.03, 0.975);
       ctx.add(sweepSolid(uP, uNn, (i) => { const g = ua + i, dl = dims.deckAt.dL(g), lt = dims.deckAt.lowTop(g), hh = dims.deckAt.h0(g) - 7; return [[dl - 0.3, lt + 0.2], [dl - 0.3, hh], [dl - 0.5, hh], [dl - 0.5, lt + 0.2]]; }, [0, -1, -1, -1], 0), [mSuite]);
     }
 
+    const mPurple = M[MAT.SEAT].clone(); mPurple.color.set('#6a5190');      // the purple row keeps the seat-row texture
     // =====================================================================================
     // 4. SIGNATURE: purple row (20th row of the upper deck = 5,280 ft = about 96 ft over the field)
     // =====================================================================================
     {
       const [p, n, a] = tools.cut(0.03, 0.975);
       const rowAt = (i) => { const g = a + i, dd = dims.deckAt.d0(g), hh = dims.deckAt.h0(g), dUu = dims.deckAt.dU(g); const frac = clamp((96 - hh) / (sU * dUu), 0.35, 0.97); return [dd + dUu * frac, hh + sU * dUu * frac + 0.25]; };
-      ctx.add(sweepSolid(p, n, (i) => { const [dd, hh] = rowAt(i); return [[dd, hh], [dd + 2.6, hh + sU * 2.6], [dd + 2.6, hh + sU * 2.6 + 0.35], [dd, hh + 0.35]]; }, [0, 0, 0, 0], 0), lam('#5d4684'));
+      ctx.add(sweepSolid(p, n, (i) => { const [dd, hh] = rowAt(i); return [[dd, hh], [dd + 2.6, hh + sU * 2.6], [dd + 2.6, hh + sU * 2.6 + 0.35], [dd, hh + 0.35]]; }, [0, 0, 0, 0], 0), mPurple);
     }
 
     // =====================================================================================
@@ -439,15 +459,15 @@ export default {
     {
       if (parts.batterEye) ctx.remove(parts.batterEye);
       const [p, n] = tools.span(-5.9, 5.9);
-      ctx.add(sweepSolid(p, n, () => [[1.2, 0], [1.2, 14], [30, 20], [80, 30], [80, 0]], [0, 1, 1, 0, -1], 1), [lam('#4c5d4f'), lam('#43503f')]);
+      ctx.add(sweepSolid(p, n, () => [[1.2, 0], [1.2, 14], [30, 20], [80, 30], [80, 0]], [0, 1, 1, 0, -1], 1), [mat('grass', '#4c5d4f', { scale: 0.5 }), mat('grass', '#43503f', { scale: 0.5 })]);
       const trees = [], boul = [], N = low ? 45 : 130;
       for (let k = 0; k < N; k++) {
         const x = (rnd() * 2 - 1) * 42, z = -415 - 4 - rnd() * 76, sc = 0.8 + rnd() * 0.7, hgt = 12 + (-z - 415) * 0.1;
         trees.push(mat4(x, hgt + 6 * sc, z, 5.2 * sc, 12 * sc, 5.2 * sc));
       }
-      inst(ng(new THREE.ConeGeometry(1, 1, 7)), lam('#2c4a35'), trees);
+      inst(ng(new THREE.ConeGeometry(1, 1, 7)), mat('grass', '#2c4a35', { scale: 0.25 }), trees);
       for (let k = 0; k < (low ? 8 : 20); k++) boul.push(mat4((rnd() * 2 - 1) * 40, 15 + rnd() * 3, -418 - rnd() * 20, 3 + rnd() * 4, 2.5 + rnd() * 2.5, 3 + rnd() * 4, rnd() * 3));
-      inst(new THREE.DodecahedronGeometry(1, 0), lam('#7f7a6c'), boul);
+      inst(new THREE.DodecahedronGeometry(1, 0), mat('stone', '#7f7a6c', { scale: 0.4 }), boul);
 
       // Rockpile: stepped bleachers on a brick base, a fan of rows (measured x -134..18, z -506..-597)
       const R0 = 514, ROWS = 12, TR = 7, RI = 2.8, BASE = 34;
@@ -457,7 +477,7 @@ export default {
       const prof2 = [[0, 0], [0, BASE]], edge2 = [3];
       for (let r = 0; r < ROWS; r++) { prof2.push([r * TR, BASE + (r + 1) * RI]); edge2.push(2); prof2.push([(r + 1) * TR, BASE + (r + 1) * RI]); edge2.push(1); }
       prof2.push([ROWS * TR, 0]); edge2.push(0); edge2.push(-1);
-      const rm = [lam('#26392e'), lam('#3b6a4f'), lam('#2a4a3a'), lam('#9b5a45')];
+      const rm = [mat('concrete', '#26392e'), mat('concrete', '#4d7d5f'), mat('concrete', '#34594a'), mBrickF];
       ctx.add(sweepSolid(arc, arcN, () => prof2, edge2, 3), rm);
       ctx.add(sweepSolid(arc, arcN, () => [[ROWS * TR, BASE + ROWS * RI], [ROWS * TR, BASE + ROWS * RI + 5], [ROWS * TR + 1, BASE + ROWS * RI + 5], [ROWS * TR + 1, BASE + ROWS * RI]], [3, 3, 3, 3], 3), rm);
     }
@@ -496,7 +516,7 @@ export default {
         gg.strokeRect(4, 4, w - 8, h - 8);
       }, 256, 128);
       const videoTex = textTexture((gg, w, h) => { gg.fillStyle = '#10181a'; gg.fillRect(0, 0, w, h); gg.strokeStyle = '#3a4648'; gg.lineWidth = 6; gg.strokeRect(5, 5, w - 10, h - 10); }, 128, 96);
-      const mHouse = lam('#26302e'), mPanel = lam('#2b3231');
+      const mHouse = mat('steel', '#26302e'), mPanel = mat('steel', '#2b3231');
       const slab = (w, h, d, x, y, z, mat, faceMat) => {
         const b = ctx.add(ng(new THREE.BoxGeometry(w, h, d)), mat, g); b.position.set(x, y, z);
         if (faceMat) { const f = ctx.add(new THREE.PlaneGeometry(w - 1.6, h - 1.6), faceMat, g); f.position.set(x, y, z + d / 2 + 0.05); }
@@ -505,9 +525,9 @@ export default {
       // concourse deck from the outfield stands back to the board base
       {
         const [p, n] = tools.span(-34, -11);
-        ctx.add(sweepSolid(p, n, () => [[80, CONC - 0.5], [80, CONC], [126, CONC], [126, CONC - 0.5]], [0, 0, 0, 0], 0), lam('#7a7360'));
+        ctx.add(sweepSolid(p, n, () => [[80, CONC - 0.5], [80, CONC], [126, CONC], [126, CONC - 0.5]], [0, 0, 0, 0], 0), mat('concrete', '#7a7360'));
       }
-      slab(110, CONC + 8, 14, 0, (CONC + 8) / 2, -6, lam('#7b4a3a'));                       // brick rear wall under the board
+      slab(110, CONC + 8, 14, 0, (CONC + 8) / 2, -6, mat('brick', '#7b4a3a'));                       // brick rear wall under the board
       slab(50, 26, 6, 0, YB + 13, -3, mHouse, new THREE.MeshBasicMaterial({ map: gridTex }));   // scoreboard
       for (const s of [-1, 1]) slab(15, 26, 4, s * 32.5, YB + 13, -2, mPanel);               // tall blank panels
       slab(32, 19, 5, 0, YB + 26 + 9.5, -2.5, mHouse, new THREE.MeshBasicMaterial({ map: videoTex }));   // video board
@@ -545,11 +565,164 @@ export default {
       ctx.add(sweepSolid(p, n, (i) => { const h = wallH(spec, dg[i]); return [[-0.9, h - 8], [-0.9, h - 0.8], [0, h - 0.8], [0, h - 8]]; }, [-1, 0, -1, -1], 0), [lam('#ffffff', { map: dots })]);
     }
 
+    // =====================================================================================
+    // 8. SURROUNDINGS (level 5): street-level ground with a hole over the sunk bowl, streets, plazas, lots, rail, ramps,
+    //    buildings traced from the wide satellite sheet; Union Station shed and terminal and the downtown skyline lie beyond
+    //    the sheet (estimated). Everything goes into parts.surroundings. Street level = STREET ft above the field.
+    // =====================================================================================
+    {
+      const E = tools.env, S0 = STREET, C45 = Math.SQRT1_2;
+      if (!parts.surroundings) { parts.surroundings = new THREE.Group(); parts.surroundings.name = 'surroundings'; G.add(parts.surroundings); }
+      const SG = parts.surroundings;
+      const uv = (p) => [(p[0] - p[1]) * C45, (p[0] + p[1]) * C45];           // street-grid frame (rotated 45 deg) -> model x, z
+      const UVs = (a) => a.map(uv);
+      const rectP = (u0, v0, u1, v1) => UVs([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
+      const hashN = (a, b) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
+      const pickBy = (r, a) => a[Math.floor(r * a.length) % a.length];
+      const acc = (poly) => { const a = [0]; for (let i = 1; i < poly.length; i++) a.push(a[i - 1] + Math.hypot(poly[i][0] - poly[i - 1][0], poly[i][1] - poly[i - 1][1])); return a; };
+      const polyAt = (poly, ac, s) => { let i = 0; while (i < poly.length - 2 && ac[i + 1] < s) i++; const L = ac[i + 1] - ac[i] || 1, t = clamp((s - ac[i]) / L, 0, 1); return [poly[i][0] + (poly[i + 1][0] - poly[i][0]) * t, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * t]; };
+      const polyDist = (p, poly) => { let best = 1e9; for (let i = 0; i < poly.length - 1; i++) { const a = poly[i], b = poly[i + 1], ex = b[0] - a[0], ez = b[1] - a[1], t = clamp(((p[0] - a[0]) * ex + (p[1] - a[1]) * ez) / (ex * ex + ez * ez || 1), 0, 1); best = Math.min(best, Math.hypot(p[0] - a[0] - ex * t, p[1] - a[1] - ez * t)); } return best; };
+      const segInt = (p, q, r, s) => {
+        const d = (q[0] - p[0]) * (s[1] - r[1]) - (q[1] - p[1]) * (s[0] - r[0]); if (Math.abs(d) < 1e-9) return null;
+        const t = ((r[0] - p[0]) * (s[1] - r[1]) - (r[1] - p[1]) * (s[0] - r[0])) / d, u = ((r[0] - p[0]) * (q[1] - p[1]) - (r[1] - p[1]) * (q[0] - p[0])) / d;
+        return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t] : null;
+      };
+      // flat triangle list with up-facing winding (explicit up normals need front faces up)
+      const flatGeo = (pos, uvs, cols, idx, ncol = 3) => {
+        const ix = [];
+        for (let i = 0; i < idx.length; i += 3) {
+          let [a, b, c] = [idx[i], idx[i + 1], idx[i + 2]];
+          const e1x = pos[b * 3] - pos[a * 3], e1z = pos[b * 3 + 2] - pos[a * 3 + 2], e2x = pos[c * 3] - pos[a * 3], e2z = pos[c * 3 + 2] - pos[a * 3 + 2];
+          if (e1z * e2x - e1x * e2z < 0) [b, c] = [c, b];
+          ix.push(a, b, c);
+        }
+        const g = new THREE.BufferGeometry(), nor = [];
+        for (let i = 0; i < pos.length / 3; i++) nor.push(0, 1, 0);
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+        g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(cols, ncol)); g.setIndex(ix); return g;
+      };
+
+      // ---- ground at street level with a hole over the bowl (the field, the seats and the stands stay below street level)
+      const TAIL = [[-392, -150], [-362, -235], [-320, -300], [-262, -372], [-197, -442], [-152, -497], [-150, -606], [22, -606], [54, -540]];
+      const hole = facLine.map((p, i) => [p[0] + FAC.nrm[i][0] * 8, p[1] + FAC.nrm[i][1] * 8]).concat(TAIL);
+      {
+        const gy = S0 - 0.6, gc = new THREE.Color('#9a978e'), R1 = 2000, R2 = 2500, N = 72;
+        const ring = (R) => Array.from({ length: N }, (_, k) => [R * Math.cos((k / N) * Math.PI * 2), R * Math.sin((k / N) * Math.PI * 2)]);
+        const outer = ring(R1), all = outer.concat(hole), pos = [], uvs = [], cols = [];
+        all.forEach(([x, z]) => { pos.push(x, gy, z); uvs.push(x, z); cols.push(gc.r, gc.g, gc.b); });
+        const tri = THREE.ShapeUtils.triangulateShape(outer.map(([x, z]) => new THREE.Vector2(x, z)), [hole.map(([x, z]) => new THREE.Vector2(x, z))]);
+        const m1 = ctx.add(flatGeo(pos, uvs, cols, tri.flat()), ctx.mat('asphalt', '#ffffff', { vertexColors: true, uv: true }), SG); m1.userData.noFit = true;
+        const out2 = ring(R2), p2 = [], u2 = [], c2 = [], i2 = [];
+        outer.forEach(([x, z]) => { p2.push(x, gy, z); u2.push(x, z); c2.push(gc.r, gc.g, gc.b, 1); });
+        out2.forEach(([x, z]) => { p2.push(x, gy, z); u2.push(x, z); c2.push(gc.r, gc.g, gc.b, 0); });
+        for (let k = 0; k < N; k++) { const k2 = (k + 1) % N; i2.push(k, k2, N + k, k2, N + k2, N + k); }
+        const m2 = ctx.add(flatGeo(p2, u2, c2, i2, 4), ctx.mat('asphalt', '#ffffff', { vertexColors: true, uv: true, transparent: true }), SG); m2.userData.noFit = true; m2.renderOrder = -1;
+        // retaining wall around the open end of the bowl (the streets are 21 ft above the field)
+        const A = TAIL.map((p) => [p[0], -3, p[1]]), B = TAIL.map((p) => [p[0], gy + 0.3, p[1]]);
+        ctx.add(ribbonGeo(A, B), ctx.mat('concrete', '#8f8878'), SG);
+      }
+
+      // ---- streets: each street is cut where it meets another, so that sidewalks do not cross the carriageway; the junctions are filled
+      const sts = SST.map(([name, pts, w, sw]) => ({ name, poly: UVs(pts), w, sw }));
+      const halfOf = (s) => s.w / 2 + s.sw + 1;
+      const IMPORTANT = ['HS', 'HP', 'VB', 'W1', 'HQ', 'VC'];
+      const runsOf = (s) => {
+        const ac = acc(s.poly), L = ac[ac.length - 1], cut = sts.filter((o) => o !== s), runs = []; let a = -1, b = -1;
+        const flush = () => { if (a >= 0 && b - a >= 30) { const pts = [polyAt(s.poly, ac, a)]; for (let i = 1; i < s.poly.length - 1; i++) if (ac[i] > a + 1 && ac[i] < b - 1) pts.push(s.poly[i]); pts.push(polyAt(s.poly, ac, b)); runs.push(pts); } a = b = -1; };
+        for (let d = 0; d <= L + 0.01; d += 6) { const q = polyAt(s.poly, ac, Math.min(d, L)); if (cut.some((o) => polyDist(q, o.poly) < halfOf(o))) flush(); else { if (a < 0) a = d; b = d; } }
+        flush(); return runs;
+      };
+      sts.forEach((s) => {
+        if (low && !IMPORTANT.includes(s.name)) return;
+        runsOf(s).forEach((run) => E.road(run, s.w, { sidewalk: s.sw, y: S0, lanes: s.w >= 80 ? 8 : s.w >= 50 ? 4 : s.w >= 36 ? 4 : 3 }));
+      });
+      for (let i = 0; i < sts.length; i++) for (let j = i + 1; j < sts.length; j++) {
+        if (low && (!IMPORTANT.includes(sts[i].name) || !IMPORTANT.includes(sts[j].name))) continue;
+        const A = sts[i], B = sts[j]; let hit = null;
+        for (let a = 0; a < A.poly.length - 1 && !hit; a++) for (let b = 0; b < B.poly.length - 1 && !hit; b++) { const p = segInt(A.poly[a], A.poly[a + 1], B.poly[b], B.poly[b + 1]); if (p) hit = { p, da: [A.poly[a + 1][0] - A.poly[a][0], A.poly[a + 1][1] - A.poly[a][1]], db: [B.poly[b + 1][0] - B.poly[b][0], B.poly[b + 1][1] - B.poly[b][1]] }; }
+        if (!hit) continue;
+        const la = Math.hypot(...hit.da), lb = Math.hypot(...hit.db), ea = [hit.da[0] / la, hit.da[1] / la], eb = [hit.db[0] / lb, hit.db[1] / lb], ha = halfOf(B) + 3, hb = halfOf(A) + 3, [cx, cz] = hit.p;
+        E.area([[cx - ea[0] * ha - eb[0] * hb, cz - ea[1] * ha - eb[1] * hb], [cx + ea[0] * ha - eb[0] * hb, cz + ea[1] * ha - eb[1] * hb], [cx + ea[0] * ha + eb[0] * hb, cz + ea[1] * ha + eb[1] * hb], [cx - ea[0] * ha + eb[0] * hb, cz - ea[1] * ha + eb[1] * hb]], 'asphalt', { y: S0, color: '#77756f' });
+      }
+
+      // ---- lots, plazas, the red-paved gate plaza
+      SAR.forEach(([k, poly], i) => {
+        if (low && poly.length === 4 && Math.abs((poly[1][0] - poly[0][0]) * (poly[2][1] - poly[1][1])) < 9000) return;
+        const col = k === 'gravel' ? '#a69c88' : k === 'plaza' ? '#c4b49a' : k === 'pavers' ? '#a8644c' : null;
+        E.area(UVs(poly), k, { y: k === 'pavers' ? S0 - 0.05 : S0 - 0.3, ...(col ? { color: col } : {}) });
+      });
+
+      // ---- rail yard on the west side (two bundles), the light-rail corridor along the boulevard; ramps as viaducts
+      SRL.forEach(([pts, tracks], i) => {
+        const P = UVs(pts);
+        if (i < 2) { E.rail(UVs(pts.filter((p) => p[1] < 290)), { tracks, y: S0 - 1.8 }); E.rail(UVs(pts.filter((p) => p[1] > 420)), { tracks, y: S0 - 1.8 }); }
+        else E.rail(P, { tracks, y: S0 - 1.8 });
+      });
+      SVI.forEach(([nm, pts, w, h0]) => {
+        const P = UVs(pts), L = acc(P)[P.length - 1];
+        E.viaduct(P, w, (s) => Math.max(0, h0 * (1 - s / (L * 0.9))), { y: S0, lanes: 4 });
+      });
+
+      // ---- buildings from the wide sheet
+      const BR = ['#a46a52', '#97644f', '#ad7358', '#91624f', '#a2705a'], MD = ['#cfc6b0', '#c4baa3', '#bdb6a6', '#d4cab4', '#b8b2a2'], DK = ['#8d887b', '#7f7a70', '#938c7c'], WT = ['#c9b99c', '#bfae92', '#cbbd9f'], CN = ['#b3ab9a', '#a8a090'];
+      const blist = [];
+      SB.forEach(([u0, v0, u1, v1, h, k], i) => {
+        if (low && (u1 - u0) * (v1 - v0) < 9000 && h < 70) return;
+        const kind = 'MDRCW'[k], lodo = v0 > 380 && u0 > -700 && u1 < 1100, r = hashN(u0, v0);
+        let o;
+        if (kind === 'R' || ((kind === 'M' || kind === 'W') && lodo && h <= 70)) { const bc = pickBy(r, BR); o = r > 0.45 ? { mat: 'windows', color: bc, floor: 14, base: { mat: 'brick', height: 14, color: bc }, roofColor: '#8c7a68' } : { mat: 'brick', color: bc, roofColor: '#8c7a68' }; }
+        else if (kind === 'C') o = { mat: 'concrete', color: pickBy(r, CN), roofColor: '#9b968a' };
+        else if (kind === 'W') o = { mat: 'stucco', color: pickBy(r, WT), roofColor: '#b5a98e' };
+        else if (kind === 'D') o = { mat: 'windows', color: pickBy(r, DK), roofColor: '#56544f', floor: 12 };
+        else o = { mat: 'windows', color: pickBy(r, MD), roofColor: '#d6d2c6', floor: 12 };
+        blist.push({ poly: rectP(u0, v0, u1, v1), height: h, y: S0 - 3, seed: i + 7, ...o });
+      });
+      E.buildings(blist);
+
+      // ---- trees and street lights (not on phones)
+      const ROWS = [[[250, -520], [250, 120], 34], [[372, -100], [372, 300], 40], [[-400, 298], [40, 298], 44], [[-150, -1000], [-150, -620], 32], [[-635, -500], [-635, 320], 50], [[322, 340], [322, 900], 46], [[420, 440], [700, 440], 50], [[372, 340], [372, 800], 46]];
+      ROWS.forEach(([a, b, sp], i) => E.treeRow(UVs([a, b]), sp, { y: S0 - 0.3, size: 24, seed: 40 + i }));
+      E.lamps(UVs([[262, -500], [270, -300], [285, -100], [300, 100], [315, 290], [330, 500], [345, 700]]), { y: S0 });
+      E.lamps(UVs([[-100, 345], [0, 345], [100, 346], [200, 346], [300, 347], [400, 348], [500, 349]]), { y: S0 });
+
+      // ---- Union Station: train-shed canopy over the tracks (white membrane barrel) and the terminal behind it (beyond the sheet edge)
+      {
+        const W = 84, Hh = 40, L = 300, N = 16, pos = [], idx = [];
+        for (let i = 0; i <= N; i++) { const a = (i / N) * Math.PI; for (const z of [-L / 2, L / 2]) pos.push(Math.cos(a) * W, Math.sin(a) * Hh, z); }
+        for (let i = 0; i < N; i++) { const k = i * 2; idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
+        const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); gg.setIndex(idx); gg.computeVertexNormals();
+        const sh = ctx.add(gg, ctx.mat('membrane', '#ece6d6'), SG); const c = uv([-735, 1760]); sh.position.set(c[0], S0 - 0.3, c[1]); sh.rotation.y = -Math.PI / 4;
+        const rib = new THREE.InstancedMesh(new THREE.TorusGeometry(1, 0.015, 4, 24, Math.PI), ctx.mat('steel', '#7b7b74'), 7);
+        for (let k = 0; k < 7; k++) { tmp.position.set(0, 0, -L / 2 + 10 + k * ((L - 20) / 6)); tmp.rotation.set(0, 0, 0); tmp.scale.set(W + 0.5, Hh + 0.5, 4); tmp.updateMatrix(); rib.setMatrixAt(k, tmp.matrix); }
+        rib.userData.noCast = true; sh.add(rib);
+        const term = [
+          { poly: rectP(-880, 1950, -440, 2030), height: 56, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.3, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-690, 1940, -630, 2040), height: 112, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.9, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-880, 1945, -840, 2035), height: 72, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.5, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-480, 1945, -440, 2035), height: 72, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.5, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+        ];
+        E.buildings(term);
+      }
+
+      // ---- downtown skyline (schematic, compressed to the model edge; not in the sheet): glass and stone towers to the south-west / south
+      {
+        const TW = [[-420, 2200, 100, 90, 190], [-260, 2320, 110, 100, 320], [-90, 2380, 95, 95, 240], [60, 2300, 100, 100, 430], [220, 2360, 105, 95, 270], [380, 2260, 100, 100, 350],
+          [560, 2200, 95, 90, 210], [720, 2120, 110, 100, 300], [880, 2020, 100, 95, 170], [1050, 1960, 95, 95, 230], [1220, 1880, 100, 90, 150], [1380, 1790, 90, 90, 190], [-560, 2080, 90, 90, 140], [1460, 1680, 90, 80, 120],
+          [-340, 2090, 120, 70, 110], [-160, 2160, 90, 110, 130], [140, 2180, 130, 80, 150], [300, 2130, 80, 110, 120], [470, 2090, 110, 80, 110], [650, 1960, 120, 80, 100], [800, 1880, 100, 90, 120], [960, 1800, 90, 90, 100]];
+        const cols = ['#8e9ba0', '#a9a496', '#7f8c92', '#b3aa98', '#97a2a4'];
+        E.buildings(TW.map(([u, v, w, d, h], i) => ({ poly: rectP(u - w / 2, v - d / 2, u + w / 2, v + d / 2), height: h, mat: 'windows', color: cols[i % cols.length], floor: 13, y: S0 - 3,
+          roof: i === 3 || i === 5 || i === 1 ? 'hip' : 'flat', pitch: 0.7, roofMat: 'metalRoof', roofColor: '#8c928a', roofColorFlat: '#a09c90', seed: 90 + i })));
+      }
+    }
+
     // views
     views.gate = { pos: [110, 34, 430], look: [0, 62, 204], label: 'Home Gate' };
     views.roof = { pos: [-150, 62, -10], look: [-300, 98, 60], label: 'Roof' };
     views.rockpile = { pos: [10, 42, -300], look: [-58, 62, -560], label: 'Rockpile' };
     views.board = { pos: [-60, 36, -240], look: [-217, 85, -459], label: 'Scoreboard' };
     views.street = { pos: [-150, 20, 380], look: [0, 60, 204], label: 'Street' };
+    views.district = { pos: [450, 820, -1750], look: [-150, 20, 350], label: 'Neighborhood', orbit: true };       // from the north over the Rockpile: LoDo, the rail yard and the skyline behind
+    views.union = { pos: [-980, 150, 120], look: [-1764, 30, 725], label: 'Union Station' };     // lookout over the west rail yard toward the train-shed tent
+    views.blake = { pos: [-205, 30, 700], look: [283, 52, 141], label: 'Blake Street' };                           // street level at the corner of the boulevard, looking up Blake Street past the east facade
   },
 };

@@ -28,6 +28,15 @@
 //  tier gaps and concourse levels (one slope per deck), outfield seat depth (LF 128 ft, RF 116 ft from the facade distance),
 //  bay pitch 28 ft, light tower positions (six, spaced by eye from photos 3-7), roof truss depth 30 ft, RF board position
 //  (placed from the bearing in photo 4), flagpole spacing, pavilion positions.
+// LEVEL 5 (surroundings and materials). ADDED: Flushing Bay with marina piers, Flushing Creek marsh, Grand Central Parkway as two
+//  elevated carriageways plus ground ramps, Whitestone Expressway, 126th Street, access roads, 7 parking lots, rotunda plaza, west
+//  walk, Willets Point gravel yard, the elevated 7 train (2 tracks, 30 ft) with the Mets-Willets Point platform, ground yard tracks,
+//  about 28 buildings (sheds, brick row blocks, warehouses), trees along streets and the tracks, lamps, a plain stand-in for the
+//  tennis stadium south of the sheet. Materials: brick, stone, precast, glass, steel and metalRoof from ctx.mat; roof slab now closed.
+//  MEASURED: all footprints, road and rail centrelines and lots traced from wide_survey.png (home and second base located in wide.png,
+//  0.5 px/ft). ESTIMATED: all building heights (shadows in the sheet are too short and mixed to read; heights from type and size,
+//  about 0.4 shadow ratio check on the stadium facade), road widths and lane counts, viaduct heights, tree positions, the tennis
+//  stadium position (about 2,500 ft south, beyond the sheet), Unisphere not built (about 3,800 ft away, beyond fog).
 const D2R = Math.PI / 180;
 const FAC = [[-86, -480], [-166, -435], [-262, -387], [-328, -335], [-349, -293], [-355, -225], [-345, -170], [-336, -122],
   [-318, -65], [-302, -9], [-274, 37], [-234, 88], [-189, 133], [-132, 176], [-64, 197], [0, 212], [64, 204], [135, 190],
@@ -77,11 +86,13 @@ export default {
     const G = ctx.G;
     const FASC = 104;                 // facade parapet top (photo 1/2: ~ 5.8 ft people, 20 ft ground arches)
     const ROOF_I = 124;               // inner roof truss level
+    const M = ctx.mat;
     const mats = {
-      brick: lam('#8c5442'), pier: lam('#96583f'), ring: lam('#b58862'), cream: lam('#d6caa8'), granite: lam('#5d5a54'),
-      dark: lam('#23262b'), glass: lam('#2c3a46'), roofTop: lam('#5c6670'), steel: lam('#43413d'), red: lam('#7e3f33'),
-      lamp: new THREE.MeshBasicMaterial({ color: '#f1e6bf' }), house: lam('#6c6e6f'), flag: lam('#d8cfb8'),
-      panelA: lam('#7c4a42'), panelB: lam('#5f4a58'), panelC: lam('#2f353c'),
+      brick: M('brick', '#8c5442'), pier: M('brick', '#96583f'), ring: M('stone', '#b58862'), cream: M('precast', '#d6caa8'),
+      granite: M('stone', '#5d5a54'), dark: M('glass', '#23262b'), glass: M('glass', '#2c3a46'), roofTop: M('metalRoof', '#5c6670', { scale: 1.5 }),
+      steel: M('steel', '#43413d'), red: M('steel', '#7e3f33'), lamp: new THREE.MeshBasicMaterial({ color: '#f1e6bf' }),
+      house: M('precast', '#6c6e6f'), flag: lam('#d8cfb8'),
+      panelA: M('steel', '#7c4a42'), panelB: M('steel', '#5f4a58'), panelC: M('steel', '#2f353c'),
     };
     const dummy = new THREE.Object3D();
     const box = new THREE.BoxGeometry(1, 1, 1);
@@ -89,7 +100,7 @@ export default {
     // instance lists: key -> [Matrix4]
     const L = {}, LG = {};
     const list = (k, geo) => { if (!L[k]) { L[k] = []; LG[k] = geo || box; } return L[k]; };
-    const putBox = (k, x, y, z, ry, sx, sy, sz, geo) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); list(k, geo).push(dummy.matrix.clone()); };
+    const putBox = (k, x, y, z, ry, sx, sy, sz, geo) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); list(geo ? k + '#d' : k, geo).push(dummy.matrix.clone()); };
     const putBar = (k, ax, ay, az, bx, by, bz, tx, ty) => {
       const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz);
       dummy.position.copy(a).add(b).multiplyScalar(0.5); dummy.rotation.set(0, 0, 0); dummy.lookAt(b); dummy.scale.set(tx, ty, a.distanceTo(b)); dummy.updateMatrix(); list(k).push(dummy.matrix.clone());
@@ -101,7 +112,7 @@ export default {
     const flush = () => {
       const matOf = { brick: mats.brick, pier: mats.pier, ring: mats.ring, cream: mats.cream, dark: mats.dark, glass: mats.glass, steel: mats.steel, red: mats.red, lamp: mats.lamp, house: mats.house, flag: mats.flag, panelA: mats.panelA, panelB: mats.panelB, panelC: mats.panelC, face: faceMat, granite: mats.granite };
       for (const k of Object.keys(L)) {
-        const m = new THREE.InstancedMesh(LG[k], matOf[k], L[k].length);
+        const m = new THREE.InstancedMesh(LG[k], matOf[k.split('#')[0]], L[k].length);
         L[k].forEach((mx, i) => m.setMatrixAt(i, mx)); m.instanceMatrix.needsUpdate = true; G.add(m);
       }
     };
@@ -126,8 +137,8 @@ export default {
     const sw1 = (poly, mat) => {
       const g = ctx.tools.sweepSolid(P, N, () => poly, [0, 0, 0, 0], 0); g.clearGroups(); return add(g, mat);
     };
-    sw1([[-7, 0], [0, 0], [0, FASC], [-7, FASC]], mats.brick);
-    sw1([[-7, 0], [1.6, 0], [1.6, 3.5], [-7, 3.5]], mats.granite);
+    sw1([[-7, -3], [0, -3], [0, FASC], [-7, FASC]], mats.brick);
+    sw1([[-7, -3], [1.6, -3], [1.6, 3.5], [-7, 3.5]], mats.granite);
     sw1([[-7, 26], [2.4, 26], [2.4, 30], [-7, 30]], mats.cream);        // belt course over the ground arcade
     sw1([[-7, 90], [1.2, 90], [1.2, 91.6], [-7, 91.6]], mats.cream);    // string course under the parapet
     sw1([[-7, FASC - 3], [2.6, FASC - 3], [2.6, FASC + 1], [-7, FASC + 1]], mats.cream);   // cornice
@@ -195,10 +206,9 @@ export default {
     const O = P.map((p) => [p[0], p[1]]);
     const I = P.map((p, i) => [p[0] - N[i][0] * ROOF_W, p[1] - N[i][1] * ROOF_W]);
     {
-      const pos = [], idx = [];
-      O.forEach((o, i) => { pos.push(o[0] + N[i][0] * 1.5, FASC + 1, o[1] + N[i][1] * 1.5, I[i][0], ROOF_I, I[i][1]); if (i) { const a = (i - 1) * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      add(g, mats.roofTop);
+      // closed roof slab (thickness 2.5 ft) so the sun cannot leak through it
+      const slab = ctx.tools.sweepSolid(P, N, () => [[1.5, FASC + 1], [-ROOF_W, ROOF_I], [-ROOF_W, ROOF_I - 2.5], [1.5, FASC - 1.5]], [0, 0, 0, 0], 0);
+      slab.clearGroups(); add(slab, mats.roofTop);
       const trim = ctx.tools.sweepSolid(P, N, () => [[-ROOF_W, ROOF_I - 3.5], [-ROOF_W + 1.5, ROOF_I - 3.5], [-ROOF_W + 1.5, ROOF_I + 0.8], [-ROOF_W, ROOF_I + 0.8]], [0, 0, 0, 0], 0);
       trim.clearGroups(); add(trim, mats.steel);
     }
@@ -311,10 +321,113 @@ export default {
       }
     }
 
+    // ---- level 5: surroundings, traced from wide_survey.png (sheet pixels converted by S; see the top comment)
+    {
+      const E = ctx.tools.env;
+      // S: pixel of the displayed 1932-px preview of wide_survey.png -> model [x, z] (0.5 px/ft on the 2000-px sheet)
+      const S = (px, py) => [Math.round((px - 966) * 2.0704), Math.round((py - 1062.5) * 2.0704)];
+      const Q = (a) => a.map(([x, y]) => S(x, y));
+      const bld = (a, h, o) => E.building(Q(a), h, o);
+      // the generic concrete apron disc (y -1.5) would bury the lots and streets near the park: remove it
+      G.children.filter((m) => m.isMesh && m.geometry.type === 'CircleGeometry' && Math.abs(m.position.y + 1.5) < 0.01).forEach((m) => ctx.remove(m));
+      E.ground(2500);
+      // lawns and marsh, water (Flushing Bay at left, Flushing Creek marsh at right)
+      E.area(Q([[0, 1080], [130, 1120], [230, 1500], [340, 1930], [120, 1930], [0, 1500]]), 'lawn', { y: -2.5 });
+      E.area(Q([[0, 520], [290, 455], [372, 540], [372, 620], [330, 690], [250, 742], [150, 785], [60, 782], [0, 765]]), 'water', { y: -2.4 });
+      E.area(Q([[1692, 1010], [1750, 862], [1932, 782], [1932, 1500], [1850, 1450], [1750, 1300], [1700, 1150]]), 'water', { y: -2.4 });
+      E.area(Q([[1800, 1560], [1932, 1520], [1932, 1700], [1830, 1700]]), 'water', { y: -2.4 });
+      // marina piers
+      for (const p of [[[190, 600], [300, 700]], [[230, 590], [330, 680]], [[120, 640], [200, 740]]]) E.area(Q([p[0], [p[0][0] + 6, p[0][1] - 4], [p[1][0] + 6, p[1][1] - 4], p[1]]), 'pavers', { y: -2.2 });
+      // Willets Point (vacant, gravel) and the lots
+      E.area(Q([[1090, 620], [1230, 480], [1400, 570], [1550, 700], [1530, 900], [1420, 1000], [1330, 1050], [1200, 880]]), 'gravel', { y: -2.4 });
+      E.area(Q([[1010, 400], [1170, 380], [1200, 450], [1060, 520]]), 'parking', { y: -2.3, stripes: false });
+      const lots = [
+        [[420, 1170], [520, 1030], [630, 985], [720, 1010], [745, 1130], [570, 1290], [430, 1260]],
+        [[600, 1300], [830, 1150], [900, 1250], [880, 1330], [660, 1450]],
+        [[380, 1380], [600, 1320], [680, 1470], [900, 1430], [950, 1290], [960, 1400], [620, 1700], [420, 1650]],
+        [[610, 900], [680, 790], [780, 690], [870, 630], [900, 690], [820, 780], [740, 880]],
+        [[1075, 1185], [1110, 1115], [1190, 1075], [1300, 1120], [1335, 1165], [1200, 1200]],
+        [[1090, 1210], [1380, 1190], [1450, 1330], [1200, 1420], [1130, 1320]],
+        [[1520, 1090], [1650, 1060], [1760, 1230], [1640, 1250], [1540, 1180]],
+      ];
+      lots.forEach((l) => E.area(Q(l), 'parking', { y: -2.3 }));
+      // plaza in front of the rotunda and the pedestrian way along the west side of the park
+      E.area(Q([[845, 1180], [900, 1250], [960, 1290], [1030, 1275], [1075, 1205], [1045, 1160]]), 'pavers', { y: -2.2 });
+      E.area(Q([[735, 955], [765, 945], [905, 1170], [870, 1195]]), 'pavers', { y: -2.2 });
+      E.area(Q([[1060, 1070], [1100, 1050], [1210, 940], [1240, 960], [1120, 1110]]), 'pavers', { y: -2.2 });
+      // Grand Central Parkway complex: three elevated carriageways, ramps at the left edge, loop roads
+      E.viaduct(Q([[0, 905], [240, 850], [420, 760], [560, 620], [700, 470], [815, 320]]), 72, 24, { lanes: 6 });
+      E.viaduct(Q([[0, 985], [250, 930], [450, 820], [600, 670], [765, 480]]), 60, 17, { lanes: 4 });
+      E.road(Q([[10, 1075], [250, 1040], [420, 900], [500, 800], [560, 740]]), 48, { sidewalk: 0, lanes: 4 });
+      E.road(Q([[100, 1060], [160, 1300], [250, 1600], [330, 1930]]), 60, { sidewalk: 0, lanes: 4 });
+      E.road(Q([[250, 1050], [220, 1230], [300, 1290], [350, 1250]]), 24, { sidewalk: 0, lanes: 2, oneWay: true });
+      E.road(Q([[520, 930], [610, 880], [660, 820], [700, 700]]), 30, { sidewalk: 0, lanes: 2, oneWay: true });
+      // access road around the lots and 126th Street, the road on the east side of the park
+      E.road(Q([[560, 740], [540, 880], [600, 930]]), 30, { lanes: 2 });
+      E.road(Q([[600, 975], [740, 940]]), 30, { lanes: 2 });
+      E.road(Q([[860, 470], [920, 540], [1010, 680], [1180, 890], [1360, 1160]]), 52, { lanes: 4, sidewalk: 12 });
+      E.road(Q([[1360, 1160], [1420, 1240], [1480, 1290]]), 40, { lanes: 2 });
+      E.road(Q([[1440, 140], [1430, 420], [1480, 610], [1560, 700]]), 40, { lanes: 2 });
+      E.road(Q([[1060, 1020], [1120, 1080], [1240, 1170], [1330, 1250]]), 36, { lanes: 2, sidewalk: 6 });
+      E.road(Q([[1030, 1290], [1050, 1430]]), 36, { lanes: 2 });
+      // Whitestone Expressway at the right edge, elevated
+      E.viaduct(Q([[1690, 80], [1730, 300], [1800, 560], [1880, 740]]), 100, 18, { lanes: 6 });
+      // elevated 7 train (two tracks on a steel viaduct, 30 ft) and the yard tracks on the ground beyond
+      const TR = Q([[1932, 706], [1620, 935], [1340, 1175], [1180, 1300], [1000, 1425], [820, 1550], [560, 1730], [440, 1840]]);
+      E.rail(TR, { tracks: 2, elevated: 30, color: '#5a5d5e' });
+      E.rail(Q([[1932, 1330], [1700, 1480], [1450, 1620], [1250, 1745]]), { tracks: 3 });
+      E.rail(Q([[1180, 1540], [1000, 1690], [820, 1780]]), { tracks: 3 });
+      // Mets-Willets Point station: platform and canopy on the viaduct beside the tracks
+      bld([[1015, 1385], [1090, 1345], [1105, 1360], [1030, 1405]], 14, { mat: 'steel', color: '#6e7b78', y: 30, roof: 'flat' });
+      bld([[1000, 1480], [1040, 1470], [1045, 1500], [1005, 1510]], 22, { mat: 'brick', color: '#9a6a55' });
+      // buildings: Willets Point, rail yard and industrial sheds (heights estimated, see top comment)
+      bld([[1262, 1470], [1420, 1315], [1482, 1380], [1325, 1535]], 46, { mat: 'concrete', color: '#7b7f82' });
+      bld([[1620, 1235], [1665, 1260], [1515, 1560], [1465, 1535]], 42, { mat: 'concrete', color: '#c9c7bf' });
+      bld([[1070, 1620], [1170, 1525], [1205, 1550], [1105, 1650]], 40, { mat: 'concrete', color: '#6d7377' });
+      bld([[905, 1760], [970, 1700], [1000, 1720], [935, 1790]], 30, { mat: 'concrete', color: '#8c8c86' });
+      bld([[840, 1270], [885, 1262], [885, 1305], [842, 1310]], 28, { mat: 'precast', color: '#b5ad9b' });
+      bld([[1475, 300], [1595, 300], [1595, 430], [1480, 425]], 48, { mat: 'concrete', color: '#cfccc4' });
+      bld([[1265, 235], [1305, 215], [1355, 285], [1315, 315]], 42, { mat: 'metalRoof', color: '#7c8f97' });
+      bld([[1495, 120], [1580, 100], [1590, 190], [1500, 200]], 38, { mat: 'metalRoof', color: '#8a9aa0' });
+      bld([[1100, 210], [1190, 190], [1200, 260], [1110, 280]], 34, { mat: 'concrete', color: '#8a8a84' });
+      bld([[870, 340], [930, 330], [985, 420], [930, 430]], 36, { mat: 'brick', color: '#8f6b58' });
+      bld([[970, 455], [1030, 445], [1040, 520], [985, 530]], 42, { mat: 'concrete', color: '#9a9a94' });
+      bld([[1000, 600], [1060, 585], [1075, 640], [1015, 655]], 28, { mat: 'brick', color: '#8c6350' });
+      bld([[1450, 555], [1490, 550], [1495, 590], [1455, 590]], 28, { mat: 'brick', color: '#7a4a3c' });
+      bld([[1430, 630], [1485, 630], [1485, 690], [1435, 690]], 36, { mat: 'concrete', color: '#7c7f82' });
+      bld([[1275, 950], [1315, 945], [1340, 1010], [1300, 1015]], 30, { mat: 'concrete', color: '#6f7377' });
+      bld([[1310, 785], [1350, 790], [1345, 830], [1310, 825]], 26, { mat: 'concrete', color: '#7b7d80' });
+      // small houses and sheds along Willets Point, grouped as blocks
+      const rows = [[[1260, 350], [1330, 330], [1345, 360], [1280, 380]], [[1290, 395], [1365, 375], [1380, 410], [1310, 430]],
+        [[1330, 450], [1410, 430], [1425, 470], [1350, 490]], [[1380, 330], [1430, 320], [1440, 370], [1395, 380]],
+        [[1200, 330], [1250, 320], [1262, 360], [1215, 370]], [[1560, 260], [1620, 250], [1630, 300], [1570, 310]]];
+      rows.forEach((r, i) => bld(r, 24 + (i % 3) * 6, { mat: 'brick', color: ['#8a5f4d', '#7d6a5a', '#946b56'][i % 3], roof: i % 2 ? 'gable' : 'flat', pitch: 0.35 }));
+      // Arthur Ashe Stadium (tennis center) lies south of the sheet at roughly (900, 2330): block with roof ring, plain
+      {
+        const c = [900, 2330], n = 20, ring = [];
+        for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; ring.push([c[0] + Math.cos(a) * 230, c[1] + Math.sin(a) * 230]); }
+        E.building(ring, 150, { mat: 'precast', color: '#b8b0a0', roof: 'flat' });
+        E.area([[c[0] - 330, c[1] + 260], [c[0] + 330, c[1] + 260], [c[0] + 330, c[1] + 420], [c[0] - 330, c[1] + 420]], 'pavers', { y: -2.2 });
+      }
+      // trees: parkway verges, 126th Street, the 7 train corridor, the plaza edges
+      const T = (a, sp, o) => E.treeRow(Q(a), sp, o);
+      T([[1030, 1425], [820, 1550], [560, 1700], [440, 1810]], 40, { offset: -60 });
+      T([[870, 470], [1010, 680], [1180, 890], [1350, 1150]], 45, { offset: -45 });
+      T([[740, 955], [880, 1190]], 38, { offset: -26 });
+      T([[1070, 1190], [1230, 1060]], 40, { offset: 24 });
+      T([[160, 1100], [230, 1500], [330, 1900]], 60, { offset: 50 });
+      T([[0, 1060], [240, 1030], [420, 900]], 70, { offset: -40 });
+      E.trees(Q([[40, 1300], [90, 1400], [60, 1500], [130, 1560], [180, 1450], [120, 1350], [60, 1200], [200, 1150], [300, 1180], [510, 760], [540, 820], [560, 700], [290, 1180]]), { kind: 'deciduous', size: 1.2, seed: 5 });
+      E.lamps(Q([[600, 975], [740, 940]]), { height: 28 });
+      E.lamps(Q([[860, 470], [1010, 680], [1180, 890], [1350, 1150]]), { height: 30 });
+    }
+
     flush();
-    if (ctx.parts.batterEye) ctx.parts.batterEye.material = mats.dark;
+    if (ctx.parts.batterEye) ctx.parts.batterEye.material = M('steel', '#23262b');
 
     // ---- views
+    ctx.views.district = { pos: [-900, 1150, 1500], look: [60, 0, 40], orbit: true, label: 'Neighborhood' };
+    ctx.views.train = { pos: [-260, 50, 560], look: [60, 45, 820], label: 'Station' };
     ctx.views.gate = { pos: [130, 20, 440], look: [0, 48, 215], label: 'Rotunda' };
     ctx.views.roof = { pos: [420, 210, 300], look: [-40, 80, 40], orbit: false, label: 'Canopy' };
     ctx.views.stands = { pos: [-250, 70, -330], look: [60, 20, 60], label: 'Left Field Stands' };

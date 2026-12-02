@@ -36,6 +36,25 @@
 // STILL ESTIMATED: roof and facade heights are derived from ratios (photos have no scale object at the facade), tower tops, right-field roof front
 //  (mirrored), arch rhythm (26 ft bays), outfield concourse roof, side board sizes, flags, colors, bullpen shapes. Not built: team and sponsor
 //  lettering anywhere (roof lettering, board crowns, ad panels are blank), the concourse interior.
+// LEVEL 5 (surroundings and real materials). Wide sheet: refs/CWS/wide.png (1.64 ft per pixel, north up), re-projected with sheet_wide.py (home plate and
+//  second base picked in the infield crop; checked by a plan render against the sheet). Everything below was traced in a frame along the Dan Ryan (38 deg,
+//  then tilted another 1.8 deg for the expressway, rail yard and street grid) from 0.5-0.8 px/ft crops with a 100 ft grid.
+//  A SURROUNDINGS (ctx.tools.env, all in parts.surroundings): Dan Ryan as two 6-lane roadways (measured edges: 832-975 and 1030-1165 ft from home across
+//   the tilted frame), the Red Line at grade in the median with its platform shelter and station house, verges, service road and frontage road;
+//   35th Street as a 44 ft street with an overpass (viaduct, 56 ft wide, 24 ft deck, ramps from 545 ft) over the expressway; the east side street;
+//   the rail yard south of the park (main pair plus four yard pairs, gravel) and the Metra line far north; parking lots traced from the sheet (west lot with
+//   car rows, the old Comiskey Park site with the outline of its home plate as a lawn disc and paved pentagon at about -365, +335 in model feet, east and
+//   south lot, lots beyond the rail), ball fields, tennis courts, lawns; pavers apron around the facade; 3-storey brick housing blocks east of the park;
+//   Bridgeport row houses (brick, side gables, about 190 houses in tilted blocks); warehouses south of the rail; ~25 other buildings; about 400 trees and
+//   street lamps (desktop only); a small skyline stand-in for the Loop to the north at 1/10 distance and 1/10 height (same angular size).
+//   Heights: shadows in the sheet with ratio 1.2 (sun 40 deg, checked on the park's own 100 ft facade and roof); the tall brown block beside the park
+//   (shadow about 125 ft) = 104 ft; row houses = 3 floors; warehouses 22-36 ft from the roof shadows; the glass tower in the north is guessed (170 ft).
+//  C MATERIALS: precast (facade, towers, ramps' walls, club ledge trim), stone (plinth), concrete (promenade, ramps, outfield deck, Fan Deck terraces),
+//   brick (Fan Deck block), glass (suite band, facade slits, arch openings), steel (trusses, light towers, boards, canopy sides and underside, rails),
+//   metalRoof (canopy top and the outfield concourse roofs), grass (hedge, bullpens). The corner concourse roof wedges are now 2.5 ft thick slabs (a plane
+//   leaked sun light). Seats keep the generic seat-row texture.
+//  Level 5 still estimated: heights of all surrounding buildings beyond the shadow readings, house colours, tree positions, the extension of roads and
+//   rail beyond the sheet (1,400 ft) to 2,450 ft, the skyline, lamp and tree spacing, cars (none modelled), signs (all blank).
 const D2R = Math.PI / 180;
 
 // Outer facade / roof edge ring (clockwise from behind home toward right field), measured [x, z].
@@ -109,9 +128,10 @@ export default {
       tmp.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
       tmp.scale.set(th, len, th); tmp.updateMatrix(); const m = tmp.matrix.clone(); tmp.quaternion.identity(); return m;
     };
-    const mSteel = lam('#262b2f'), mPre = lam('#b9b2a1'), mCream = lam('#e3dcc7'), mDark = lam('#1d2225');
-    const mGlass = lam('#dfe8e8', { transparent: true, opacity: 0.55, depthWrite: false });
-    const mWin = basic('#2b3335', { side: THREE.DoubleSide });
+    const mat = ctx.mat;                                  // material library (level 5)
+    const mSteel = mat('steel', '#262b2f'), mPre = mat('precast', '#b9b2a1'), mCream = mat('concrete', '#e3dcc7'), mDark = mat('steel', '#1d2225');
+    const mGlass = mat('glass', null, { opacity: 0.45 });
+    const mWin = mat('glass', '#1d2427');
     const steel = [];                                    // shared instance list: dark steel members
 
     // ---------- geometry helpers: ray against a polygon, even resampling
@@ -146,8 +166,8 @@ export default {
     const TRUSS_TOP = 96;                                          // outfield back truss top chord
     const pro = (i) => deck.hTop(i) - 4;                           // upper promenade floor behind the top row
 
-    const mTan = lam('#bda993'), mTrim = lam('#d1c4aa'), mBase = lam('#9d9380'), mLine = lam('#968a74');
-    const mGlassT = lam('#3f5b58');
+    const mTan = mat('precast', '#bda993'), mTrim = mat('precast', '#d1c4aa'), mBase = mat('stone', '#9d9380'), mLine = mat('concrete', '#968a74');
+    const mGlassT = mat('glass', '#3f5b58');
 
     const dIn = (i) => clamp(rayPoly(bPts[i], bN[i], ROOF_IN, false), 40, 110);
     const dOut = (i) => { const t = rayPoly(bPts[i], bN[i], RING, true); return t === Infinity ? dEnd + 40 : t - 1; };
@@ -191,8 +211,8 @@ export default {
         tp.push(mat4(cx + n[0] * 12.3, h - 15, cz + n[1] * 12.3, 19, 10, 0.8, ry));
         ts.push(mat4(cx + n[0] * 12.3 - n[1] * 10.5, h * 0.5 - 4, cz + n[1] * 12.3 + n[0] * 10.5, 2.6, h * 0.8, 0.8, ry));
       }
-      inst(bg(1, 1, 1), lam('#b3a690'), tb); inst(bg(1, 1, 1), mTrim, tc);
-      inst(bg(1, 1, 1), lam('#5e6867'), tp); inst(bg(1, 1, 1), mGlassT, ts);
+      inst(bg(1, 1, 1), mat('precast', '#b3a690'), tb); inst(bg(1, 1, 1), mTrim, tc);
+      inst(bg(1, 1, 1), mat('metalRoof', '#5e6867'), tp); inst(bg(1, 1, 1), mGlassT, ts);
       // open steel truss between the wall top and the roof edge (photo 1), and the back truss around the outfield (photos 3, 5, 7)
       const TB = resample(RING, 26), TN = tools.normalsFor(TB, [0, -170]);
       const zEnd = Math.min(bPts[0][1] + bN[0][1] * dOut(0), bPts[N1][1] + bN[N1][1] * dOut(N1));
@@ -242,7 +262,7 @@ export default {
         rampGeo(poly, r.h, 0.12);
       }
       const mk = (arr) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(arr, 3)); g.computeVertexNormals(); return g; };
-      ctx.add(mk(topP), lam('#cdc8b8')); ctx.add(mk(wallP), lam('#8f8a7c'));
+      ctx.add(mk(topP), mat('concrete', '#cdc8b8')); ctx.add(mk(wallP), mat('precast', '#8f8a7c'));
     }
 
     // ---------- Club ledge (5 middle-deck rows), suite band details and the upper promenade
@@ -254,12 +274,12 @@ export default {
       const rp = uP.map((p, i) => [p[0] + uN[i][0] * (dl(i) - 14.6), p[1] + uN[i][1] * (dl(i) - 14.6)]);
       G.add(tools.rail(rp, (i) => y1(i), { height: 3.2, spacing: 8, color: '#2a3033', lod: ctx.lod }));
       // dark glass face of the suite band (photo 4): replaces the pale generic back wall
-      ctx.add(sweepSolid(uP, uN, (i) => { const g = a + i; return [[dl(i) + 0.12, lt(i)], [dl(i) + 0.55, lt(i)], [dl(i) + 0.55, deck.h0(g) - 7], [dl(i) + 0.12, deck.h0(g) - 7]]; }, [0, 0, 0, 0], 0), [lam('#2b3438')]);
+      ctx.add(sweepSolid(uP, uN, (i) => { const g = a + i; return [[dl(i) + 0.12, lt(i)], [dl(i) + 0.55, lt(i)], [dl(i) + 0.55, deck.h0(g) - 7], [dl(i) + 0.12, deck.h0(g) - 7]]; }, [0, 0, 0, 0], 0), [mat('glass', '#2b3438')]);
       // ribbon line and cornice on the dark suite band
-      ctx.add(sweepSolid(uP, uN, (i) => { const y = y1(i) + 15; return [[dl(i) + 0.2, y], [dl(i) + 1.0, y], [dl(i) + 1.0, y + 3], [dl(i) + 0.2, y + 3]]; }, [0, 0, 0, 0], 0), [lam('#1c2124')]);
-      ctx.add(sweepSolid(uP, uN, (i) => { const g = a + i, y = deck.h0(g) - 8; return [[deck.d0(g) - 1.2, y], [deck.d0(g) + 0.4, y], [deck.d0(g) + 0.4, y + 1.6], [deck.d0(g) - 1.2, y + 1.6]]; }, [0, 0, 0, 0], 0), [lam('#d8cfb6')]);
+      ctx.add(sweepSolid(uP, uN, (i) => { const y = y1(i) + 15; return [[dl(i) + 0.2, y], [dl(i) + 1.0, y], [dl(i) + 1.0, y + 3], [dl(i) + 0.2, y + 3]]; }, [0, 0, 0, 0], 0), [mat('steel', '#1c2124')]);
+      ctx.add(sweepSolid(uP, uN, (i) => { const g = a + i, y = deck.h0(g) - 8; return [[deck.d0(g) - 1.2, y], [deck.d0(g) + 0.4, y], [deck.d0(g) + 0.4, y + 1.6], [deck.d0(g) - 1.2, y + 1.6]]; }, [0, 0, 0, 0], 0), [mat('precast', '#d8cfb6')]);
       // promenade floor behind the top row, out to the facade (the real park has its upper concourse here)
-      ctx.add(sweepSolid(uP, uN, (i) => { const g = a + i, e = deck.dEnd(g) - 0.3, o = dOut(g); return [[e, 0], [e, pro(g)], [o, pro(g)], [o, 0]]; }, [-1, 0, -1, -1], 0), [lam('#8c887b')]);
+      ctx.add(sweepSolid(uP, uN, (i) => { const g = a + i, e = deck.dEnd(g) - 0.3, o = dOut(g); return [[e, 0], [e, pro(g)], [o, pro(g)], [o, 0]]; }, [-1, 0, -1, -1], 0), [mat('concrete', '#8c887b')]);
     }
 
     // ---------- Canopy: flat steel roof over the whole upper deck, trusses and posts below, light banks on the front edge
@@ -269,8 +289,8 @@ export default {
       if (idx[idx.length - 1] !== N1) idx.push(N1);
       const rp = idx.map((i) => bPts[i]), rn = idx.map((i) => bN[i]);
       const din = idx.map(dIn), dout = idx.map(dOut);
-      ctx.add(sweepSolid(rp, rn, (k) => [[din[k], ROOF_Y], [dout[k] + 1, ROOF_Y], [dout[k] + 1, ROOF_Y + ROOF_T], [din[k], ROOF_Y + ROOF_T]], [3, 1, 2, 0], 0), [lam('#c5cbcd'), lam('#6a7276'), lam('#9aa2a6'), lam('#59616a')]);
-      ctx.add(sweepSolid(rp, rn, (k) => [[din[k] - 0.5, ROOF_Y - 3], [din[k] + 0.5, ROOF_Y - 3], [din[k] + 0.5, ROOF_Y + ROOF_T + 1], [din[k] - 0.5, ROOF_Y + ROOF_T + 1]], [0, 0, 0, 0], 0), [lam('#2f3539')]);
+      ctx.add(sweepSolid(rp, rn, (k) => [[din[k], ROOF_Y], [dout[k] + 1, ROOF_Y], [dout[k] + 1, ROOF_Y + ROOF_T], [din[k], ROOF_Y + ROOF_T]], [3, 1, 2, 0], 0), [mat('steel', '#c5cbcd'), mat('steel', '#6a7276'), mat('metalRoof', '#9aa2a6', { scale: 1.5 }), mat('steel', '#59616a')]);
+      ctx.add(sweepSolid(rp, rn, (k) => [[din[k] - 0.5, ROOF_Y - 3], [din[k] + 0.5, ROOF_Y - 3], [din[k] + 0.5, ROOF_Y + ROOF_T + 1], [din[k] - 0.5, ROOF_Y + ROOF_T + 1]], [0, 0, 0, 0], 0), [mat('steel', '#2f3539')]);
       const sx = low ? 12 : 5;
       const seatAt = (i, d) => deck.h0(i) + dims.sU * (Math.min(d, deck.dEnd(i)) - deck.d0(i));
       const lampM = [], bankM = [];
@@ -291,14 +311,14 @@ export default {
         const lp = at(a - 2.7, ROOF_Y + ROOF_T + 3.4);
         lampM.push(mat4(lp[0], lp[1], lp[2], 20, 5, 0.4, ry + Math.PI));
       }
-      inst(bg(1, 1, 1), lam('#2d3337'), bankM);
+      inst(bg(1, 1, 1), mat('steel', '#2d3337'), bankM);
       inst(bg(1, 1, 1), basic('#f3e7b8'), lampM);
       // end walls of the canopy
       for (const k of [0, N1]) {
         const p = bPts[k], n = bN[k], a = [p[0] + n[0] * dIn(k), p[1] + n[1] * dIn(k)], c = [p[0] + n[0] * (dOut(k) + 1), p[1] + n[1] * (dOut(k) + 1)];
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute([a[0], ROOF_Y, a[1], c[0], ROOF_Y, c[1], c[0], ROOF_Y + ROOF_T, c[1], a[0], ROOF_Y, a[1], c[0], ROOF_Y + ROOF_T, c[1], a[0], ROOF_Y + ROOF_T, a[1]], 3));
-        geo.computeVertexNormals(); ctx.add(geo, lam('#59616a'));
+        geo.computeVertexNormals(); ctx.add(geo, mat('steel', '#59616a'));
       }
     }
 
@@ -316,9 +336,9 @@ export default {
         const p = [], n = [], dg = [];
         for (let i = 0; i < p0.length; i += st) { p.push(p0[i]); n.push(n0[i]); dg.push(dg0[i]); }
         const dr = p.map((q, i) => { const t = rayPoly(q, n[i], RING, true); return t === Infinity ? BD + 90 : t - 1; });
-        ctx.add(sweepSolid(p, n, (i) => [[BD, OFY], [dr[i] + 1, OFY], [dr[i] + 1, OFY + 2.5], [BD, OFY + 2.5]], [0, 0, 0, 0], 0), [lam('#59616a')]);
+        ctx.add(sweepSolid(p, n, (i) => [[BD, OFY], [dr[i] + 1, OFY], [dr[i] + 1, OFY + 2.5], [BD, OFY + 2.5]], [0, 0, 0, 0], 0), [mat('metalRoof', '#6a7276', { scale: 1.5 })]);
         if (si !== 2) ctx.add(sweepSolid(p, n, (i) => { const Hh = hb(dg[i], dep, slp); return [[BD - 8, Hh - 3], [BD - 8, Hh], [BD + 2, Hh], [BD + 2, Hh - 3]]; }, [-1, 0, -1, 0], 0), [mDark]);  // back concourse edge
-        ctx.add(sweepSolid(p, n, () => [[BD, OFY - 3], [BD + 1, OFY - 3], [BD + 1, OFY + 3.5], [BD, OFY + 3.5]], [0, 0, 0, 0], 0), [lam('#2f3539')]);                 // dark fascia
+        ctx.add(sweepSolid(p, n, () => [[BD, OFY - 3], [BD + 1, OFY - 3], [BD + 1, OFY + 3.5], [BD, OFY + 3.5]], [0, 0, 0, 0], 0), [mat('steel', '#2f3539')]);                 // dark fascia
         for (let i = 3; i < p.length - 3; i += low ? 6 : 4) steel.push(beam([p[i][0] + n[i][0] * (BD + 14), 0, p[i][1] + n[i][1] * (BD + 14)], [p[i][0] + n[i][0] * (BD + 14), OFY, p[i][1] + n[i][1] * (BD + 14)], 1.6));
       });
       // corner wedges: concourse roof between the foul-side canopy end, the outfield roof end and the ring
@@ -331,21 +351,23 @@ export default {
         const ang = (q) => Math.atan2(q[1] - Pw[1], q[0] - Pw[0]), nrm = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
         const a1 = ang(FO), span = nrm(ang(OO) - a1);
         const mid = RING.map((q) => ({ q, d: nrm(ang(q) - a1) })).filter((o) => Math.sign(o.d) === Math.sign(span) && Math.abs(o.d) < Math.abs(span)).sort((u, v) => Math.abs(u.d) - Math.abs(v.d)).map((o) => o.q);
-        const poly = [FI, FO, ...mid, OO, OI], pos = [];
-        for (const t of THREE.ShapeUtils.triangulateShape(poly.map((q) => new THREE.Vector2(q[0], q[1])), [])) for (const v of t) pos.push(poly[v][0], OFY + 1, poly[v][1]);
-        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); ctx.add(g, lam('#59616a'));
+        const poly = [FI, FO, ...mid, OO, OI];
+        // 2.5 ft thick slab (a thin plane would leak sun light): shape drawn in (x, -z), extruded up, then laid flat
+        const shp = new THREE.Shape(poly.map((q) => new THREE.Vector2(q[0], -q[1])));
+        const g = new THREE.ExtrudeGeometry(shp, { depth: 2.5, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, OFY - 1.5, 0);
+        ctx.add(g, mat('metalRoof', '#6a7276', { scale: 1.5 }));
       }
 
       // batter's eye: stepped hedge wall (three tiers) up to the concourse floor, with the Fan Deck on the concourse behind it
       if (parts.batterEye) ctx.remove(parts.batterEye);
       {
         const [p, n] = tools.span(-6.5, 6.5), ED = 40;
-        const mHedge = lam('#34503c'), mConc = lam('#a9a595');
-        ctx.add(sweepSolid(p, n, () => [[1.2, 0], [1.2, 14], [8, 14], [8, 26], [15, 26], [15, EYE_H], [ED, EYE_H], [ED, 0]], [0, 0, 0, 0, 0, 1, 2, -1], 1), [mHedge, mConc, lam('#2a2f31')]);
+        const mHedge = mat('grass', '#34503c', { scale: 0.5 }), mConc = mat('concrete', '#a9a595');
+        ctx.add(sweepSolid(p, n, () => [[1.2, 0], [1.2, 14], [8, 14], [8, 26], [15, 26], [15, EYE_H], [ED, EYE_H], [ED, 0]], [0, 0, 0, 0, 0, 1, 2, -1], 1), [mHedge, mConc, mat('steel', '#2a2f31')]);
       }
       // Fan Deck: tan brick base, two terraces (+11, +22), rail, blank fascia (photo 6)
       {
-        const cx = -4, cz = -452, mBrick = lam('#9b7f66'), mFas = lam('#23292b'), mDeck = lam('#b9b4a2');
+        const cx = -4, cz = -452, mBrick = mat('brick', '#9b7f66'), mFas = mat('steel', '#23292b'), mDeck = mat('concrete', '#b9b4a2');
         const bx = (w, h, d, x, y, z, m) => { const q = ctx.add(bg(w, h, d), m); q.position.set(x, y, z); return q; };
         bx(58, 11, 20, cx, EYE_H + 5.5, cz, mBrick);                           // ground block
         bx(60, 1, 22, cx, EYE_H + 11.5, cz, mDeck);                            // terrace 1 slab
@@ -362,7 +384,7 @@ export default {
 
       // ---- main board at the measured structure (x -52..+31, z -463..-502): legs, catwalk, body, crown, pinwheel stacks, back box
       const bcx = -6, zf = -468, BY = 62, BW = 124, BH = 50;
-      const mFrame = lam('#6a7378'), mBodyDark = lam('#14191b'), mAdA = lam('#26343f'), mAdB = lam('#3a3f4a'), mStrip = lam('#2d3b46');
+      const mFrame = mat('steel', '#6a7378'), mBodyDark = mat('steel', '#14191b'), mAdA = mat('steel', '#26343f'), mAdB = mat('steel', '#3a3f4a'), mStrip = mat('steel', '#2d3b46');
       const gridTex = tools.textTexture((g, w, h) => {
         g.fillStyle = '#0d1316'; g.fillRect(0, 0, w, h); g.strokeStyle = '#24323a'; g.lineWidth = 1;
         for (let x = 0; x <= w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
@@ -371,7 +393,7 @@ export default {
       const mScreen = new THREE.MeshBasicMaterial({ map: gridTex, side: THREE.DoubleSide });
       const bxm = (w, h, d, x, y, z, m) => { const q = ctx.add(bg(w, h, d), m); q.position.set(x, y, z); return q; };
       bxm(BW, BH, 8, bcx, BY + BH / 2, zf - 4, mBodyDark);                              // body
-      bxm(112, BH - 4, 24, bcx, BY + BH / 2 - 2, zf - 20, lam('#101517'));               // back box (structure behind the face)
+      bxm(112, BH - 4, 24, bcx, BY + BH / 2 - 2, zf - 20, mat('steel', '#101517'));               // back box (structure behind the face)
       bxm(26, 36, 1.2, bcx - 47, BY + 22, zf + 0.6, mAdA);                               // blank left panel
       bxm(26, 36, 1.2, bcx + 47, BY + 22, zf + 0.6, mAdB);                               // blank right panel
       const scr = ctx.add(new THREE.PlaneGeometry(62, 32), mScreen); scr.position.set(bcx, BY + 29, zf + 0.7);
@@ -382,7 +404,7 @@ export default {
       // arched crown
       {
         const sh = new THREE.Shape(); sh.moveTo(-52, 0); sh.lineTo(52, 0); sh.lineTo(52, 3); sh.quadraticCurveTo(0, 17, -52, 3); sh.lineTo(-52, 0);
-        const crown = ctx.add(one(new THREE.ExtrudeGeometry(sh, { depth: 7, bevelEnabled: false, curveSegments: low ? 4 : 8 })), lam('#1d2427'));
+        const crown = ctx.add(one(new THREE.ExtrudeGeometry(sh, { depth: 7, bevelEnabled: false, curveSegments: low ? 4 : 8 })), mat('steel', '#1d2427'));
         crown.position.set(bcx, BY + BH, zf);
       }
       // six capped columns with pinwheel discs on the crown (muted colours, no marks)
@@ -395,7 +417,7 @@ export default {
           stacks.push(mat4(bcx + x, y0 + 11, zf + 3, 5, 22, 5)); backs.push(mat4(bcx + x, y0 + 22.5, zf + 3, 7.2, 3, 7.2));
           discs[dc.indexOf(cols[k])].push(mat4(bcx + x, y0 + 17, zf + 6, 5.2, 5.2, 1));
         });
-        inst(bg(1, 1, 1), lam('#d9d2bd'), stacks); inst(bg(1, 1, 1), lam('#9aa0a2'), backs);
+        inst(bg(1, 1, 1), mat('steel', '#d9d2bd'), stacks); inst(bg(1, 1, 1), mat('steel', '#9aa0a2'), backs);
         discs.forEach((arr, k) => { if (arr.length) inst(new THREE.CircleGeometry(1, low ? 8 : 14), basic(dc[k], { side: THREE.DoubleSide }), arr); });
       }
       // legs, catwalk with rail, braces
@@ -405,14 +427,14 @@ export default {
         steel.push(beam([x, 0, zf - 8], [x, BY - 6, zf - 22], 1.2)); steel.push(beam([x, 0, zf - 22], [x, BY - 6, zf - 8], 1.2));
         steel.push(beam([x, 30, zf - 8], [x2, BY - 2, zf - 8], 1.4));
       }
-      bxm(BW + 8, 1, 7, bcx, BY - 0.6, zf + 3.4, lam('#3b4247'));
+      bxm(BW + 8, 1, 7, bcx, BY - 0.6, zf + 3.4, mat('steel', '#3b4247'));
       G.add(tools.rail([[bcx - BW / 2 - 4, zf + 6.6], [bcx + BW / 2 + 4, zf + 6.6]], () => BY, { height: 3.6, spacing: 8, color: '#2a3033', lod: ctx.lod }));
 
       // ---- secondary boards: blank ad panels at +-17 deg and +-37 deg, LED boards (plain line grid) at +-27 deg, each with posts and a catwalk
       const board = (deg, dep, w, h, mFace, led) => {
         const q = tools.wallAt(deg, bdOf(dep) + 12, 0), L = Math.hypot(q.x, q.z), nx = q.x / L, nz = q.z / L;
         const m = ctx.add(bg(w, h, 4), mBodyDark); m.position.set(q.x, BY + h / 2, q.z); m.lookAt(0, BY + h / 2, 0);
-        const fc = ctx.add(new THREE.PlaneGeometry(w - 3, h - 3), led ? mScreen : lam(mFace)); fc.position.set(q.x - nx * 2.2, BY + h / 2, q.z - nz * 2.2); fc.lookAt(0, BY + h / 2, 0);
+        const fc = ctx.add(new THREE.PlaneGeometry(w - 3, h - 3), led ? mScreen : mat('steel', mFace)); fc.position.set(q.x - nx * 2.2, BY + h / 2, q.z - nz * 2.2); fc.lookAt(0, BY + h / 2, 0);
         const tg = [-nz, nx];
         for (const s of [-0.4, 0.4]) {
           const px = q.x + tg[0] * s * w, pz = q.z + tg[1] * s * w;
@@ -429,12 +451,12 @@ export default {
       {
         const flagX = [-81, -65, 66, 80], fl = [];
         flagX.forEach((x) => { steel.push(beam([bcx + x, TRUSS_TOP - 2, zf - 26], [bcx + x, TRUSS_TOP + 34, zf - 26], 0.9)); fl.push(mat4(bcx + x + 4.2, TRUSS_TOP + 30, zf - 26, 8.4, 5, 0.3)); });
-        inst(bg(1, 1, 1), lam('#d9d2bd'), fl);
+        inst(bg(1, 1, 1), mat('steel', '#d9d2bd'), fl);
       }
       // round Fundamentals Deck behind the left-field corner and the two bullpens
-      const fd = ctx.add(cyl(29, 31, 10, low ? 14 : 24), lam('#c9c3b0')); fd.position.set(-278, 5, -384);
-      const fdt = ctx.add(cyl(25, 25, 0.5, low ? 14 : 24), lam('#86b3a5')); fdt.position.set(-278, 10.3, -384);
-      const bp = (x, z, w, d, ry) => { const m = ctx.add(bg(w, 0.6, d), lam('#5f8556')); m.position.set(x, 0.5, z); m.rotation.y = ry; };
+      const fd = ctx.add(cyl(29, 31, 10, low ? 14 : 24), mat('concrete', '#c9c3b0')); fd.position.set(-278, 5, -384);
+      const fdt = ctx.add(cyl(25, 25, 0.5, low ? 14 : 24), mat('concrete', '#86b3a5')); fdt.position.set(-278, 10.3, -384);
+      const bp = (x, z, w, d, ry) => { const m = ctx.add(bg(w, 0.6, d), mat('grass', '#5f8556')); m.position.set(x, 0.5, z); m.rotation.y = ry; };
       bp(172, -330, 55, 22, -0.55); bp(-218, -278, 58, 24, 0.62);
 
       // ---- four lattice light towers on the back line (photo 3), lamp banks facing home
@@ -460,9 +482,181 @@ export default {
         for (let r = 0; r < (low ? 2 : 4); r++) for (let q = 0; q < (low ? 3 : 6); q++) {
           lampsT.push(mat4(c.x - nrm.x * 6 + tg.x * (q - (low ? 1 : 2.5)) * 6.4, Ht + 2 + r * 6, c.z - nrm.z * 6 + tg.z * (q - (low ? 1 : 2.5)) * 6.4, 5.4, 4.4, 1.2, Math.atan2(-nrm.x, nrm.z)));
         }
-        const hh = ctx.add(bg(42, 28, 3), lam('#2d3337')); hh.position.set(c.x - nrm.x * 8, Ht + 11, c.z - nrm.z * 8); hh.lookAt(0, Ht + 11, 0);
+        const hh = ctx.add(bg(42, 28, 3), mat('steel', '#2d3337')); hh.position.set(c.x - nrm.x * 8, Ht + 11, c.z - nrm.z * 8); hh.lookAt(0, Ht + 11, 0);
       }
       inst(bg(1, 1, 1), basic('#f3e7b8'), lampsT);
+    }
+
+    // ---------- LEVEL 5 SURROUNDINGS (wide sheet; see the top comment). Frames: raw (s, t) readings are along / across the Dan Ryan
+    // in the 38 deg frame; the expressway, rail yard and street grid are tilted another 1.8 deg, so (s', t') = tilted frame (F).
+    const E = tools.env;
+    if (E) {
+      const U = [0.788, -0.616], NN = [-0.616, -0.788], K = 0.031, kc = Math.hypot(1, K);
+      const u2 = [(U[0] + K * NN[0]) / kc, (U[1] + K * NN[1]) / kc], n2 = [(NN[0] - K * U[0]) / kc, (NN[1] - K * U[1]) / kc];
+      const F = (s, t) => [s * u2[0] + t * n2[0], s * u2[1] + t * n2[1]];            // tilted frame -> model [x, z]
+      const rawP = (s, t) => [s * U[0] + t * NN[0], s * U[1] + t * NN[1]];           // raw reading -> model
+      const toT = (s, t) => [(s + K * t) / kc, (t - K * s) / kc];
+      const R = (s0, s1, t0, t1) => { const [a, b] = toT((s0 + s1) / 2, (t0 + t1) / 2), hw = (s1 - s0) / 2, hh = (t1 - t0) / 2; return [F(a - hw, b - hh), F(a + hw, b - hh), F(a + hw, b + hh), F(a - hw, b + hh)]; };
+      const PR = (pts) => pts.map(([s, t]) => rawP(s, t));
+      const LT = (pts) => pts.map(([s, t]) => F(s, t));
+      const SM = 2450;                                                                // along-axis extent (sheet to about 1,400; beyond is extrapolated)
+      const line = (t) => [F(-SM, t), F(SM, t)];                                      // a line of constant t'
+      const col = (s, t0, t1) => [F(s, t0), F(s, t1)];                                // a line of constant s'
+      const rnd = (seed) => { let x = seed >>> 0 || 1; return () => (x = (x * 1664525 + 1013904223) >>> 0) / 4294967296; };
+      const circle = (c, r, n = 20) => Array.from({ length: n }, (_, i) => [c[0] + r * Math.cos((i / n) * 6.2832), c[1] + r * Math.sin((i / n) * 6.2832)]);
+      const B = [];                                                                   // buildings, added in one call: [poly, height, opts]
+      const bld = (poly, h, o = {}) => B.push([poly, h, o]);
+      const rect = (s0, s1, t0, t1, h, o) => bld(R(s0, s1, t0, t1), h, o);
+      // a row of houses: raw rectangle split into houses of width w along 'along' ('s' or 't'), 2 ft side gaps
+      const rows = (s0, s1, t0, t1, along, w, h, seed, o = {}) => {
+        const r = rnd(seed), n = low ? 1 : Math.max(1, Math.round((along === 's' ? s1 - s0 : t1 - t0) / w));
+        if (low) { rect(s0, s1, t0, t1, h, { mat: 'brick', color: '#8d5a47', roof: 'flat', ...o }); return; }
+        for (let i = 0; i < n; i++) {
+          const a = i / n, b = (i + 1) / n;
+          const q = along === 's' ? [s0 + (s1 - s0) * a + 1, s0 + (s1 - s0) * b - 1, t0, t1] : [s0, s1, t0 + (t1 - t0) * a + 1, t0 + (t1 - t0) * b - 1];
+          const brick = ['#8d5a47', '#9a6048', '#7f5646', '#a26b50', '#7a5a4c', '#946a55', '#87604f'][Math.floor(r() * 7)];
+          rect(...q, h + (r() - 0.5) * 3, { mat: 'brick', color: brick, roof: 'gable', pitch: 0.28, roofMat: 'asphalt', roofColor: ['#5f5d58', '#6d5b4e', '#55585a', '#7a5f4c'][Math.floor(r() * 4)], ...o });
+        }
+      };
+
+      E.ground(2500, { color: '#a39f95' });
+
+      // ---- Dan Ryan Expressway (I-90/94): two roadways of 6 lanes each, Red Line in the median, grass verges, service road and frontage road
+      E.area(LT([[-SM, 806], [SM, 806], [SM, 832], [-SM, 832]]), 'lawn', { color: '#6f7f4d' });
+      E.area(LT([[-SM, 975], [SM, 975], [SM, 1030], [-SM, 1030]]), 'lawn', { color: '#78764f' });
+      E.area(LT([[-SM, 1165], [SM, 1165], [SM, 1205], [-SM, 1205]]), 'lawn', { color: '#6f7f4d' });
+      E.road(line(903), 143, { sidewalk: 0, lanes: 12, oneWay: true, color: '#6c6b66' });
+      E.road(line(1097), 135, { sidewalk: 0, lanes: 12, oneWay: true, color: '#6c6b66' });
+      const lineR = (t) => [F(low ? -1500 : -SM, t), F(low ? 1500 : SM, t)];           // rail segments are costly: shorter on phones
+      E.rail(lineR(1006), { tracks: 2, tiesWithin: 1500 });                              // Red Line at grade in the median
+      E.road(line(782), 36, { sidewalk: 6, lanes: 2 });                                  // service road beside the park side
+      E.road(line(1235), 36, { sidewalk: 6, lanes: 2 });                                 // frontage road beyond the expressway
+      // Red Line station (35th-Bronzeville platform shelter and the station house) in the median
+      bld(LT([[-1190, 997], [-520, 997], [-520, 1015], [-1190, 1015]]), 12, { mat: 'steel', color: '#7c8280', roofColor: '#8a908c' });
+      rect(-510, -295, 975, 1012, 22, { mat: 'precast', color: '#c9c6bb', roofColor: '#d3d0c5' });
+      // 35th Street: ground road, then the overpass over the expressway (ramps 0.07 rise per foot, deck 24 ft)
+      E.road(col(-267, -545, 545), 44, { sidewalk: 10, lanes: 4 });
+      const bridgeLen = 1345 - 545;
+      E.viaduct(col(-267, 545, 1345), 56, (s) => Math.min(24, 0.07 * s, 0.07 * (bridgeLen - s)), { lanes: 4, spacing: 80, color: '#aaa79b' });
+      E.road(col(-267, 1345, 2000), 44, { sidewalk: 10, lanes: 4 });
+
+      // ---- rail yard south of the park (main tracks plus yard tracks), and the Metra line far north
+      E.area(LT([[-SM, -520], [SM, -520], [SM, -885], [-SM, -885]]), 'gravel', { color: '#8c8576' });
+      E.rail(lineR(-547), { tracks: 2, tiesWithin: 1500 });
+      if (!low) { for (const t of [-612, -676, -740, -806]) E.rail(line(t), { tracks: 2, tiesWithin: 1000 }); E.rail(line(1330), { tracks: 2, tiesWithin: 700 }); }
+
+      // ---- streets
+      E.road(col(-267, -1450, -905), 44, { sidewalk: 10, lanes: 2 });
+      E.road(col(1080, -540, 810), 44, { sidewalk: 9, lanes: 2 });                       // east side street (parked cars along the curb)
+      E.road(col(1080, -1450, -700), 44, { sidewalk: 9, lanes: 2 });
+      E.road([F(-1400, -222), F(-300, -222)], 40, { sidewalk: 8, lanes: 2 });
+      E.road(col(-925, -222, 380), 36, { sidewalk: 8, lanes: 2 });
+      E.road([F(-1400, 380), F(-925, 380)], 28, { sidewalk: 6, lanes: 2 });
+      E.road(line(-1250), 40, { sidewalk: 8, lanes: 2 });
+      E.road([F(560, 62), F(1080, 62)], 24, { sidewalk: 5, lanes: 2 });
+      E.road([F(1080, 104), F(1500, 104)], 24, { sidewalk: 5, lanes: 2 });
+      E.road(col(-30, -1250, -905), 24, { sidewalk: 5, lanes: 2 });
+
+      // ---- parking lots, the old Comiskey Park site, parks
+      E.area(R(-1400, -380, 455, 715), 'parking', { color: '#8a8780' });                // lot west of 35th St (rows of cars)
+      E.area(R(-1400, -380, 715, 762), 'lawn', { color: '#6f7f4d' });
+      E.area(PR([[-905, 440], [-495, 440], [-495, -150], [-520, -235], [-905, -235]]), 'gravel', { color: '#b8b09d' });   // old Comiskey Park site (pale lot)
+      {                                                                                 // outline of the old home plate in the lot: lawn disc with a paved pentagon
+        const c = toT(-494, -30), ctr = F(c[0], c[1]);
+        E.area(circle(ctr, 30, 22), 'lawn', { color: '#7b8d53', y: -2.2 });
+        const pl = [[-11, -11], [-11, 11], [5, 11], [16, 0], [5, -11]].map(([p, q]) => F(c[0] + p, c[1] + q));
+        E.area(pl, 'pavers', { color: '#cfc6b0', y: -2.1 });
+      }
+      E.area(LT([[-1400, -290], [-300, -290], [-300, -520], [-1400, -520]]), 'parking', { color: '#9d998e' });          // lot south of the old site
+      E.area(R(560, 1000, 470, 765), 'parking', { color: '#706e69', stripes: false });
+      E.area(PR([[-30, -290], [180, -280], [260, -255], [330, -215], [400, -140], [470, -60], [545, 30], [580, 120], [1035, 120], [1035, -480], [-30, -480]]), 'parking', { color: '#706f6a' });   // east and south lot around the park
+      E.area(R(1100, 1500, -430, 125), 'parking', { color: '#74726d' });
+      E.area(LT([[-1400, -895], [-290, -895], [-290, -1195], [-1400, -1195]]), 'parking', { color: '#5f5e5a', stripes: false });
+      E.area(R(450, 640, -1180, -905), 'gravel', { color: '#9a917f' });
+      E.area(R(117, 300, -1190, -1100), 'parking', { color: '#8a8780' });
+      E.area(R(-1400, -940, -300, 350), 'lawn', { color: '#6f8452' });                  // ball fields
+      for (const [s, t] of [[-1336, 223], [-1135, 70]]) { const c = toT(s, t); E.area(circle(F(c[0], c[1]), 55, 24), 'gravel', { color: '#b9885f', y: -2.2 }); }
+      E.area(R(-1160, -1000, -215, -135), 'plaza', { color: '#40618a', y: -2.2 });     // tennis courts
+      E.area(R(440, 560, 180, 440), 'lawn', { color: '#6f7f4d' });
+      E.area(R(1100, 1500, 160, 800), 'lawn', { color: '#74854f' });                    // courtyards of the housing blocks
+      E.area(R(-300, 0, 1500, 1730), 'lawn', { color: '#74785a' });
+      E.area(R(450, 800, 1550, 1950), 'lawn', { color: '#74785a' });
+      {                                                                                 // pavers apron around the park facade
+        const rp = resample(RING, 30), rn = tools.normalsFor(rp, [0, -170]);
+        E.area(rp.slice(0, -1).map((p, i) => [p[0] + rn[i][0] * 26, p[1] + rn[i][1] * 26]), 'plaza', { color: '#c4b8a2', y: -2.2 });
+      }
+
+      // ---- buildings
+      // beside the park
+      rect(467, 542, 520, 750, 104, { mat: 'windows', color: '#a39787', floor: 11 });                      // tall brown block (shadow about 125 ft)
+      rect(550, 603, 693, 765, 38, { mat: 'brick', color: '#85594a', roof: 'gable', pitch: 0.3, roofMat: 'asphalt', roofColor: '#6a5a50' });
+      rect(850, 992, 665, 780, 46, { mat: 'stucco', color: '#e2e0d8', roof: 'gable', pitch: 0.38, roofMat: 'membrane', roofColor: '#eceae3' });   // white barrel-roof hall
+      bld(PR([[675, 462], [1008, 462], [1008, 390], [775, 390], [775, 185], [675, 185]]), 36, { mat: 'precast', color: '#b6afa1', roofColor: '#c3bfb5', base: { mat: 'precast', height: 14, color: '#aaa393' } });
+      rect(900, 1008, 395, 460, 40, { mat: 'precast', color: '#c9c6ba', roofColor: '#ecebe6' });
+      // south of the rail yard: warehouses and shops
+      rect(-66, 117, -1010, -892, 30, { mat: 'precast', color: '#b5b0a2', roofColor: '#e3e1d9' });
+      rect(-66, 117, -1200, -1010, 28, { mat: 'precast', color: '#a5a498', roofColor: '#9a9a94' });
+      rect(117, 300, -1100, -900, 30, { mat: 'brick', color: '#6c5649', roofColor: '#53524f' });
+      rect(305, 437, -1190, -880, 34, { mat: 'precast', color: '#bdb8aa', roofColor: '#e7e5de' });
+      rect(67, 417, -1375, -1242, 24, { mat: 'precast', color: '#a6a699', roofColor: '#8f918b' });
+      rect(-180, -35, -1315, -1240, 22, { mat: 'precast', color: '#a9a89c', roofColor: '#8f918b' });
+      // Bridgeport row houses (3 storeys, brick, side gables) in tilted blocks
+      rows(660, 1060, -920, -860, 's', 25, 33, 11);
+      rows(660, 1050, -1000, -955, 's', 25, 33, 12);
+      rows(660, 1020, -1085, -1030, 's', 25, 33, 13);
+      rows(660, 1020, -1150, -1092, 's', 25, 33, 14);
+      rect(1031, 1081, -1156, -1019, 28, { mat: 'brick', color: '#5a5a50', roof: 'gable', pitch: 0.2, roofMat: 'asphalt', roofColor: '#4f504e' });
+      rows(1144, 1219, -1190, -690, 't', 25, 34, 15);
+      rows(1228, 1256, -1190, -690, 't', 25, 14, 16, { pitch: 0.35 });
+      rows(1275, 1325, -1130, -690, 't', 25, 33, 17);
+      rows(1331, 1394, -1100, -690, 't', 25, 34, 18);
+      rows(1431, 1500, -1000, -690, 't', 25, 34, 19);
+      rows(700, 1070, -1300, -1245, 's', 25, 32, 20);
+      rows(1125, 1500, -1300, -1245, 's', 25, 32, 21);
+      rows(700, 1070, -1390, -1315, 's', 25, 32, 22);
+      rows(1125, 1500, -1395, -1315, 's', 25, 32, 23);
+      rows(-1400, -700, -1395, -1305, 's', 25, 32, 24);
+      rows(-700, -420, -1395, -1305, 's', 25, 34, 25, { color: '#b9b2a2', mat: 'stucco' });
+      rows(480, 830, -1400, -1260, 's', 25, 32, 26);
+      // housing blocks east of the park (3-storey brick bars, hip roofs)
+      const apt = (s0, s1, t0, t1) => rect(s0, s1, t0, t1, 34, { mat: 'brick', color: '#8b6150', roof: 'hip', pitch: 0.25, roofMat: 'asphalt', roofColor: '#5d5c58' });
+      [[1090, 1116, 570, 750], [1160, 1184, 610, 760], [1300, 1324, 580, 690], [1364, 1392, 520, 680], [1436, 1460, 530, 680], [1326, 1360, 220, 430], [1420, 1450, 400, 470],
+        [1350, 1464, 714, 760], [1150, 1320, 516, 556], [1104, 1304, 430, 464], [1104, 1270, 254, 294], [1110, 1316, 170, 210], [1440, 1500, 460, 496], [1440, 1500, 370, 410], [1440, 1500, 280, 320], [1440, 1500, 194, 270]].forEach((q) => apt(...q));
+      // north of the Dan Ryan (beyond 1,400 ft, from the sheet's edge)
+      rect(-500, -340, 1520, 1730, 72, { mat: 'windows', color: '#d6d0c2', floor: 11 });
+      rect(-950, -520, 1560, 1720, 56, { mat: 'windows', color: '#c3bcab', floor: 12 });
+      rect(-950, -520, 1480, 1560, 46, { mat: 'precast', color: '#b8b3a5' });
+      rect(-655, -520, 1760, 1990, 170, { mat: 'glass', color: '#3a5262' });
+      rect(378, 456, 1520, 1750, 60, { mat: 'windows', color: '#dcd8cc', floor: 11 });
+      rect(378, 456, 1820, 1980, 60, { mat: 'windows', color: '#dcd8cc', floor: 11 });
+      rows(78, 311, 1840, 1930, 's', 23, 34, 31); rows(78, 311, 1560, 1640, 's', 23, 34, 32); rows(90, 240, 1430, 1470, 's', 23, 32, 33);
+      // downtown skyline stand-in: Loop towers about 4.5 miles north (the -s direction), here at 1/10 distance and 1/10 height (same angular size)
+      [[-260, 18, 52], [-215, 14, 80], [-170, 16, 46], [-125, 14, 143], [-92, 16, 66], [-58, 14, 118], [-20, 16, 62], [22, 18, 96], [60, 14, 44], [100, 20, 72], [150, 14, 40], [205, 18, 56], [250, 14, 34]]
+        .forEach(([t, w, h], i) => bld([F(-2340 - (i % 3) * 22, t - w / 2), F(-2340 - (i % 3) * 22 + w, t - w / 2), F(-2340 - (i % 3) * 22 + w, t + w / 2), F(-2340 - (i % 3) * 22, t + w / 2)], h, { mat: 'glass', color: i % 2 ? '#56666f' : '#6c7479', roof: 'flat' }));
+      E.buildings(B);
+
+      // ---- trees and lamps
+      const tr = (pts, sp, o = {}) => E.treeRow(pts, sp, o);
+      tr(col(-267, -540, 540), 34, { offset: 24, seed: 3 }); tr(col(-267, -540, 540), 34, { offset: -24, seed: 4 });
+      tr(col(1080, -540, 800), 36, { offset: 25, seed: 5 }); tr(col(1080, -540, 800), 36, { offset: -25, seed: 6 });
+      tr(line(815).map((p) => p).slice(0), 34, { seed: 7 }); tr(line(1185), 40, { seed: 8 });
+      tr(line(742), 36, { seed: 9 }); tr(line(762), 38, { seed: 10 });
+      tr([F(-1400, -205), F(-300, -205)], 40, { seed: 11 }); tr([F(-1400, -240), F(-300, -240)], 40, { seed: 12 });
+      tr(col(-925, -220, 380), 36, { offset: 22, seed: 13 }); tr(col(-1380, 380, 380).length ? [F(-1400, 395), F(-925, 395)] : [], 40, { seed: 14 });
+      tr(line(-1232), 34, { seed: 15 }); tr(line(-1268), 34, { seed: 16 });
+      tr(line(-525), 44, { seed: 17 });
+      tr([F(-1400, 360), F(-950, 360)], 40, { seed: 18 });
+      {
+        const scatter = (poly, n, seed, size) => { const r = rnd(seed), q = []; let tries = 0; const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]); const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs); while (q.length < n && tries++ < n * 30) { const x = x0 + (x1 - x0) * r(), z = z0 + (z1 - z0) * r(); if (tools.insidePoly(poly, x, z)) q.push([x, z]); } E.trees(q, { seed, size }); };
+        scatter(R(-1400, -940, -300, 350), 55, 21, 34); scatter(R(440, 560, 180, 440), 18, 22, 34); scatter(R(1100, 1500, 160, 800), 70, 23, 28);
+        scatter(R(-300, 0, 1500, 1730), 20, 24, 34); scatter(R(450, 800, 1550, 1950), 28, 25, 34);
+      }
+      const lampPts = []; for (let t = -520; t <= 540; t += 90) { lampPts.push(F(-267 + 28, t)); lampPts.push(F(-267 - 28, t + 45)); }
+      for (let t = -500; t <= 780; t += 100) { lampPts.push(F(1080 + 28, t)); lampPts.push(F(1080 - 28, t + 50)); }
+      E.lamps(lampPts, { height: 26, seed: 7 });
+      // views: the neighbourhood from the south-east over the rail yard (park, Dan Ryan and the skyline stand-in), and the 35th Street overpass
+      { const a = F(250, -1150), b = F(-250, 450); views.district = { pos: [a[0], 1150, a[1]], look: [b[0], 0, b[1]], label: 'Neighborhood', orbit: true };
+        const c = F(-267, 930), d = F(-100, 100); views.dryan = { pos: [c[0], 44, c[1]], look: [d[0], 40, d[1]], label: 'Dan Ryan Bridge' }; }
     }
 
     // ---------- the shared steel instance list

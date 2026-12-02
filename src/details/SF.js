@@ -56,6 +56,29 @@
 //   with a half-round crown truss, plain name plate, nine pennants on the cornice. Flags also on the RF arcade roof.
 //  STILL ESTIMATED at level 4: the LF corner terraces (clipped by the sheet edge), the facade line west of x -363 north of z -200,
 //   row rise, the cove-side arcade width (26 ft), board elevations above the ground (hidden by bleachers in the photos), tower base size.
+// LEVEL 5 (surroundings and real materials). Surroundings are built at the very end of build() with ctx.tools.env (after this module's
+//  own merge pass), in the SoMa grid frame (p, q') = model axes turned 45 degrees (grid streets run along p and q').
+//  A SURROUNDINGS. MEASURED on wide_survey/wide_plain (home plate and second base found on wide.png, 0.5 px/ft sheet; the park plan lines up):
+//   King Street boulevard (148 ft wide, two carriageways and a tree-lined Muni median with two tracks) curving into the Embarcadero
+//   to the west; the 715 and 1340 cross streets, the 30 ft alley, the 430 / -470 / 1350 avenues (the 430 one runs onto the Lefty
+//   O'Doul bridge), the road along Mission Rock; the bay, McCovey Cove and the Mission Creek channel as one water polygon with the
+//   seawall (traced), the Lefty O'Doul Bridge (bascule drawn as a through truss, with counterweight housings) and the Fourth Street
+//   bridge; the South Beach marina (7 docks with fingers and boats, instanced), the outer jetty and wave screen, the two pier sheds,
+//   the waterfront promenade, lots, lawns with palms; Mission Rock (park, lawn, lots, 9 towers and blocks, traced as footprints);
+//   about 60 traced footprints in grid axes plus seeded lot infill in the remaining blocks (about 150 more), South Park oval.
+//   The park gets a 3 ft pad (plinth) so that facade and ground meet. The Bay Bridge west span (two suspension spans) stands at the
+//   north edge of the model, ~2,300-2,600 ft from home plate: the real bridge is ~4,500 ft away (outside the 2,500 ft limit), so it is
+//   drawn compressed and only as a landmark; its direction is estimated, not measured on the sheet (it is not on the sheet).
+//   HEIGHTS: estimated, not measured: shadows in the sheet were read against the park (104 ft steel top, shadow about 1 ft per ft;
+//   street shadows give about 45 ft for 5-6 storeys), floor counts of the building type (mid-block 4-7 floors = 45-90 ft, towers
+//   150-190 ft, Mission Rock towers 110-190 ft), and the module's own height checks. Infill buildings are not real footprints.
+//  C MATERIALS: facade brick / stone / precast bands, cream bands and caps; steel (dark blue-grey bands, lattice towers, scoreboard
+//   frames, roof fascia); metalRoof (roof band, dugout roofs, tower and drum roofs); concrete (plinth, quay, bullpen walls, LF block,
+//   dugouts); pavers (walkway); glass (club and press level); gravel (bullpen floors). Merge pass keyed by material kind. The
+//   old flat-colour water mesh was replaced by the shared water (y -0.9). Seat rows keep the seat-row texture.
+//  STILL ESTIMATED at level 5: every surrounding building height and the infill footprints, window colours, tree sizes and positions,
+//   marina dock/boat counts and tilt, lane counts of the minor streets, bridge widths and heights, the Bay Bridge placement, the
+//   west end of the waterfront beyond x = -1,500 and everything outside the wide sheet (no freeway ramps or rail yard were modelled).
 export default {
   config() {
     return {
@@ -87,6 +110,7 @@ export default {
     const N1 = bPts.length - 1;
     const brick = '#9a5c44', brickDk = '#84493a', cream = '#e8dcbc', stone = '#d8cba6', dark = '#241a15', steel = '#3c4b4f', conc = '#b9ae94';
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v3 = new THREE.Vector3(), sc = new THREE.Vector3(1, 1, 1);
+    const mt = (k, c, o) => ctx.mat(k, c, o);                 // library material shorthand (level 5)
     const basic = (c, extra) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, ...extra });
     const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     const lerp = (a, b, t) => a + (b - a) * t;
@@ -273,7 +297,7 @@ export default {
       G.add(lMesh);
 
       // club / suite level: glass band between the lower bowl and the upper deck, with cream mullions
-      const glass = lam('#3d5963');
+      const glass = mt('glass', '#3d5963');
       const A = [], B = [];
       for (let i = iR; i <= iL; i++) { const p = prof[i]; A.push(at3(i, p.dl - 0.3, p.lowTop + 0.6)); B.push(at3(i, p.dl - 0.3, p.h0 - 7.2)); }
       strip(A, B, glass);
@@ -305,13 +329,13 @@ export default {
       const cxz = [-345, -240];
       [[1, 26], [0.78, 44], [0.55, 62]].forEach(([k, hh]) => {
         const sh = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(cxz[0] + (x - cxz[0]) * k, -(cxz[1] + (z - cxz[1]) * k))));
-        add(new THREE.ExtrudeGeometry(sh, { depth: hh, bevelEnabled: false }).rotateX(-Math.PI / 2), lam(k === 1 ? '#254a38' : '#2b5340'));
+        add(new THREE.ExtrudeGeometry(sh, { depth: hh, bevelEnabled: false }).rotateX(-Math.PI / 2), mt('concrete', k === 1 ? '#3a5a48' : '#46664f'));
       });
     }
 
     // ============================ exterior facade ============================
-    const matBrick = lam(brick), matStone = lam(stone), matSteel = lam(steel), matCream = lam(cream);
-    band(0, kArc, 0, 8, 0.6, 0.6, matStone);
+    const matBrick = mt('brick', brick), matStone = mt('stone', stone), matSteel = mt('steel', steel), matCream = mt('precast', cream);
+    band(0, kArc, -3, 8, 0.6, 0.6, matStone);
     band(0, kArc, 8, BH, 0, 0, matBrick);
     band(0, kArc, BH * 0.5, BH * 0.5 + 3, 0, 1.0, matCream);
     // profiled cornice: stepped cream bands (soffit, cyma, fascia, drip cap)
@@ -322,20 +346,20 @@ export default {
     band(0, kArc, BH + 3, TOP, -2, -2, matSteel);
     pband(0, kArc, [[TOP - 3.5, -2], [TOP - 2.5, 0.2], [TOP - 0.5, 0.2], [TOP + 0.2, 1.4], [TOP + 1.2, 1.4], [TOP + 1.2, -2]], matCream);
     // cove-side arcade: cream, 28 ft (RF wall 24 ft + parapet), with plinth, cornice and flat roof
-    band(kArc, Pf.length - 1, 0, 3, 0.6, 0.6, matStone);
+    band(kArc, Pf.length - 1, -3, 3, 0.6, 0.6, matStone);
     band(kArc, Pf.length - 1, 3, AH, 0, 0, matCream);
     band(kArc, Pf.length - 1, AH - 1, AH + 3, 1.5, 2.5, matCream);
     {
       const A = [], B = [];
       for (let k = kArc; k < Pf.length; k++) { const [x, z] = Pf[k], [nx, nz] = Nf[k]; A.push(new THREE.Vector3(x, AH, z)); B.push(new THREE.Vector3(x - nx * 26, AH, z - nz * 26)); }
-      strip(A, B, lam('#8d8470'));
+      strip(A, B, mt('concrete', '#8d8470'));
     }
     // piers + windows (brick part)
     const bayW = 16;
     const nBays = Math.floor(sArc / bayW);
     const bayS = (k) => (k + 0.5) * (sArc / nBays);
     {
-      const piers = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, BH - 9, 2.4), lam(brickDk), nBays + 1);
+      const piers = new THREE.InstancedMesh(new THREE.BoxGeometry(3.4, BH - 9, 2.4), mt('brick', brickDk), nBays + 1);
       // tall window: dark glass, 3 columns of small panes, mullions, a heavier transom at 1/5 height and a cream sill/head
       const wtex = textTexture((g, w, h) => {
         g.fillStyle = '#1b2528'; g.fillRect(0, 0, w, h); g.strokeStyle = '#51625f'; g.lineWidth = 2;
@@ -369,8 +393,8 @@ export default {
     // gate pavilions (brick blocks with cream cap and a dark arched door)
     const gates = [0.06 * sArc, 0.37 * sArc, 0.7 * sArc, 0.93 * sArc];
     {
-      const pav = new THREE.InstancedMesh(new THREE.BoxGeometry(46, BH + 8, 12), lam(brick), gates.length);
-      const cap = new THREE.InstancedMesh(new THREE.BoxGeometry(50, 5, 15), lam(cream), gates.length);
+      const pav = new THREE.InstancedMesh(new THREE.BoxGeometry(46, BH + 8, 12), mt('brick', brick), gates.length);
+      const cap = new THREE.InstancedMesh(new THREE.BoxGeometry(50, 5, 15), mt('precast', cream), gates.length);
       const door = new THREE.InstancedMesh(new THREE.PlaneGeometry(13, 22), basic('#241a15'), gates.length);
       gates.forEach((s, k) => {
         const p = at(s), o = 5;
@@ -416,7 +440,7 @@ export default {
         const body = add(new THREE.CylinderGeometry(15, 15, 54, 24), matBrick, dr); body.position.y = 27;
         [12, 26, 40].forEach((y) => { const b = add(new THREE.CylinderGeometry(15.8, 15.8, 1.6, 24), matCream, dr); b.position.y = y; });
         const cap = add(new THREE.CylinderGeometry(16.6, 16.6, 2.4, 24), matCream, dr); cap.position.y = 55;
-        const rf = add(new THREE.ConeGeometry(14, 6, 24), lam('#2e4a3b'), dr); rf.position.y = 59;
+        const rf = add(new THREE.ConeGeometry(14, 6, 24), mt('metalRoof', '#2e4a3b'), dr); rf.position.y = 59;
       }
       // gate doors (iron grille in an arch) and gate fences in front of each pavilion
       const gTex = textTexture((g, w, h) => {
@@ -459,8 +483,8 @@ export default {
         const a = k * Math.PI / 2; face.position.set(Math.sin(a) * (size / 2 + 0.2), yc, Math.cos(a) * (size / 2 + 0.2)); face.rotation.y = a;
       }
       const eaves = add(new THREE.BoxGeometry(size + 3, 2.4, size + 3), matCream, tw); eaves.position.y = hgt + 1;
-      const roof = add(new THREE.ConeGeometry(size * 0.78, size * 0.42, 4).rotateY(Math.PI / 4), lam('#4d5f57'), tw); roof.position.y = hgt + 2.4 + size * 0.21;
-      const spire = add(new THREE.CylinderGeometry(0.2, 0.5, 7, 6), lam('#2b3a30'), tw); spire.position.y = hgt + size * 0.42 + 5.5;
+      const roof = add(new THREE.ConeGeometry(size * 0.78, size * 0.42, 4).rotateY(Math.PI / 4), mt('metalRoof', '#4d5f57'), tw); roof.position.y = hgt + 2.4 + size * 0.21;
+      const spire = add(new THREE.CylinderGeometry(0.2, 0.5, 7, 6), mt('steel', '#2b3a30'), tw); spire.position.y = hgt + size * 0.42 + 5.5;
       return p;
     };
     let kMain = 0; { let bd2 = 1e9; Pf.forEach(([x, z], k) => { const d = Math.hypot(x + 190, z - 80); if (k <= kArc && d < bd2) { bd2 = d; kMain = k; } }); }
@@ -488,8 +512,8 @@ export default {
         A.push(inner); B.push(new THREE.Vector3().lerpVectors(outerF, outerA, w));
         C.push(at3(i, p.dEnd - 26, p.hTop + 12));
       }
-      strip(A, B, lam('#3a4a40'));                             // roof deck, dark green
-      strip(A, C, lam('#2b3a30'));                             // front fascia
+      strip(A, B, mt('metalRoof', '#3a4a40'));                             // roof deck, dark green
+      strip(A, C, mt('steel', '#2b3a30'));                             // front fascia
       roofA = A; roofB = B;
     }
 
@@ -573,10 +597,10 @@ export default {
       for (const lx of [-46, 46]) bar(sbW(lx, 60, -8), sbW(lx * 1.18, 0, -22), 1.2);
     }
     {
-      const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam('#33392f'), bars.length), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
+      const bm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt('steel', '#33392f'), bars.length), up = new THREE.Vector3(0, 1, 0), d = new THREE.Vector3();
       bars.forEach(([a, b, th], k) => { d.subVectors(b, a); const l = d.length(); q.setFromUnitVectors(up, d.normalize()); m4.compose(v3.addVectors(a, b).multiplyScalar(0.5), q, sc.set(th, l, th)); bm.setMatrixAt(k, m4); });
       G.add(bm);
-      const fr = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam('#2a2f29'), lamps.length), lm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), basic('#46473a'), lamps.length);
+      const fr = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt('steel', '#2a2f29'), lamps.length), lm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), basic('#46473a'), lamps.length);
       // level 3: each bank is a grid of individual lamps (cream boxes) in front of a dark backing, with a catwalk bar below (see bank())
       const lampList = [];
       lamps.forEach(([x, y, z, face, w, h], k) => {
@@ -634,12 +658,12 @@ export default {
       // pale walkway between the arcade and the quay
       const poly = [...Pf.slice(kArc).filter((_, k) => k % 4 === 0), Pf[Pf.length - 1], [255, -254], [295, -170], [345, -54], [389, 53], [415, 115], Pf[kArc]];
       const sh = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
-      const walk = add(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), lam('#d6c9a8')); walk.position.y = 0.25;
+      const walk = add(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), mt('pavers', '#d6c9a8')); walk.position.y = 0.25;
       // quay strip + curb along the seawall
       const A = [], B = [], Cc = [], Dd = [];
       for (const [x, z] of S) { A.push(new THREE.Vector3(x - 30, 0.35, z)); B.push(new THREE.Vector3(x, 0.35, z)); Cc.push(new THREE.Vector3(x, 0.35, z)); Dd.push(new THREE.Vector3(x, 2.4, z)); }
-      strip(A, B, lam('#cdbf9f'));
-      strip(Cc, Dd, lam(conc));
+      strip(A, B, mt('concrete', '#cdbf9f'));
+      strip(Cc, Dd, mt('concrete', conc));
       // rail posts along the seawall
       const pts = [];
       for (let k = 0; k < S.length - 1; k++) { const [x0, z0] = S[k], [x1, z1] = S[k + 1], l = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(l / 14); for (let j = 0; j < n; j++) pts.push([lerp(x0, x1, j / n), lerp(z0, z1, j / n)]); }
@@ -648,23 +672,15 @@ export default {
       G.add(posts);
       { const R0 = [], R1 = []; for (const [x, z] of S) { R0.push(new THREE.Vector3(x - 1, 3.5, z)); R1.push(new THREE.Vector3(x - 1, 3.9, z)); } strip(R0, R1, lam('#2b2723'));
         const R2 = [], R3 = []; for (const [x, z] of S) { R2.push(new THREE.Vector3(x - 1, 2.2, z)); R3.push(new THREE.Vector3(x - 1, 2.5, z)); } strip(R2, R3, lam('#2b2723')); }
-      // water: polygon east of the seawall
-      const wtex = textTexture((g, w, h) => {
-        g.fillStyle = '#58808c'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(232,220,188,0.22)'; g.lineWidth = 2;
-        for (let i = 0; i < 18; i++) { const y = (i + 0.5) * h / 18; g.beginPath(); g.moveTo(10 + (i % 3) * 30, y); g.lineTo(w * 0.4 + (i % 4) * 20, y + 2); g.stroke(); }
-      }, 256, 256);
-      wtex.wrapS = wtex.wrapT = THREE.RepeatWrapping; wtex.repeat.set(0.01, 0.01);
-      const wpoly = [...S, [1100, 175], [1100, -700], [S[0][0], -700]];
-      const wsh = new THREE.Shape(wpoly.map(([x, z]) => new THREE.Vector2(x, -z)));
-      const wg = new THREE.ShapeGeometry(wsh); wg.rotateX(-Math.PI / 2);
-      const water = add(wg, new THREE.MeshLambertMaterial({ map: wtex })); water.position.y = 0.12;
+      // seawall face from the ground to the quay (level 5; the water itself is built with the surroundings at the end)
+      { const W0 = [], W1 = []; for (const [x, z] of S) { W0.push(new THREE.Vector3(x, -3, z)); W1.push(new THREE.Vector3(x, 0.35, z)); } strip(W0, W1, mt('concrete', '#8f8a7c')); }
       // boats: two kayaks and a small motor boat
       const dirS = (() => { const [x0, z0] = S[3], [x1, z1] = S[4]; const l = Math.hypot(x1 - x0, z1 - z0); return [(x1 - x0) / l, (z1 - z0) / l]; })();
       const en = [-dirS[1], dirS[0]]; if (en[0] < 0) { en[0] = -en[0]; en[1] = -en[1]; }
       const rot = Math.atan2(dirS[0], dirS[1]);
       const boat = (k, t, ang, kind) => {
         const [x0, z0] = S[3]; const s = k * 60 - 40;
-        const g = new THREE.Group(); G.add(g); g.position.set(x0 + dirS[0] * s + en[0] * t, 0.5, z0 + dirS[1] * s + en[1] * t); g.rotation.y = rot + ang;
+        const g = new THREE.Group(); G.add(g); g.position.set(x0 + dirS[0] * s + en[0] * t, -0.4, z0 + dirS[1] * s + en[1] * t); g.rotation.y = rot + ang;
         if (kind === 'kayak') {
           const h = add(new THREE.CylinderGeometry(0.9, 0.9, 11, 8).rotateX(Math.PI / 2), lam('#d6b25a'), g); h.scale.set(1, 0.55, 1); h.position.y = 0.5;
         } else {
@@ -713,8 +729,8 @@ export default {
       const face = (w, h, tx, lx, ly, lz) => {   // blank panel facing the field
         const m = add(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tx, side: THREE.DoubleSide }), sb); m.position.set(lx, ly, lz); return m;
       };
-      const dk = '#1d2a24', trim = lam('#2c4636');
-      const back = add(new THREE.BoxGeometry(104, 70, 8), lam(dk), sb); back.position.set(0, 60, -6);        // back structure behind the faces
+      const dk = '#1d2a24', trim = mt('steel', '#2c4636');
+      const back = add(new THREE.BoxGeometry(104, 70, 8), mt('steel', dk), sb); back.position.set(0, 60, -6);        // back structure behind the faces
       const mainB = add(new THREE.BoxGeometry(66, 34, 4), trim, sb); mainB.position.set(0, 74, 0);
       face(63, 31, grid(12, 6, '#27373a', '#111a1c'), 0, 74, 2.1);
       for (const sg of [-1, 1]) {
@@ -723,8 +739,8 @@ export default {
       }
       const sec = add(new THREE.BoxGeometry(56, 22, 4), trim, sb); sec.position.set(0, 39, 0);                   // lower secondary board
       face(53, 19, grid(10, 4, '#27373a', '#111a1c'), 0, 39, 2.1);
-      const cor = add(new THREE.BoxGeometry(98, 2.4, 7), lam(cream), sb); cor.position.set(0, 94.4, -1);          // top cornice
-      const sill = add(new THREE.BoxGeometry(70, 1.4, 6), lam(cream), sb); sill.position.set(0, 56.4, 0.5);       // sill under the main face
+      const cor = add(new THREE.BoxGeometry(98, 2.4, 7), mt('precast', cream), sb); cor.position.set(0, 94.4, -1);          // top cornice
+      const sill = add(new THREE.BoxGeometry(70, 1.4, 6), mt('precast', cream), sb); sill.position.set(0, 56.4, 0.5);       // sill under the main face
       const walk = add(new THREE.BoxGeometry(76, 0.5, 6), lam('#33392f'), sb); walk.position.set(0, 52.5, 3);     // catwalk between the boards
       const wr = add(new THREE.BoxGeometry(76, 0.4, 0.4), lam('#33392f'), sb); wr.position.set(0, 55.6, 5.8);
       // clock on a mast, with a half-round crown truss behind it
@@ -751,7 +767,7 @@ export default {
     //    Position along the foul line from zone_home: roofs centered ~65-70 ft out from the plate on both lines, ~52 ft long, ~9 ft wide.
     const dugIdx = [];
     {
-      const roofM = lam('#3a4a40'), faceM = basic('#120e0b');
+      const roofM = mt('metalRoof', '#3a4a40'), faceM = basic('#120e0b');
       [-1, 1].forEach((sg) => {
         let bi = 2, bd = 1e9;
         for (let i = 2; i < N1 - 2; i++) {
@@ -765,7 +781,7 @@ export default {
         if (tz * -nx + -tx * -nz < 0) { tx = -tx; tz = -tz; }       // local +x must point toward the field (-normal)
         const g = new THREE.Group(); G.add(g);
         g.position.set(px + nx * 3.2, 0, pz + nz * 3.2); g.rotation.y = Math.atan2(tx, tz);
-        const body = add(new THREE.BoxGeometry(9, 5.4, 52), lam('#c8bd9c'), g); body.position.y = 2.7;
+        const body = add(new THREE.BoxGeometry(9, 5.4, 52), mt('concrete', '#c8bd9c'), g); body.position.y = 2.7;
         const roof = add(new THREE.BoxGeometry(10.2, 0.8, 53.2), roofM, g); roof.position.y = 5.6;
         const hole = add(new THREE.PlaneGeometry(46, 2.6), faceM, g); hole.rotation.y = Math.PI / 2; hole.position.set(4.6, 2.5, 0);
         const rail = add(new THREE.BoxGeometry(0.4, 0.4, 50), lam('#d8cfae'), g); rail.position.set(4.8, 4.6, 0);
@@ -794,13 +810,13 @@ export default {
     // -- bullpens beyond the center-field wall, either side of the open garden (zone_center: gray pens with mound clumps)
     {
       const pens = [{ x0: -84, x1: -50, z0: -444, z1: -398 }, { x0: 72, x1: 104, z0: -446, z1: -400 }];
-      const wallBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam('#2c4636'), pens.length * 3);
+      const wallBox = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt('concrete', '#3a5a48'), pens.length * 3);
       const moundM = new THREE.InstancedMesh(new THREE.CylinderGeometry(3.2, 4.4, 1, 12), lam('#a8745a'), pens.length * 2);
       const plateM = new THREE.InstancedMesh(new THREE.BoxGeometry(1.3, 0.12, 1.3), lam('#f2ecd8'), pens.length * 2);
       let wk = 0, mk = 0;
       pens.forEach(({ x0, x1, z0, z1 }) => {
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, w = x1 - x0, d = z1 - z0;
-        const floor = add(new THREE.BoxGeometry(w, 0.4, d), lam('#8b6a50')); floor.position.set(cx, 0.2, cz);
+        const floor = add(new THREE.BoxGeometry(w, 0.4, d), mt('gravel', '#8b6a50')); floor.position.set(cx, 0.2, cz);
         // fence/wall: back and both sides, 4.5 ft; the field-side wall is the outfield wall itself
         [[cx, z0, w, 0.8], [x0, cz, 0.8, d], [x1, cz, 0.8, d]].forEach(([x, z, sx, sz]) => { m4.compose(v3.set(x, 2.5, z), q.identity(), sc.set(sx, 4.6, sz)); wallBox.setMatrixAt(wk++, m4); });
         // two pitching mounds with plates, side by side along the width
@@ -811,7 +827,7 @@ export default {
         }
         // bench with a small roof along the back wall
         const bench = add(new THREE.BoxGeometry(w * 0.6, 0.6, 1.6), lam('#5b4a38')); bench.position.set(cx, 1.7, z0 + 1.6);
-        const bro = add(new THREE.BoxGeometry(w * 0.7, 0.4, 5), lam('#3a4a40')); bro.position.set(cx, 6.6, z0 + 2.4);
+        const bro = add(new THREE.BoxGeometry(w * 0.7, 0.4, 5), mt('metalRoof', '#3a4a40')); bro.position.set(cx, 6.6, z0 + 2.4);
       });
       sc.set(1, 1, 1);
       G.add(wallBox); G.add(moundM); G.add(plateM);
@@ -882,7 +898,7 @@ export default {
     { const p = prof[iu], d = p.d0 + (p.dEnd - p.d0) * 0.6; setView('upper', at3(iu, d, deckY(iu, d) + 4.5), [0, 0, -150], 'Upper Deck'); }
     setView('cove', [575, 105, 140], [215, 24, -30], 'Kayak in the Cove');
     setView('glove', [70, 6, -250], [gR * Math.sin(gA), gTop + 8, -gR * Math.cos(gA)], 'Left-Field Bleachers', { walk: true });
-    setView('plaza', [pMain.x + pMain.nx * 190, 16, pMain.z + pMain.nz * 190], [pMain.x, 70, pMain.z], 'Clock Tower Plaza');
+    { const pc = at(sMain + 6); setView('plaza', [pc.x + pc.nx * 74, 10, pc.z + pc.nz * 74], [pMain.x, 52, pMain.z], 'Clock Tower Plaza'); }
 
     // ============================ level 3: merge pass (draw-call budget) ============================
     // Every plain mesh this module added is baked into G space and merged per material; multi-material sweeps are split
@@ -891,7 +907,7 @@ export default {
       G.updateMatrixWorld(true);
       const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), nm = new THREE.Matrix3(), mm = new THREE.Matrix4();
       const buckets = new Map(), kill = [];
-      const keyOf = (m) => [m.type, m.color ? m.color.getHexString() : '', m.side, m.transparent ? m.opacity : 1, m.map ? m.map.uuid : '', m.depthWrite, m.vertexColors ? 1 : 0].join('|');
+      const keyOf = (m) => [m.type, m.userData.kind || '', m.roughness, m.metalness, m.color ? m.color.getHexString() : '', m.side, m.transparent ? m.opacity : 1, m.map ? m.map.uuid : '', m.depthWrite, m.vertexColors ? 1 : 0].join('|');
       G.traverse((o) => {
         if (pre.has(o) || !o.isMesh) return;
         if (o.isInstancedMesh) { if (!Array.isArray(o.material)) o.geometry.clearGroups(); return; }
@@ -920,6 +936,252 @@ export default {
         g.setAttribute('position', new THREE.Float32BufferAttribute(bk.pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(bk.nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(bk.uv, 2));
         G.add(new THREE.Mesh(g, bk.m));
       });
+    }
+
+    // ====================================================================================================================
+    // LEVEL 5: surroundings (built after the merge pass above, so ctx.tools.env geometry is left to the shared merge)
+    // ====================================================================================================================
+    {
+      const E = tools.env, SU = () => parts.surroundings;
+      const S2 = Math.SQRT1_2;
+      // SoMa grid frame: p runs along the south-east axis, q' toward the south-west; both at 45 degrees to the model axes
+      const PQ = (p, q) => [(p - q) * S2, (p + q) * S2];
+      const RC = (p0, q0, p1, q1) => [PQ(p0, q0), PQ(p1, q0), PQ(p1, q1), PQ(p0, q1)];
+      const inSheet = (p, q) => { const [x, z] = PQ(p, q); return x > -1540 && x < 1640 && z > -2190 && z < 1790; };
+      let seed = 1234; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+      const spline = (pts, step = 20) => {                         // Catmull-Rom through pts, sampled about every `step` ft
+        const out = [pts[0]];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const a = pts[Math.max(0, i - 1)], b = pts[i], c = pts[i + 1], d = pts[Math.min(pts.length - 1, i + 2)];
+          const L = Math.hypot(c[0] - b[0], c[1] - b[1]), n = Math.max(1, Math.ceil(L / step));
+          for (let j = 1; j <= n; j++) {
+            const t = j / n, t2 = t * t, t3 = t2 * t;
+            out.push([0, 1].map((k) => 0.5 * (2 * b[k] + (-a[k] + c[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * t3)));
+          }
+        }
+        return out;
+      };
+      const stripPoly = (pts, w) => {                              // thin polygon around a polyline
+        const L = [], Rr = [];
+        pts.forEach((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; L.push([q[0] - dz / l * w / 2, q[1] + dx / l * w / 2]); Rr.push([q[0] + dz / l * w / 2, q[1] - dx / l * w / 2]); });
+        return [...L, ...Rr.reverse()];
+      };
+      const pqLine = (arr) => arr.map(([p, q]) => PQ(p, q));
+      const WATER_Y = -0.9;
+
+      E.ground(2500);
+
+      // ------------------------------------------------------------------------------------------------ water
+      // San Francisco Bay, McCovey Cove (China Basin) and the Mission Creek channel as one polygon (traced on wide_survey)
+      {
+        const S = [[68, -640], [132, -500], [186, -385], [255, -254], [295, -170], [345, -54], [389, 53], [415, 115], [430, 190]];
+        const chanW = pqLine([[438, -170], [800, -215], [1200, -262], [1750, -340]]).map(([x, z]) => [x, z]);
+        const chanE = pqLine([[612, -477], [799, -474], [1011, -473], [1216, -480], [1750, -478]]);
+        const wpoly = [[-2600, -2600], [2600, -2600], [2600, -708], [616, -708], [612, -300], [606, 5], [700, 48], ...chanE.slice(0, 1).map(() => [770, 95]), ...chanE.slice(1), ...chanW.slice().reverse(), ...S.slice().reverse(), [68, -708], [-2600, -708]];
+        E.area(wpoly, 'water', { y: WATER_Y, color: '#4f7077' });
+        // water-edge: Mission Rock shore riprap strip along x ~ 606..640
+        E.area([[606, -700], [645, -700], [648, -10], [606, 5]], 'gravel', { y: -2.2, color: '#8b8678' });
+      }
+
+      // ------------------------------------------------------------------------------------------------ park pad and promenade
+      {
+        const ring = []; for (let k = 0; k <= kArc; k += 3) ring.push([Pf[k][0] + Nf[k][0] * 62, Pf[k][1] + Nf[k][1] * 62]);
+        ring.push([Pf[kArc][0] + Nf[kArc][0] * 62, Pf[kArc][1] + Nf[kArc][1] * 62]);
+        const pad1 = [...ring, ...Pf.slice(kArc).filter((_, k) => k % 4 === 0), Pf[Pf.length - 1], [150, -500], [-150, -500]];
+        const padPlate = (poly, hTop) => {
+          const sh = new THREE.Shape(poly.map(([x, z]) => new THREE.Vector2(x, -z)));
+          const g = new THREE.ExtrudeGeometry(sh, { depth: hTop + 3, bevelEnabled: false }); g.rotateX(-Math.PI / 2); g.translate(0, -3, 0);
+          add(g, mt('concrete', '#a9a08d'));
+        };
+        padPlate(pad1, -0.15);
+        const walkP = [...Pf.slice(kArc).filter((_, k) => k % 4 === 0), Pf[Pf.length - 1], [255, -254], [295, -170], [345, -54], [389, 53], [415, 115], Pf[kArc]];
+        padPlate(walkP, 0.2);
+        // strip of paving between the pad and the boulevard, the Giants' offices and the quay
+        E.area(RC(-520, 90, 470, 245), 'plaza', { y: -2.2, color: '#b9ae98' });
+        // promenade and parking north of the park (South Beach waterfront)
+        E.area([[-1500, -712], [66, -712], [66, -652], [-1500, -652]], 'plaza', { y: -2.2, color: '#b8ae9a' });
+        E.area([[-670, -570], [-330, -570], [-330, -500], [-300, -440], [-460, -410], [-670, -420]], 'parking', { y: -2.3 });
+        E.area([[-360, -660], [-150, -660], [-150, -610], [-360, -610]], 'parking', { y: -2.3 });
+        E.area([[-300, -515], [-160, -445], [-200, -412], [-310, -440]], 'parking', { y: -2.3 });
+        E.area([[-1090, -648], [-800, -650], [-700, -560], [-640, -450], [-760, -430], [-860, -470], [-1000, -540], [-1090, -600]], 'lawn', { y: -2.3 });
+        E.area([[-800, -540], [-740, -540], [-740, -480], [-800, -480]], 'pavers', { y: -2.2, color: '#6d8190' });  // round playground basin
+        E.buildings([
+          [[[-665, -622], [-490, -622], [-490, -566], [-665, -566]], 30, { mat: 'metalRoof', color: '#8b9a9e', roofMat: 'metalRoof', roofColor: '#7f8d92' }],
+          [[[-410, -450], [-300, -450], [-300, -400], [-410, -400]], 24, { mat: 'concrete', color: '#b3a58b' }],
+          [[[-540, -430], [-480, -430], [-480, -380], [-540, -380]], 22, { mat: 'brick', color: '#9a5c44' }],
+        ]);
+        // palms along the promenade and the walkway, trees in the lots
+        E.treeRow([[-520, -652], [30, -652]], 38, { kind: 'palm', size: 34, seed: 11, offset: 8 });
+        E.treeRow([[-480, -460], [-300, -545], [-230, -600]], 30, { kind: 'palm', size: 32, seed: 12 });
+        E.treeRow(S.slice(3, 8), 46, { kind: 'palm', size: 30, seed: 13, offset: 44 });
+        E.treeRow([[-690, -420], [-330, -420]], 34, { kind: 'deciduous', size: 26, seed: 14 });
+        E.treeRow([[-1000, -520], [-800, -470]], 30, { kind: 'deciduous', size: 30, seed: 15 });
+      }
+
+      // ------------------------------------------------------------------------------------------------ streets (grid frame)
+      {
+        const BL = spline(pqLine([[-1560, 722], [-1500, 680], [-1400, 615], [-1300, 525], [-1200, 432], [-1000, 360], [-800, 318], [-500, 312], [0, 312], [900, 316], [1900, 322]]), 25);
+        E.road(BL, 148, { lanes: 6, sidewalk: 12, lines: false });
+        // median with Muni tracks (two tracks) and a line of trees each side
+        const MED = spline(pqLine([[-1560, 722], [-1500, 680], [-1400, 615], [-1300, 525], [-1200, 432], [-1000, 360], [-800, 318], [-500, 312], [0, 312], [900, 316], [1900, 322]]), 25);
+        E.area(stripPoly(MED, 42), 'sidewalk', { y: -1.7, color: '#a89f8b' });
+        E.rail(MED, { tracks: 2, y: -1.6 });
+        const off = (pts, o) => pts.map((q, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [q[0] - dz / l * o, q[1] + dx / l * o]; });
+        for (const o of [-28, 28]) E.treeRow(off(MED, o), 32, { kind: 'deciduous', size: 30, seed: 21 + o });
+        E.lamps(off(MED, 0).filter((_, i) => i % 4 === 0), { height: 30, seed: 5 });
+        // cross streets and avenues
+        E.road(pqLine([[-1170, 715], [-450, 715], [1900, 715]]), 58, { lanes: 4 });
+        E.road(pqLine([[-1100, 1340], [1900, 1340]]), 82, { lanes: 6, sidewalk: 12 });
+        E.road(pqLine([[-455, 1005], [420, 1005]]), 30, { lanes: 2, sidewalk: 8 });
+        E.road(pqLine([[440, 45], [1330, 45]]), 40, { lanes: 2, sidewalk: 14 });
+        E.road(pqLine([[-470, 385], [-470, 1900]]), 56, { lanes: 4 });
+        E.road(pqLine([[430, 1900], [430, -135]]), 64, { lanes: 4 });
+        E.road(pqLine([[1350, 1500], [1350, -255]]), 84, { lanes: 6, sidewalk: 12 });
+        E.road(pqLine([[-810, 1700], [-810, 725]]), 34, { lanes: 2, sidewalk: 8 });
+        E.road(pqLine([[-1170, 720], [-1100, 600], [-1020, 440]]), 36, { lanes: 2, sidewalk: 8 });
+        // roads of the Mission Rock side (axis aligned in the model)
+        E.road([[790, 32], [900, 34], [1400, 46]], 56, { lanes: 4, sidewalk: 12 });
+        E.road([[1075, -520], [1075, 20]], 40, { lanes: 2, sidewalk: 12 });
+        E.road([[728, -430], [734, -150], [738, 24]], 20, { lanes: 2, sidewalk: 6 });
+        // lines of street trees on the avenues
+        for (const [pp, q0, q1, o] of [[-470, 420, 1500, 36], [430, 60, 1500, 40], [1350, -200, 1100, 50]]) {
+          for (const sg of [-1, 1]) E.treeRow(pqLine([[pp + sg * o, q0], [pp + sg * o, q1]]), 36, { kind: 'deciduous', size: 28, seed: 31 + pp + sg });
+        }
+        for (const q of [715, 1340]) for (const sg of [-1, 1]) E.treeRow(pqLine([[-400, q + sg * 38], [1500, q + sg * 38]]), 40, { kind: 'deciduous', size: 26, seed: 41 + q + sg });
+      }
+
+      // ------------------------------------------------------------------------------------------------ bridges
+      // Lefty O'Doul (Third Street) bridge: rolling-lift bascule, drawn as a through truss, with its counterweight housings
+      E.bridge([[432, 188], [790, 26]], { type: 'truss', width: 70, height: 3.5, trussHeight: 24, color: '#4d5a58', y: -3, surfaceColor: '#6f6d67' });
+      E.buildings([
+        [[[428, 200], [456, 214], [446, 238], [418, 224]], 44, { mat: 'steel', color: '#4d5a58' }],
+        [[[ 405, 176], [433, 190], [423, 214], [395, 200]], 44, { mat: 'steel', color: '#4d5a58' }],
+      ]);
+      // Fourth Street bridge over the same channel
+      E.bridge(pqLine([[1350, -262], [1350, -490]]), { type: 'truss', width: 80, height: 3.5, trussHeight: 20, color: '#555f5c', y: -3 });
+      // Bay Bridge, west span (suspension). Real position is ~4,500 ft north-north-west of home plate, beyond the model's 2,500 ft limit;
+      // it is drawn compressed, as a distant landmark at the north edge: two suspension spans meeting at a central anchorage.
+      E.bridge([[-1750, -1720], [-300, -2060]], { type: 'suspension', width: 64, height: 120, towerHeight: 210, color: '#6f7a78', towerColor: '#77807e', y: -3 });
+      E.bridge([[-300, -2060], [1250, -2330]], { type: 'suspension', width: 64, height: 120, towerHeight: 210, color: '#6f7a78', towerColor: '#77807e', y: -3 });
+
+      // ------------------------------------------------------------------------------------------------ marina, piers, jetties
+      {
+        const cols = [[-960, -1470], [-790, -1480], [-660, -1485], [-510, -1490], [-385, -1495], [-245, -1480], [-115, -1365]];
+        const tilt = 0.068, zb = -712;
+        const fin = [], boat = [], bcol = [];
+        const m4b = new THREE.Matrix4(), qb = new THREE.Quaternion(), eb = new THREE.Euler(), vb = new THREE.Vector3(), sb2 = new THREE.Vector3();
+        const palette = ['#e8e2d2', '#dcd6c4', '#c9d0cf', '#e8e2d2', '#b8c4c8', '#d9cfae', '#e8e2d2'];
+        cols.forEach(([xb, zt]) => {
+          const xt = xb - tilt * (zb - zt), len = zb - zt, ang = Math.atan2(xt - xb, zt - zb);
+          E.area(stripPoly([[xb, zb], [xt, zt]], 5), 'pavers', { y: -0.5, color: '#9a9484' });
+          const n = Math.floor(len / 26);
+          for (let i = 1; i < n; i++) {
+            const t = i / n, cx = xb + (xt - xb) * t, cz = zb + (zt - zb) * t;
+            for (const sg of [-1, 1]) {
+              const fx = cx + Math.cos(ang) * sg * 17, fz = cz - Math.sin(ang) * sg * 17;
+              qb.setFromEuler(eb.set(0, ang + Math.PI / 2, 0)); m4b.compose(vb.set(fx, -0.4, fz), qb, sb2.set(1, 0.4, 2.4)); fin.push(m4b.clone());
+              // boats on both sides of each finger
+              for (const sd of [-1, 1]) if (rnd() > 0.12) {
+                const bx = fx + Math.sin(ang) * sd * 8, bz = fz + Math.cos(ang) * sd * 8, bl = 16 + rnd() * 14;
+                qb.setFromEuler(eb.set(0, ang + Math.PI / 2, 0)); m4b.compose(vb.set(bx, 0.2, bz), qb, sb2.set(bl, 2.6 + rnd() * 1.5, 5.2)); boat.push(m4b.clone()); bcol.push(palette[Math.floor(rnd() * palette.length)]);
+              }
+            }
+          }
+        });
+        const mk = (list, kind, color, cols2) => {
+          const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), mt(kind, color), list.length);
+          list.forEach((m, k) => { im.setMatrixAt(k, m); if (cols2) im.setColorAt(k, new THREE.Color(cols2[k])); });
+          im.instanceMatrix.needsUpdate = true; im.userData.envInst = true; SU().add(im);
+        };
+        if (!low) { mk(fin, 'wood', '#8a7a62'); mk(boat, 'matte', '#ffffff', bcol); }
+        // outer jetty and wave screen, pier sheds
+        E.area(stripPoly([[8, -1335], [8, -708]], 12), 'pavers', { y: -0.5, color: '#8b8576' });
+        E.area(stripPoly([[-1317, -1580], [-250, -1640], [-60, -1560], [80, -1365]], 14), 'pavers', { y: -0.5, color: '#8b8576' });
+        E.buildings([
+          [[[-1305, -1280], [-1135, -1280], [-1135, -690], [-1305, -690]], 34, { mat: 'concrete', color: '#aaa493', roofMat: 'metalRoof', roofColor: '#8a8f86' }],
+          [[[774, -1403], [1188, -1434], [1219, -855], [1001, -722], [867, -753]], 42, { mat: 'concrete', color: '#b5aea0', roofMat: 'metalRoof', roofColor: '#d8d6cc' }],
+        ]);
+      }
+
+      // ------------------------------------------------------------------------------------------------ Mission Bay / Mission Rock (traced in model axes)
+      {
+        E.area([[650, -700], [860, -700], [850, -400], [640, -380], [640, -520]], 'lawn', { y: -2.3 });
+        E.area([[748, -690], [830, -690], [830, -560], [748, -560]], 'gravel', { y: -2.2, color: '#a39a88' });
+        E.area([[1200, -700], [1400, -700], [1400, -440], [1200, -440]], 'parking', { y: -2.3 });
+        E.area([[920, -640], [1060, -640], [1060, -480], [920, -480]], 'plaza', { y: -2.2 });
+        E.buildings([
+          [[[840, -410], [1040, -410], [1040, -290], [840, -290]], 150, { color: '#a4a49c' }],
+          [[[1030, -485], [1230, -485], [1230, -400], [1030, -400]], 110, { color: '#b2ab98' }],
+          [[[1070, -260], [1350, -260], [1350, -40], [1070, -40]], 115, { color: '#a9a69b' }],
+          [[[985, -170], [1065, -170], [1065, -35], [985, -35]], 190, { color: '#8a4a3a', base: { mat: 'brick', height: 20, color: '#8a4a3a' } }],
+          [[[800, -160], [985, -160], [985, -40], [800, -40]], 90, { color: '#b6ac98' }],
+          [[[900, 70], [1050, 60], [1130, 150], [1100, 250], [1000, 200], [910, 130]], 95, { color: '#b1ab9c' }],
+          [[[1160, 40], [1340, 40], [1340, 180], [1180, 180]], 110, { color: '#aeb0a8' }],
+          [[[1140, 260], [1270, 230], [1360, 420], [1380, 490], [1250, 490], [1160, 340]], 100, { color: '#b9b2a0' }],
+          [[[1400, 70], [1560, 70], [1560, 230], [1400, 230]], 95, { color: '#a8a395' }],
+        ]);
+        E.treeRow([[900, -300], [900, 20]], 34, { kind: 'deciduous', size: 26, seed: 51 });
+        E.treeRow([[690, -380], [700, -20]], 30, { kind: 'deciduous', size: 22, seed: 52 });
+        E.treeRow([[790, 60], [1380, 76]], 40, { kind: 'deciduous', size: 24, seed: 53, offset: 40 });
+      }
+
+      // ------------------------------------------------------------------------------------------------ city blocks (grid frame)
+      {
+        const B = [];                                                            // [p0, q0, p1, q1, height, opts]
+        // traced, next to the park and along the boulevard (tops read from shadows against the park's 104 ft steel top, about 1 ft per ft)
+        const T = [
+          [-300, 400, -210, 675, 70], [-200, 405, -40, 530, 80], [-200, 550, -40, 675, 65], [-30, 405, 100, 675, 85], [100, 405, 230, 600, 80],
+          [235, 410, 350, 530, 70], [110, 620, 350, 675, 45], [-660, 400, -510, 660, 70], [-640, 410, -530, 560, 175, { color: '#b5ad99' }],
+          [-450, 490, -310, 540, 55], [-445, 555, -310, 675, 60], [-800, 480, -520, 700, 90],
+          [280, -30, 390, 140, 55], [200, -160, 290, -30, 38], [-770, 80, -610, 200, 28], [-900, -80, -760, 70, 32],
+          [465, 420, 860, 500, 85], [465, 590, 860, 680, 85], [465, 500, 570, 590, 85],
+          [900, 420, 1300, 500, 90], [900, 600, 1300, 680, 90], [900, 500, 940, 600, 90], [1200, 500, 1300, 600, 90],
+          [485, 80, 680, 250, 90], [680, 80, 900, 125, 90], [680, 190, 900, 250, 90], [880, 125, 900, 190, 90], [935, 80, 1300, 250, 90],
+          [1375, 100, 1490, 270, 170, { color: '#b9b3a2' }],
+          [510, -80, 1285, 25, 95, { color: '#c5bba5' }], [560, -250, 1330, -95, 60, { color: '#bdb5a0' }],
+          [-1340, 740, -1110, 940, 75], [-1070, 745, -800, 910, 75], [-1340, 420, -1100, 660, 70], [-1060, 590, -820, 660, 70],
+          [-440, 750, -300, 1000, 65, { mat: 'concrete', color: '#a79f8d' }],
+        ];
+        T.forEach(([p0, q0, p1, q1, h, o]) => B.push([RC(p0, q0, p1, q1), h, o || {}]));
+        // procedural infill of the remaining blocks: lots of 110-210 ft along p, one or two rows deep, seeded heights
+        const blocks = [[-455, 745, 410, 1300], [-455, 1380, 410, 1700], [440, 745, 1330, 1300], [440, 1380, 1330, 1700], [-1100, 745, -820, 1300], [-1100, 1380, -480, 1700], [1360, 420, 1800, 1300], [-1500, 1000, -1100, 1300]];
+        const taken = (poly) => { let c = [0, 0]; poly.forEach(([x, z]) => { c[0] += x / 4; c[1] += z / 4; }); return c; };
+        for (const [bp0, bq0, bp1, bq1] of blocks) {
+          const rows = bq1 - bq0 > 330 ? 2 : 1, dq = (bq1 - bq0 - 12) / rows;
+          for (let r = 0; r < rows; r++) {
+            let p = bp0 + 6;
+            while (p < bp1 - 40) {
+              const w = Math.min(bp1 - 6 - p, 110 + rnd() * 100), qa = bq0 + 6 + r * dq, qb = qa + dq - 8 - rnd() * 14;
+              const poly = RC(p, qa, p + w - 8, qb), c = taken(poly);
+              const pc = (c[0] + c[1]) * S2, qc = (c[1] - c[0]) * S2;
+              if (inSheet(p, qa) && inSheet(p + w, qb) && !(c[0] > 15 && c[0] < 500 && c[1] > -700 && c[1] < 175 && false)) {
+                const r0 = rnd(), h = r0 < 0.12 ? 110 + rnd() * 70 : r0 < 0.55 ? 62 + rnd() * 24 : 34 + rnd() * 24;
+                const o = rnd() < 0.18 ? { mat: 'brick', color: ['#9a5c44', '#8d5a47', '#a66a50'][Math.floor(rnd() * 3)], floor: 12 } : rnd() < 0.15 ? { mat: 'concrete', color: '#aaa393' } : {};
+                B.push([poly, h, o]);
+              }
+              p += w;
+            }
+          }
+        }
+        // South Park: oval lawn with a ring road
+        const oval = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; oval.push(PQ(-15 + 285 * Math.cos(a), 1715 + 112 * Math.sin(a))); }
+        const ovalIn = oval.map(([x, z]) => [x * 0.93 + 0, z * 0.93]);
+        E.area(oval.map(([x, z]) => [x, z]), 'lawn', { y: -2.2 });
+        let list = B.filter((b) => { const c = taken(b[0]); return inSheet((c[0] + c[1]) * S2, (c[1] - c[0]) * S2); });
+        if (low) list = list.filter((b) => b[1] >= 85 || Math.abs((b[0][1][0] - b[0][0][0]) * (b[0][2][1] - b[0][1][1])) > 40000);
+        E.buildings(list);
+        // trees in South Park
+        const sp = []; for (let k = 0; k < 60; k++) { const a = rnd() * 6.283, rr = Math.sqrt(rnd()); sp.push(PQ(-15 + 255 * rr * Math.cos(a), 1715 + 95 * rr * Math.sin(a))); }
+        E.trees(sp, { kind: 'deciduous', size: 36, seed: 61 });
+        // tennis courts and pools are small: courts as pavers
+        E.area(RC(-1040, 950, -910, 1040), 'pavers', { y: -2.2, color: '#5d7a86' });
+      }
+
+      // ------------------------------------------------------------------------------------------------ views
+      ctx.views.district = { pos: [-1250, 1500, 1150], look: [120, 0, -100], orbit: true, label: 'Neighborhood' };
+      ctx.views.district.dir = new THREE.Vector3(...ctx.views.district.look).sub(new THREE.Vector3(...ctx.views.district.pos)).normalize();
+      ctx.views.bridge = { pos: [818, 9, 24], look: [430, 26, 190], label: 'O\u2019Doul Bridge' };
+      ctx.views.bridge.dir = new THREE.Vector3(...ctx.views.bridge.look).sub(new THREE.Vector3(...ctx.views.bridge.pos)).normalize();
     }
   },
 };

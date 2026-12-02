@@ -88,7 +88,21 @@ Limits of levels 3 and 4:
 - The satellite image of Globe Life Field cuts off the south edge of the building. That edge comes from text sources.
 - Sutter Health Park shows only the 2025 board in right-center. The old center-field board was taken down in 2025.
 - No team marks, sponsor names, statues, mascots, or brand shapes. Boards are blank. Some parks show the ballpark name as plain text where the real facade has it. Two park features stay in simple form: the apple at Citi Field (a plain red sphere) and the crown on Kauffman Stadium's scoreboard (a plain crown with no letters).
-- `briefs/level3/` holds the worker briefs (`brief_level4.md` and `brief_photos.md` for level 4). `tools/level3/` holds the scripts for tiles, sheets, and stats. The scripts use the paths of the work session; change the paths before you use them again. The photographs are not in the project folder or the repository.
+### Level 5: surroundings, light, materials, and 12 former ballparks (November 2026)
+
+- **Light and shadows:** an afternoon sun, sky light, and soft shadows on iPads and computers. Phones get the sun but no shadow map.
+- **Materials:** 18 real materials (brick, stone, precast, concrete, glass, steel, metal roof, membrane, and others). The textures are drawn in code and sized in real feet. No image files are used.
+- **Surroundings:** each park shows its streets, highways, rail lines, rivers, bridges, buildings, lots, and trees out to about 1,500 to 2,500 ft. The new **Neighborhood** view shows the park and its district. Examples: the elevated 4 train at Yankee Stadium, the rooftop bleachers at Wrigley Field, the Mass Pike trench at Fenway Park, the Clemente Bridge at PNC Park, the Gateway Arch at Busch Stadium.
+- **Former ballparks:** 12 former parks now have full models in their final form, with the city around them at that time: Ebbets Field (1957), Polo Grounds (1963), Forbes Field (1970), Tiger Stadium (1999), Yankee Stadium (1976-2008 form), Crosley Field (1970), Shibe Park (1970), Comiskey Park (1990), Sportsman's Park (1966), Griffith Stadium (1961), Shea Stadium (2008), and the Astrodome (1999). Open them from the timeline.
+- **Budgets:** iPad and computer at most 800 draw calls and 1,000,000 triangles per park; phone at most 250 draw calls and 90,000 triangles. On computers the largest are Rate Field (396,743 triangles) and Citizens Bank Park (296 draw calls). On phones, Yankee Stadium (89,318 triangles) and Globe Life Field (243 draw calls) are closest to the limits.
+
+Limits of level 5:
+
+- Building heights around the parks come from satellite shadows and floor counts (accuracy about 20 to 30 percent). Footprints are traced to about 20 to 30 ft.
+- Landmarks beyond the satellite image are placed on their true bearing but brought in to about 2,400 ft and scaled down, so they show in the view (for example the Bay Bridge, the Capitol dome, downtown skylines). Some landmarks are too far and are not built: the Unisphere, the Coronado Bridge, AT&T Stadium, and Yankee Stadium as seen from the Polo Grounds.
+- Former parks: the streets come from today's satellite image; the buildings of that time come from historical photographs and are estimated. Orientation and home plate position have an accuracy of about 50 to 100 ft. Sportsman's Park had only five photographs, so its facade is generic brick.
+- The first view after a park opens takes about 2 seconds longer, because the new materials compile.
+- `briefs/level3/` holds the worker briefs (`brief_level4.md` and `brief_photos.md` for level 4; `brief_render.md`, `brief_level5.md`, and `brief_former.md` for level 5). `tools/level3/` holds the scripts for tiles, sheets, and stats. The scripts use the paths of the work session; change the paths before you use them again. The photographs are not in the project folder or the repository.
 
 ## Files
 
@@ -100,7 +114,9 @@ Limits of levels 3 and 4:
 | `data/history/raw/` | The twelve first-pass history files, one per worker group. |
 | `data/history/*.json` | Merge rules: duplicate ballpark names, joined franchises, and fact-check corrections. |
 | `data/raw/` | The six first-pass files for the current ballparks. |
-| `src/` | The source code. `main.js` is the map and cards. `history.js` is the timeline logic. `park.js` is the 3D generator. `field.js` is the field geometry. `details/` holds the detail module of each ballpark. |
+| `src/` | The source code. `main.js` is the map and cards. `sheet.js` is the phone bottom sheet and the menu drawer. `search.js` is the search box. `history.js` is the timeline logic. `park.js` is the 3D generator. `field.js` is the field geometry. `details/` holds the detail module of each ballpark. |
+| `sw.js`, `manifest.webmanifest`, `icon*.png`, `icon.svg` | The Home Screen app: the service worker keeps a copy of the page for use without a connection. |
+| `UI-NOTES.md` | The notes of the interface update (phone layout, search, accessibility). |
 | `build-data.py`, `build-history.py` | Apply corrections and write the data files. `build-history.py` also checks the club count of each league season. |
 | `build-geo.mjs`, `build.mjs` | Build the map shapes and the final `index.html`. |
 | `briefs/` | The instructions and the data format that the workers used. |
