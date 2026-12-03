@@ -1,3 +1,8 @@
+// LEVEL 6: house cells now use the house/apartment styles and are dropped when they fall on a street, lot, lawn or the canal;
+//  garages use the garage style (roof cars), big buildings use apartment/office/warehouse styles, parked cars (0.7) and light traffic added,
+//  skyline uses office towers with setbacks (still schematic, not to scale or position), louvres added to the curved glass wall (desktop),
+//  roof-rail lamp faces use the lamp material, house infill on bare ground (desktop), views bleachers and center removed (14 -> 12).
+//  Still estimated: infill lots, house styles by roof colour, skyline.
 // LEVEL 5 (surroundings and real materials), added on top of the level 4 park below.
 //  A SURROUNDINGS, traced on the wide sheet (refs/MIA/wide.png, 1.6404 ft/px, north up; home plate fitted at px 1143,843 from the facade
 //  circle, which is centred at px 1223,906; centre field bearing about 128 deg true). Measured on the sheet: 24 streets with real widths
@@ -165,7 +170,7 @@ export default {
     const flush = () => {
       for (const [key, o] of B) {
         if (!o.p.length) continue;
-        const m = key[0] === '*' ? new THREE.MeshBasicMaterial({ color: key.slice(1), side: THREE.DoubleSide }) : (KIND[key] ? ctx.mat(KIND[key][0], key, KIND[key][1]) : lam(key));
+        const m = key[0] === '^' ? ctx.mat('lamp', key.slice(1)) : key[0] === '*' ? new THREE.MeshBasicMaterial({ color: key.slice(1), side: THREE.DoubleSide }) : (KIND[key] ? ctx.mat(KIND[key][0], key, KIND[key][1]) : lam(key));
         ctx.add(toGeo([o]), m);
       }
     };
@@ -199,6 +204,7 @@ export default {
       const lv = tex((g, w, h) => { g.fillStyle = '#3d5365'; g.fillRect(0, 0, w, h); g.fillStyle = '#6f8b9d'; g.fillRect(0, 0, w, h * 0.45); g.fillStyle = '#cfd8dc'; g.fillRect(0, h - 6, w, 6); }, 16, 64);
       const go = geo(); ring(go, 42, 86, n, -1.5, -1.5, 44 / 4.5);
       ctx.add(toGeo([go]), ctx.mat('glass', '#4b6578', { reflect: 0.4, roughness: 0.3 }));
+      if (!low) { const lo = bk('#9fb0ba'); for (let y = 44; y < 85; y += 3.2) ring(lo, y, y + 0.5, 120, -0.9); }   // level 6: fine horizontal louvres
       // round white columns on the ground floor and seams in the metal band (instanced boxes through the buckets)
       const nc = low ? 48 : 96;
       for (let i = 0; i < nc; i++) { const th = (i + 0.5) / nc * Math.PI * 2, r = radius(13) + 1.5;
@@ -347,7 +353,7 @@ export default {
         const cx = P[0] + T[0] * sm + T[1] * sgn * off, cz = P[1] + T[1] * sm - T[0] * sgn * off;
         boxB('#4a5156', cx, y - 6.5, cz, 2.6, 8.4, L, ry);
         const nl = Math.floor(L / (low ? 9 : 4.5));
-        for (let i = 0; i < nl; i++) { const s = sA + (i + 0.5) * L / nl; for (const dy of [-3.2, 0.6]) boxB('*#f4efd6', P[0] + T[0] * s + T[1] * sgn * (off + 1.5), y - 6.5 + dy, P[1] + T[1] * s - T[0] * sgn * (off + 1.5), 0.5, 2.6, 3, ry); }
+        for (let i = 0; i < nl; i++) { const s = sA + (i + 0.5) * L / nl; for (const dy of [-3.2, 0.6]) boxB('^#f4efd6', P[0] + T[0] * s + T[1] * sgn * (off + 1.5), y - 6.5 + dy, P[1] + T[1] * s - T[0] * sgn * (off + 1.5), 0.5, 2.6, 3, ry); }
       }
     }
 
@@ -520,6 +526,7 @@ export default {
       'Tw.hhk.Tg.wwkTwk.w..khhhhwgTTh.hkhghwWhwwW..wTgghWkTgg.ghghhhThko..WWkkhkhhh.h..hhhhW',
       ];
       E.ground(2500, { color: '#8b8b84' });
+      E.config({ era: 2020, cars: 0.7, roofCars: 0.6 });
       // paved plaza ring round the facade
       { const pts = []; for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2; pts.push([CX + Math.sin(a) * 430, CZ - Math.cos(a) * 430]); } E.area(pts, 'plaza', { y: -2.4 }); }
       // water: the small dead-end canal in the north-west, a slip and the Miami River in the north-east corner of the sheet
@@ -528,28 +535,35 @@ export default {
       E.area(PL([[2290, 40], [2420, 24], [2420, -140], [2300, -140]]), 'water', { y: -2.1 });
       // lawns and surface parking
       E.area(PL(LAWNS[0]), 'lawn', { y: -2.2 }); E.area(PL(LAWNS[1]), 'lawn', { y: -2.2, color: '#8d8a5c' });
-      PARK.forEach((p) => E.area(PL(p), 'parking', { y: -2.2 }));
+      PARK.forEach((p) => E.area(PL(p), 'parking', { y: -2.2, cars: 0.75 }));
       // streets (width in feet, lanes): west and east arterials and NW 7th Street first
-      STREETS.forEach(([pts, w, ln], i) => E.road(PL(pts), w, { lanes: ln, sidewalk: w > 45 ? 10 : 6, y: -2 - i * 0.012, oneWay: false }));
+      STREETS.forEach(([pts, w, ln], i) => E.road(PL(pts), w, { lanes: ln, sidewalk: w > 45 ? 10 : 6, y: -2 - i * 0.012, oneWay: false, traffic: w > 45 ? 0.15 : 0.04 }));
       // the four parking garages: 6 levels, slab edges and open bays (windows texture), flat deck with parapet
-      GARAGES.forEach(([a, b, c, d2], i) => E.building(PL([[a, b], [c, b], [c, d2], [a, d2]]), 66, { mat: 'windows', floor: 11, color: ['#cfc9b9', '#d3cdbd', '#cbc6b7', '#d0cabb'][i], roof: 'flat', base: { mat: 'precast', height: 11, color: '#cdc8b9' } }));
+      GARAGES.forEach(([a, b, c, d2], i) => E.building(PL([[a, b], [c, b], [c, d2], [a, d2]]), 66, { style: 'garage', floor: 11, color: ['#cfc9b9', '#d3cdbd', '#cbc6b7', '#d0cabb'][i] }));
       // larger buildings traced by hand (t = tower, m = mid-rise, d = dark glass slab, c = low commercial / warehouse)
-      const STY = { t: { mat: 'windows', floor: 11, color: '#d2d4cf' }, m: { mat: 'windows', floor: 10, color: '#ddd5c2' }, d: { mat: 'windows', floor: 11, color: '#8f9aa1' }, c: { mat: 'stucco', color: '#e5dfd0' } };
+      const STY = { t: { style: 'apartment', color: '#d9d2c2' }, m: { style: 'apartment', color: '#ddd5c2' }, d: { style: 'office', color: '#8f9aa1' }, c: { style: 'warehouse', color: '#e0d6c0' } };
       E.buildings(BIG.map(([p, h, k]) => ({ poly: PL(p), height: h, ...STY[k] })));
       // house blocks from the cell grid (phones: skipped)
       const trees = [], palms = [], houses = [];
       const WALL = ['#e4d9c1', '#d8c8a8', '#e9e1d0', '#d1c4a8', '#dcd0b8', '#e2cfc0'];
+      // level 6: keep houses and trees off streets, lots, lawns and the canal
+      const segD = (p, a, b) => { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dz); };
+      const pip = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { if ((poly[i][1] > p[1]) !== (poly[j][1] > p[1]) && p[0] < (poly[j][0] - poly[i][0]) * (p[1] - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c; } return c; };
+      const NOGO = [...GARAGES.map(([a, b, c, d]) => PL([[a - 12, b - 12], [c + 12, b - 12], [c + 12, d + 12], [a - 12, d + 12]])), ...LAWNS.map(PL), ...PARK.map(PL), PL(CANAL)];
+      const STR = STREETS.map(([pts, w]) => [PL(pts), w]);
+      const blocked = (c, r) => STR.some(([pl, w]) => { for (let i = 0; i < pl.length - 1; i++) if (segD(c, pl[i], pl[i + 1]) < w / 2 + 6 + r) return true; return false; }) || NOGO.some((pg) => pip(c, pg)) || Math.hypot(c[0], c[1] + 168) < 440;
       ROWS.forEach((row, j) => {
         for (let i = 0; i < row.length; i++) {
           const ch = row[i]; if (ch === '.') continue;
           const cx = i * CS + CS / 2 + (rnd() - 0.5) * 3, cy = j * CS + CS / 2 + (rnd() - 0.5) * 3, c = PX([cx, cy]);
+          if (blocked(c, ch === 'T' ? 4 : 14)) continue;
           if (ch === 'T') { (rnd() < 0.2 ? palms : trees).push(c); continue; }
           const w = CS * (0.6 + rnd() * 0.2), h = CS * (0.58 + rnd() * 0.22), poly = PL([[cx - w / 2, cy - h / 2], [cx + w / 2, cy - h / 2], [cx + w / 2, cy + h / 2], [cx - w / 2, cy + h / 2]]);
           const wall = WALL[Math.floor(rnd() * WALL.length)];
-          if (ch === 'o') houses.push({ poly, height: 11 + rnd() * 3, mat: 'stucco', color: wall, roof: 'hip', pitch: 0.5, roofMat: 'tile', roofColor: '#b0654a' });
-          else if (ch === 'w') houses.push({ poly, height: rnd() < 0.3 ? 22 : 12, mat: 'stucco', color: '#e6e1d4', roof: 'flat' });
-          else if (ch === 'W') houses.push({ poly, height: [24, 24, 35][Math.floor(rnd() * 3)], mat: 'stucco', color: ['#e8e2d3', '#e3d6c4', '#dde0d6'][Math.floor(rnd() * 3)], roof: 'flat' });
-          else { houses.push({ poly, height: 11 + rnd() * 2.5, mat: 'stucco', color: wall, roof: rnd() < 0.5 ? 'gable' : 'hip', pitch: 0.45, roofMat: ch === 'k' ? 'metalRoof' : 'tile', roofColor: ch === 'g' ? '#6b625b' : ch === 'h' ? '#8d7c6e' : '#a8a9a3' }); if (rnd() < 0.35) trees.push(PX([cx + (rnd() - 0.5) * 20, cy + (rnd() - 0.5) * 20])); }
+          if (ch === 'o') houses.push({ poly, height: 11 + rnd() * 3, style: 'house', color: wall, roof: 'hip', pitch: 0.5, roofMat: 'tile', roofColor: '#b0654a' });
+          else if (ch === 'w') houses.push({ poly, height: rnd() < 0.3 ? 22 : 12, style: rnd() < 0.3 ? 'apartment' : 'house', color: '#e6e1d4', roof: 'flat' });
+          else if (ch === 'W') houses.push({ poly, height: [24, 24, 35][Math.floor(rnd() * 3)], style: 'apartment', color: ['#e8e2d3', '#e3d6c4', '#dde0d6'][Math.floor(rnd() * 3)], roof: 'flat' });
+          else { houses.push({ poly, height: 11 + rnd() * 2.5, style: 'house', color: wall, roof: rnd() < 0.5 ? 'gable' : 'hip', pitch: 0.45, roofMat: ch === 'k' ? 'metalRoof' : 'tile', roofColor: ch === 'g' ? '#6b625b' : ch === 'h' ? '#8d7c6e' : '#a8a9a3' }); if (rnd() < 0.35) trees.push(PX([cx + (rnd() - 0.5) * 20, cy + (rnd() - 0.5) * 20])); }
         }
       });
       if (low) E.buildings(houses.filter((h) => h.roof === 'flat' && h.height > 20));
@@ -568,9 +582,14 @@ export default {
           const b = (52 + k * 2.4 + (rnd() - 0.5) * 1.5) * D2R, phi = b - 128 * D2R, r = 2280 + rnd() * 220;
           const x = Math.sin(phi) * r, z = -Math.cos(phi) * r, w = 55 + rnd() * 55, d3 = 55 + rnd() * 45, a = -phi + (rnd() - 0.5) * 0.3, ca = Math.cos(a), sa = Math.sin(a);
           const poly = [[-w, -d3], [w, -d3], [w, d3], [-w, d3]].map(([u, v]) => [x + u * ca - v * sa, z + u * sa + v * ca]);
-          sky.push({ poly, height: 280 + rnd() * rnd() * 520 + (k % 5 === 2 ? 120 : 0), mat: 'windows', floor: 12, color: tint[k % tint.length] });
+          { const hh = 320 + rnd() * rnd() * 560 + (k % 5 === 2 ? 140 : 0); sky.push({ poly, height: hh, style: 'office', color: tint[k % tint.length], tiers: k % 3 === 0 ? [[0.2, 0], [0.7, 8], [1, 18]] : undefined }); }
         }
         E.buildings(sky);
+      }
+      // level 6: generic house lots on bare ground inside about 1,300 ft (desktop only); traced things are avoided automatically
+      if (!low) {
+        const ring = []; for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2; ring.push([Math.sin(a) * 470, -168 - Math.cos(a) * 470]); }
+        E.infill([[-1300, -1500], [1300, -1500], [1300, 1000], [-1300, 1000]], { type: 'house', seed: 6, era: 2020, avoid: [ring], trees: true });
       }
     }
 
@@ -583,6 +602,7 @@ export default {
     { const f = Q(1186, 1215); ctx.views.facade = { pos: [f[0], 48, f[1]], look: [0, 45, -168], label: 'Facade' }; }
     { const sp = (() => { const dx = 560 - 1143, dy = 760 - 843; return [(-dx * 0.619 + dy * 0.786) * 1.6404, -(dx * 0.786 + dy * 0.619) * 1.6404]; })();
       ctx.views.street = { pos: [sp[0], 12, sp[1]], look: [0, 55, -168], label: 'Little Havana Street' }; }
+    delete ctx.views.bleachers; delete ctx.views.center;   // level 6: bleachers camera sits inside a wall; centre view is mostly grass
     for (const v of Object.values(ctx.views)) v.dir = new THREE.Vector3(...v.look).sub(new THREE.Vector3(...v.pos)).normalize();
 
     // swap the roof list in the live park (keeps toggleRoof working)

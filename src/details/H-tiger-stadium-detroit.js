@@ -17,6 +17,10 @@
 // ESTIMATED: wall corner points between the posted distances, deck depths and rakes, roof and facade heights, light tower positions,
 //  seat colours, building heights and house positions (a seeded grid, not lots), downtown skyline and Michigan Central Station
 //  placed in their real bearings but pulled in to about 2,300 ft, freeway lanes, the corner block position and plan.
+// LEVEL 6: 1999 era set for the surroundings (styles house/retail/apartment/warehouse/office instead of plain materials, parked cars in
+//  the lots, light traffic, industrial infill east of Trumbull on desktop); lamp banks on the four towers now use the shared lamp
+//  material (instanced lamp grid); seats blue; corner ticket block moved to the Michigan/Trumbull corner (about (450,-70) on the
+//  survey sheet); new 'upper' and 'bleachers' views. Still estimated: house and shop positions, skyline, light tower positions.
 const D2R = Math.PI / 180;
 
 export default {
@@ -32,7 +36,7 @@ export default {
       upper: { overhang: [[0, 38], [0.5, 30], [1, 38]], rise: 20, depth: [[0, 62], [0.5, 56], [1, 62]], slope: 0.58, extent: [0, 1] },
       outfield: { depth: 60, slope: 0.42, spans: [], eye: null },
       skip: { canopy: true, scoreboard: true, lights: true, tarp: true },
-      colors: { seat: '#b4c6e0', facade: '#e8e2cf', wall: '#26364d', cream: '#e0d8c1' },
+      colors: { seat: '#4a6a9c', facade: '#e8e2cf', wall: '#26364d', cream: '#e0d8c1' },
     };
   },
 
@@ -114,6 +118,7 @@ export default {
       box(P[0] + N[0] * (d - 4.6), yFront(i - ua) - 5.5, P[1] + N[1] * (d - 4.6), 40, 3.6, 0.5, ry, '#1f2b2a');
     }
     // light towers on the rim of the roof: right-field end, first base, third base, left-field end
+    const LAMPS = [];
     const tower = (x, z, nx, nz, y0, H = 66) => {
       const tx = -nz, tz = nx, w = 7, yb = y0, yt = y0 + H;
       const P = (a, b, y) => [x + tx * a + nx * b, y, z + tz * a + nz * b];
@@ -122,11 +127,13 @@ export default {
         for (const b of [-w * 0.6, w * 0.6]) { beam(P(-w, b, y), P(w, b, y + 11), 0.45, COL.steel); beam(P(w, b, y), P(-w, b, y + 11), 0.45, COL.steel); }
         beam(P(-w, -w * 0.6, y), P(w, -w * 0.6, y), 0.7, COL.steel);
       }
-      // lamp bank: dark panel with a grid of lamps, facing the field (-n direction)
-      const tex = textTexture((g, w2, h2) => { g.fillStyle = '#26302f'; g.fillRect(0, 0, w2, h2); g.fillStyle = '#efe7c8';
-        for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) { g.beginPath(); g.arc(14 + i * 20, 12 + j * 20, 6, 0, 7); g.fill(); } }, 256, 128);
-      const pm = ctx.add(new THREE.PlaneGeometry(38, 19), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide, toneMapped: false }));
-      pm.position.set(x - nx * 3, yt + 8, z - nz * 3); pm.lookAt(x - nx * 100, yt - 4, z - nz * 100); pm.userData.noCast = true;
+      // lamp bank: dark back panel with a grid of lamp faces (lamp material, glows with the park lights), facing the field
+      const dm = new THREE.Object3D(); dm.position.set(x - nx * 3, yt + 8, z - nz * 3); dm.lookAt(x - nx * 100, yt - 4, z - nz * 100); dm.updateMatrix();
+      const lt = new THREE.Object3D();
+      for (let i = 0; i < 12; i++) for (let j = 0; j < 6; j++) {
+        lt.position.set(-17 + i * 3.1, -8 + j * 3.1, 0.9); lt.rotation.set(0, 0, 0); lt.scale.set(2.3, 2.3, 0.5); lt.updateMatrix();
+        LAMPS.push(dm.matrix.clone().multiply(lt.matrix));
+      }
       const back = ctx.add(new THREE.BoxGeometry(38, 19, 1.2), lam('#2b3836')); back.position.set(x - nx * 3.9, yt + 8, z - nz * 3.9); back.lookAt(x - nx * 100, yt - 4, z - nz * 100);
     };
     for (const t of [0.07, 0.31, 0.69, 0.93]) {
@@ -134,6 +141,10 @@ export default {
       tower(P[0] + N[0] * d, P[1] + N[1] * d, N[0], N[1], yBack(i - ua) + 1);
     }
 
+    {
+      const lm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#f1ead0'), LAMPS.length);
+      LAMPS.forEach((m, i) => lm.setMatrixAt(i, m)); lm.instanceMatrix.needsUpdate = true; lm.userData.noCast = true; G.add(lm);
+    }
     // ======================================================================================================
     // 2. OUTFIELD: wall cap, double-decked pavilions (RF and LF), two-tier bleachers, eye, flagpole
     // ======================================================================================================
@@ -202,10 +213,8 @@ export default {
     // ======================================================================================================
     // 3. CORNER TICKET BLOCK with the plain name lettering (Michigan and Trumbull)
     // ======================================================================================================
-    const CB = (() => {
-      const i = Math.round(0.14 * dims.N1), P = paths.bPts[i], N = paths.bN[i], d = da.dEnd(i) + 24;
-      return { x: P[0] + N[0] * d, z: P[1] + N[1] * d, nx: N[0], nz: N[1] };
-    })();
+    // real corner of Michigan (south) and Trumbull (east): about (450,-70) on the survey sheet; block set back from it
+    const CB = (() => { const nx = 0.83, nz = 0.56; return { x: 405, z: -88, nx, nz }; })();
     {
       const ang = Math.atan2(CB.nx, CB.nz), tx = CB.nz, tz = -CB.nx;
       const quad = (cx, cz, w, dp) => [[-w / 2, -dp / 2], [w / 2, -dp / 2], [w / 2, dp / 2], [-w / 2, dp / 2]].map(([a, b]) => [cx + tx * a + CB.nx * b, cz + tz * a + CB.nz * b]);
@@ -234,6 +243,7 @@ export default {
     // drop the generic sidewalk apron so the streets show (it is the circle at y = -1.5)
     G.children.filter((m) => m.geometry && m.geometry.type === 'CircleGeometry' && Math.abs(m.position.y + 1.5) < 0.01).forEach((m) => ctx.remove(m));
     E.ground(2500);
+    E.config({ era: 1999, cars: 0.65, traffic: 0.12 });
     const MICH = [[-2300, 760], [-1800, 610], [-1200, 480], [-600, 340], [0, 190], [600, -20], [1000, -180], [1300, -290], [2300, -640]];
     const TRUM = [[1500, 1100], [570, -9], [270, -400], [-80, -740], [-300, -1000], [-520, -1250]];
     const COCH = [[200, 400], [-70, 190], [-390, -140], [-700, -450], [-900, -650]];
@@ -273,7 +283,7 @@ export default {
         if (rnd() < 0.22) continue;
         const poly = rect(u + rnd() * 4, vv, 26 + rnd() * 5, 38 + rnd() * 6), c = poly[0], cx = (poly[0][0] + poly[2][0]) / 2, cz = (poly[0][1] + poly[2][1]) / 2;
         if (!inR([cx, cz]) || !clear(cx, cz, 14)) continue;
-        list.push({ poly, height: 22 + rnd() * 8, mat: 'brick', color: palette[Math.floor(rnd() * palette.length)], roof: 'gable', roofColor: '#5d5750', pitch: 0.5, seed: Math.floor(rnd() * 99) });
+        list.push({ poly, height: 22 + rnd() * 8, style: 'house', seed: Math.floor(rnd() * 99) });
       }
     }
     // Michigan Avenue shops: south side deeper, north side west of the park
@@ -282,29 +292,30 @@ export default {
         if (rnd() < 0.15) continue;
         const poly = rect(u, vv, 54 + rnd() * 6, depth), cx = (poly[0][0] + poly[2][0]) / 2, cz = (poly[0][1] + poly[2][1]) / 2;
         if (!inR([cx, cz]) || !clear(cx, cz, 10)) continue;
-        list.push({ poly, height: 28 + rnd() * 30, mat: 'windows', color: palette[Math.floor(rnd() * palette.length)], floor: 13, base: { mat: 'brick', height: 14, color: '#8e6e58' }, seed: Math.floor(rnd() * 99) });
+        list.push({ poly, height: 28 + rnd() * 30, style: ['retail', 'apartment', 'retail', 'warehouse'][Math.floor(rnd() * 4)], seed: Math.floor(rnd() * 99) });
       }
     }
     // north-east industrial blocks beside Trumbull, and low blocks near the freeway
     for (const [x, z, w, d, h] of [[330, -700, 180, 120, 55], [560, -520, 140, 110, 40], [700, -300, 190, 130, 48], [820, -760, 200, 140, 70],
       [980, -420, 150, 120, 38], [1100, -640, 170, 110, 52], [-700, -150, 160, 90, 36], [-820, -330, 130, 110, 30], [-1000, 80, 140, 90, 34]]) {
       if (!inR([x, z]) || !clear(x, z, 40)) continue;
-      list.push({ poly: [[x, z], [x + w, z - 0.3 * w * 0.4], [x + w, z - 0.12 * w + d], [x, z + d]], height: h, mat: 'brick', color: '#b09f8a', roof: 'flat', seed: 3 });
+      list.push({ poly: [[x, z], [x + w, z - 0.3 * w * 0.4], [x + w, z - 0.12 * w + d], [x, z + d]], height: h, style: h > 50 ? 'office' : (x * z) % 2 ? 'warehouse' : 'industrial', seed: Math.round(x) });
     }
     // downtown skyline, east, pulled in to about 2,300 ft; and the Michigan Central Station tower to the south-west
     const polar = (bearing, d) => { const a = (bearing - 22) * D2R; return [d * Math.sin(a), -d * Math.cos(a)]; };
     [[76, 2330, 250, 90], [79, 2390, 380, 70], [82, 2310, 520, 110], [85, 2400, 430, 80], [88, 2340, 300, 120], [90, 2400, 610, 90], [93, 2330, 340, 70],
       [96, 2390, 480, 100], [99, 2320, 270, 80], [102, 2400, 380, 70], [105, 2340, 220, 120], [72, 2400, 200, 100], [108, 2390, 300, 90]].forEach(([b, d, h, w], k) => {
       const [x, z] = polar(b, d), ww = w, dd = w * (0.7 + (k % 3) * 0.2), c = ['#a9afb1', '#b7b2a2', '#9da6a8', '#bdb6a4'][k % 4];
-      list.push({ poly: [[x - ww / 2, z - dd / 2], [x + ww / 2, z - dd / 2], [x + ww / 2, z + dd / 2], [x - ww / 2, z + dd / 2]], height: h, mat: 'windows', color: c, floor: 12 });
-      if (h > 300) list.push({ poly: [[x - ww * 0.3, z - dd * 0.3], [x + ww * 0.3, z - dd * 0.3], [x + ww * 0.3, z + dd * 0.3], [x - ww * 0.3, z + dd * 0.3]], height: h + 60, mat: 'windows', color: c, floor: 12 });
+      list.push({ poly: [[x - ww / 2, z - dd / 2], [x + ww / 2, z - dd / 2], [x + ww / 2, z + dd / 2], [x - ww / 2, z + dd / 2]], height: h, style: 'office', tiers: [[0.2, 0], [0.7, w * 0.08], [1, w * 0.2]], seed: k });
     });
     {
       const [x, z] = polar(242, 2300);
-      list.push({ poly: [[x - 40, z - 40], [x + 40, z - 40], [x + 40, z + 40], [x - 40, z + 40]], height: 232, mat: 'stone', color: '#d6cbae', roof: 'hip', pitch: 0.35, roofMat: 'metalRoof', roofColor: '#6c716c' });
-      list.push({ poly: [[x - 70, z + 40], [x + 80, z + 40], [x + 80, z + 140], [x - 70, z + 140]], height: 62, mat: 'stone', color: '#d6cbae', roof: 'flat' });
+      list.push({ poly: [[x - 40, z - 40], [x + 40, z - 40], [x + 40, z + 40], [x - 40, z + 40]], height: 232, mat: 'stoneWindows', color: '#cdbf9e', tiers: [[0.62, 0], [0.8, 8], [1, 14]], roof: 'hip', pitch: 0.35, roofMat: 'metalRoof', roofColor: '#6c716c' });
+      list.push({ poly: [[x - 70, z + 40], [x + 80, z + 40], [x + 80, z + 140], [x - 70, z + 140]], height: 62, mat: 'stoneWindows', color: '#cdbf9e', roof: 'flat' });
     }
     E.buildings(list);
+    // east of Trumbull and north of Michigan: low industrial and parking blocks (satellite sheet); not on phones
+    if (!low) E.infill([[640, -620], [1250, -560], [1250, 80], [760, 120]], { type: 'industrial', seed: 5, era: 1999, avoid: [PLOT.map(([x, z]) => [x + 60, z])] });
     if (!low) {
       const tr = []; for (let u = -1200; u < 1300; u += 80) { const q = P(u, 70); if (clear(q[0], q[1], 30)) tr.push(q); }
       E.trees(tr, { kind: 'deciduous', size: 26, seed: 4 });
@@ -313,6 +324,12 @@ export default {
     // ======================================================================================================
     // 5. VIEWS
     // ======================================================================================================
+    // upper deck: from the front edge of the upper tier on the first-base side, looking down over the infield (the roof lip is behind)
+    { const iu = Math.round(0.3 * dims.N1), Pu = paths.bPts[iu], Nu = paths.bN[iu], du = da.d0(iu) - 4;
+      views.upper = { pos: [Pu[0] + Nu[0] * du, da.h0(iu) + 5.5, Pu[1] + Nu[1] * du], look: [-20, 0, -95], label: 'Upper Deck' }; }
+    // bleachers: top row of the uncovered left-centre bleachers, looking in toward the infield
+    { const a = -15 * D2R, bx = Math.sin(a) * 440, bz = -Math.cos(a) * 440;
+      views.bleachers = { pos: [bx, 40, bz], look: [40, 10, -60], label: 'Bleachers' }; }
     views.gate = { pos: [CB.x + CB.nx * 190 + CB.nz * 70, 17, CB.z + CB.nz * 190 - CB.nx * 70], look: [CB.x, 26, CB.z], label: 'Michigan & Trumbull' };
     views.district = { pos: [760, 560, 760], look: [0, 10, -180], orbit: true, label: 'Neighborhood' };
     views.rfpavilion = { pos: [-60, 13, -330], look: [215, 34, -245], label: 'Right-Field Overhang' };

@@ -14,6 +14,10 @@
 // ESTIMATED: all heights (wall 9 ft, facade 42-45 ft, upper structure 62 ft, roof 65-95 ft, towers ~155 ft, scoreboard 52-86 ft), deck depths,
 //  the facade ring (follows the generic bowl, not a surveyed line), bay spacing, gate positions, row-house and factory layout, the new park
 //  massing (a plain concrete oval, simple cranes), the Stateway towers east of the expressway.  No signs except the park name.
+// LEVEL 6: lamp faces use the lamp material (own instanced set); era 1990 with cars on the lots and light traffic on 35th Street;
+//  styles for row houses (terraces), warehouses/industrial sheds, field house (civic) and the Stateway-type slabs (apartment); generic rowhouse
+//  infill west of Bridgeport and industrial infill south of 35th (desktop only); new 'Street' view; phone model thinned (fewer yard tracks, ties,
+//  bays, slabs, rows). Bearing 45 kept (not re-measured); scoreboard position still estimated.
 const D2R = Math.PI / 180;
 const K = Math.SQRT1_2;
 // compass offsets from home plate (E east, N north, feet) -> model [x, z] for a field axis pointing northeast (bearing 45)
@@ -48,7 +52,7 @@ export default {
     const mWhite = ctx.mat('stucco', '#f2eddc'), mGray = ctx.mat('precast', '#9a9b93'), mRoof = lam(COL.roof), mSteel = ctx.mat('steel', '#5d6661');
 
     // ---- instanced boxes / arch heads / cylinders with per-instance colour (a few draw calls for the whole module) ----
-    const tmp = new THREE.Object3D(), BOX = [], ARCH = [], CYL = [];
+    const tmp = new THREE.Object3D(), BOX = [], ARCH = [], CYL = [], LAMP = [];
     const m4 = (x, y, z, sx, sy, sz, ry = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(0, ry, 0); tmp.scale.set(sx, sy, sz); tmp.updateMatrix(); return tmp.matrix.clone(); };
     const box = (x, y, z, sx, sy, sz, ry, c) => BOX.push([m4(x, y, z, sx, sy, sz, ry), c]);
     const beam = (a, b, th, c) => {
@@ -69,6 +73,7 @@ export default {
       make(ag, ARCH, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9, side: THREE.DoubleSide }));
       const cg = new THREE.CylinderGeometry(0.5, 0.5, 1, 12); cg.rotateX(Math.PI / 2);
       make(cg, CYL, new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7 }));
+      make(new THREE.BoxGeometry(1, 1, 1), LAMP, ctx.mat('lamp'));
     };
     const rotY = (n) => Math.atan2(n[0], n[1]);
     const tab = (t) => Math.max(0, Math.min(1, t));
@@ -90,7 +95,7 @@ export default {
     ctx.add(sweepSolid(ring, seatN, () => [[-10, 0], [0, 0], [0, FH - 2], [1.6, FH - 2], [1.6, FH + 1], [-3, FH + 1], [-3, 62], [-10, 62]],
       [-1, 0, 0, 0, 0, 1, 1, 1], 1), [mWhite, mGray]);
     // bays: lower dark panels, arched upper windows with a cream head, small parapet windows
-    const bayStep = low ? 40 : 22;
+    const bayStep = low ? 56 : 22;
     let acc = 0;
     for (let i = 1; i < nT; i++) {
       acc += Math.hypot(ring[i][0] - ring[i - 1][0], ring[i][1] - ring[i - 1][1]);
@@ -133,7 +138,7 @@ export default {
     // roof front fascia
     ctx.add(sweepSolid(seatPts, seatN, (i) => [[roofIn(i), yIn(i) - 6], [roofIn(i) + 0.8, yIn(i) - 6], [roofIn(i) + 0.8, yIn(i) + 2], [roofIn(i), yIn(i) + 2]], [0, 0, 0, 0], 0), [mSteel]);
     // steel columns in the stands every ~24 ft, set at the front of the upper deck
-    const stepCol = low ? 6 : 3;
+    const stepCol = low ? 9 : 3;
     for (let i = 2; i < nT - 2; i += stepCol) {
       const g = gOf(tAt(i)), d = roofIn(i) + 3, f = (d - dk.d0(g)) / Math.max(1, dk.dEnd(g) - dk.d0(g));
       const y0 = dk.h0(g) + (dk.hTop(g) - dk.h0(g)) * Math.max(0, f), y1 = yIn(i) - 3, p = off(i, d);
@@ -173,15 +178,15 @@ export default {
       const ang = Math.atan2(lx, lz + 140), top = y0 + H;                 // lamp bank faces the middle of the field
       const c4 = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
       for (const [sx, sz] of c4) beam([lx + sx * 6, y0, lz + sz * 6], [lx + sx * 3.6, top, lz + sz * 3.6], 0.9, '#6a706b');
-      for (let k = 1; k <= (low ? 3 : 6); k++) {
-        const f = k / (low ? 3 : 6), y = y0 + H * f, r = 6 - 2.4 * f;
+      for (let k = 1; k <= (low ? 2 : 6); k++) {
+        const f = k / (low ? 2 : 6), y = y0 + H * f, r = 6 - 2.4 * f;
         for (let s = 0; s < 4; s++) { const [ax, az] = c4[s], [bx, bz] = c4[(s + 1) % 4]; beam([lx + ax * r, y, lz + az * r], [lx + bx * r, y, lz + bz * r], 0.5, '#6a706b'); }
         if (!low && k < 6) { const [ax, az] = c4[k % 4], [bx, bz] = c4[(k + 1) % 4]; beam([lx + ax * r, y, lz + az * r], [lx + bx * (6 - 2.4 * (f + 1 / 6)), y + H / 6, lz + bz * (6 - 2.4 * (f + 1 / 6))], 0.4, '#6a706b'); }
       }
       // lamp bank: 3 rows of pale panels on a frame, facing home
       const rg = ang + Math.PI;
       box(lx, top + 8, lz, 24, 14, 1.4, ang + Math.PI, '#4b504d');
-      for (let r = 0; r < 3; r++) for (let c = -2; c <= 2; c++) box(lx + Math.cos(ang + Math.PI) * c * 4.4 + Math.sin(ang + Math.PI) * 1.0, top + 3 + r * 4.6, lz - Math.sin(ang + Math.PI) * c * 4.4 + Math.cos(ang + Math.PI) * 1.0, 3.6, 3.4, 0.5, ang + Math.PI, '#eee6c8');
+      for (let r = 0; r < 3; r++) for (let c = -2; c <= 2; c++) LAMP.push([m4(lx + Math.cos(ang + Math.PI) * c * 4.4 + Math.sin(ang + Math.PI) * 1.0, top + 3 + r * 4.6, lz - Math.sin(ang + Math.PI) * c * 4.4 + Math.cos(ang + Math.PI) * 1.0, 3.6, 3.4, 0.5, ang + Math.PI), '#eee6c8']);
     }
 
     // ======================================= EXPLODING SCOREBOARD over the center-field bleachers =======================================
@@ -215,8 +220,9 @@ export default {
     const rect = (e0, n0, e1, n1) => pts([[e0, n0], [e1, n0], [e1, n1], [e0, n1]]);
     for (const ch of [...G.children]) if (ch.geometry && ch.geometry.type === 'CircleGeometry' && ch.geometry.parameters.radius < 3000) ctx.remove(ch);   // generic site apron
     E.ground(2500, { color: '#6d6c66' });
+    E.config({ era: 1990, cars: 0.7, traffic: 0.15 });
     // streets
-    E.road(pts([[-1900, -186], [650, -186]]), 66, { lanes: 4, sidewalk: 12 });                 // 35th Street
+    E.road(pts([[-1900, -186], [650, -186]]), 66, { lanes: 4, sidewalk: 12, traffic: 0.25 });                 // 35th Street
     E.road(pts([[1290, -186], [2400, -186]]), 66, { lanes: 4, sidewalk: 12 });
     E.bridge(pts([[650, -186], [1290, -186]]), { type: 'beam', width: 66, height: 24, color: '#8a8d88' });
     E.road(pts([[-900, 474], [650, 474]]), 52, { lanes: 2, sidewalk: 10 });                    // 34th Street
@@ -228,28 +234,27 @@ export default {
     // Dan Ryan Expressway lanes, median rail line, elevated line
     E.road(pts([[700, -2300], [700, 2300]]), 10, { lanes: 1, sidewalk: 0 });
     E.road(pts([[980, -2300], [980, 2300]]), 500, { lanes: 12, sidewalk: 0, lines: true });
-    E.rail(pts([[980, -2300], [980, 2300]]), { tracks: 2 });
-    E.rail(pts([[1380, -2300], [1380, 2300]]), { tracks: 2, elevated: 26, color: '#4d524e' });
+    E.rail(pts([[980, -2300], [980, 2300]]), { tracks: 2, tiesWithin: low ? 500 : 1600 });
+    E.rail(pts([[1380, -2300], [1380, 2300]]), { tracks: 2, elevated: 26, color: '#4d524e', tiesWithin: low ? 500 : 1600 });
     // rail yard west of Shields (Wentworth side tracks and yard ladder)
-    for (const e of [-590, -625, -660, -700, -740, -780]) E.rail(pts([[e, -2300], [e, 2300]]), { tracks: 1 });
+    for (const e of (low ? [-625, -700] : [-590, -625, -660, -700, -740, -780])) E.rail(pts([[e, -2300], [e, 2300]]), { tracks: 1, tiesWithin: low ? 500 : 1600 });
     // parking lots (1990 surface lots around the old park)
-    E.area(rect(-560, -150, -306, 440), 'parking'); E.area(rect(430, -150, 640, 440), 'parking');
+    E.area(rect(-560, -150, -306, 440), 'parking', { cars: 0.85 }); E.area(rect(430, -150, 640, 440), 'parking', { cars: 0.85 });
     E.area(rect(-260, -170, -120, -70), 'pavers');
     // Armour Square park (north of 34th) and its field house
     E.area(rect(-262, 500, 360, 1100), 'lawn');
-    E.building(rect(-230, 1020, -130, 1080), 26, { mat: 'brick', color: '#9a6a52', roof: 'hip' });
+    E.building(rect(-230, 1020, -130, 1080), 26, { style: 'civic', roof: 'hip' });
     E.treeRow(pts([[-262, 500], [-262, 1100]]), 40, { offset: 14, seed: 3 }); E.treeRow(pts([[360, 500], [360, 1100]]), 40, { offset: -14, seed: 4 });
     // row houses (Bridgeport / Armour Square): terraces of brick two- and three-flats, west of the yard and north of 33rd
     const rows = [];
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    const brickCols = ['#b0745a', '#c08362', '#a2705a', '#c4a27c', '#b08e6c'];
-    const terraces = (eList, nA, nB) => {
+        const terraces = (eList, nA, nB) => {
       for (const e of eList) for (const side of [-1, 1]) for (let n = nA; n < nB; n += 74) {
         const e0 = e + side * 24, e1 = e + side * 84;
         if (Math.hypot(e0, n) > 2350 || (n > -240 && n < -130) || (n > 440 && n < 520) || (n > 1090 && n < 1160)) continue;
-        if (low && rnd() < 0.75) continue;
+        if (low && rnd() < 0.9) continue;
         if (rnd() < 0.08) continue;
-        rows.push({ poly: rect(e0, n, e1, n + 62), height: 26 + Math.floor(rnd() * 3) * 8, mat: 'brick', color: brickCols[Math.floor(rnd() * 5)], roof: 'gable', pitch: 0.25, roofColor: '#4e4a47', seed: Math.floor(rnd() * 99) });
+        rows.push({ poly: rect(e0, n, e1, n + 62), height: 26 + Math.floor(rnd() * 3) * 6, style: 'rowhouse', seed: Math.floor(rnd() * 99) });
       }
     };
     terraces([-1010, -1350, -1690, -2030], -1300, 1900);
@@ -259,22 +264,28 @@ export default {
     for (const e of [-1010, -1350, -1690, -2030]) E.road(pts([[e, -1500], [e, 1900]]), 34, { lanes: 2, sidewalk: 8 });
     // factories, warehouses and a paste works near the yard and south of 35th (flat low masses, simple)
     E.buildings([
-      { poly: rect(-940, -820, -690, -380), height: 38, mat: 'brick', color: '#8a7a68', roof: 'flat' },
-      { poly: rect(-940, -330, -800, -230), height: 24, mat: 'stucco', color: '#a79e8a', roof: 'flat' },
-      { poly: rect(-560, -780, -330, -480), height: 34, mat: 'stucco', color: '#9c9684', roof: 'flat' },
-      { poly: rect(-250, -1200, -40, -980), height: 40, mat: 'brick', color: '#8f7e6a', roof: 'flat' },
-      { poly: rect(500, -1180, 640, -900), height: 30, mat: 'stucco', color: '#a39c88', roof: 'flat' },
-      { poly: rect(480, 1150, 600, 1500), height: 44, mat: 'brick', color: '#947a64', roof: 'flat' },
+      { poly: rect(-940, -820, -690, -380), height: 38, style: 'warehouse' },
+      { poly: rect(-940, -330, -800, -230), height: 24, style: 'industrial' },
+      { poly: rect(-560, -780, -330, -480), height: 34, style: 'industrial' },
+      { poly: rect(-250, -1200, -40, -980), height: 40, style: 'warehouse' },
+      { poly: rect(500, -1180, 640, -900), height: 30, style: 'industrial' },
+      { poly: rect(480, 1150, 600, 1500), height: 44, style: 'warehouse' },
     ]);
     // Stateway-style slab towers and low blocks east of the elevated line
     const slabs = [];
-    for (let k = 0; k < 4; k++) slabs.push({ poly: rect(1560 + (k % 2) * 150, -330 - k * 220, 1620 + (k % 2) * 150, -520 - k * 220), height: 170, mat: 'windows', color: '#b9ae98', floor: 11 });
-    slabs.push({ poly: rect(1500, 380, 1760, 520), height: 60, mat: 'windows', color: '#b5aa94' }, { poly: rect(1560, 900, 1900, 1060), height: 48, mat: 'brick', color: '#9a7a64' });
+    for (let k = 0; k < (low ? 0 : 4); k++) slabs.push({ poly: rect(1560 + (k % 2) * 150, -330 - k * 220, 1620 + (k % 2) * 150, -520 - k * 220), height: 170, style: 'apartment' });
+    slabs.push({ poly: rect(1500, 380, 1760, 520), height: 60, style: 'apartment' }, { poly: rect(1560, 900, 1900, 1060), height: 48, style: 'apartment' });
     E.buildings(slabs);
+
+    // bare ground west of the Bridgeport strips and south-east of 35th: generic rowhouse fabric (desktop only)
+    if (!low) {
+      E.infill(rect(-1180, 1180, -600, 1900), { type: 'rowhouse', era: 1990, seed: 5, avoid: [rect(-282, 1180, 700, 1900)] });
+      E.infill(rect(-330, -1290, 440, -300), { type: 'industrial', era: 1990, seed: 2, avoid: [rect(-250, -1200, -40, -980), rect(-560, -780, -330, -480)] });
+    }
 
     // ---- the new park across 35th Street, nearly complete (plain massing) ----
     {
-      const SEG = low ? 24 : 48, cE = 175, cN = -560, ring2 = (rx, rz, inner) => {
+      const SEG = low ? 16 : 48, cE = 175, cN = -560, ring2 = (rx, rz, inner) => {
         const s = new THREE.Shape(); for (let a = 0; a < SEG; a++) { const t = (a / SEG) * Math.PI * 2, e = cE + Math.cos(t) * rx, n = cN + Math.sin(t) * rz, [x, z] = P(e, n); a ? s.lineTo(x, -z) : s.moveTo(x, -z); }
         const h = new THREE.Path(); for (let a = 0; a < SEG; a++) { const t = (a / SEG) * Math.PI * 2, e = cE + Math.cos(t) * (rx - inner), n = cN + Math.sin(t) * (rz - inner), [x, z] = P(e, n); a ? h.lineTo(x, -z) : h.moveTo(x, -z); }
         s.holes.push(h); return s;
@@ -293,6 +304,7 @@ export default {
     const v = (e, n, y) => { const [x, z] = P(e, n); return [x, y, z]; };
     views.district = { pos: v(-1250, -1350, 780), look: v(150, -20, 20), label: 'Neighborhood', orbit: true };
     views.newpark = { pos: v(420, 360, 85), look: v(175, -560, 60), label: 'New park' };
+    views.street = { pos: v(330, -222, 7), look: v(0, -120, 28), label: 'Street' };
     views.expressway = { pos: v(1000, -380, 70), look: v(60, 120, 40), label: 'Dan Ryan', orbit: true };
   },
 };

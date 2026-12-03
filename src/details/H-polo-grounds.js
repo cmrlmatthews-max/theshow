@@ -17,6 +17,11 @@
 // ESTIMATED: deck heights and depths (lower 4..~25 ft, upper floor 43, roof 64-92), seat slopes, column spacing, facade ornament, tower
 //  geometry, gate pavilion, bluff profile (80 ft), building footprints/heights (generic Harlem/Washington Heights blocks), viaduct height,
 //  dugouts. Yankee Stadium (about 3,100 ft east across the river) is beyond the 2,500-ft limit and is not built.
+// LEVEL 6: field texture recoloured (the tan concrete of the generic field plane outside the field outline is now ground colour); lamp
+//  banks use the 'lamp' kind; arcade got pilasters, lintels and a cornice, gate got an arch; Coogan's Bluff stairs added (estimated
+//  position and width); Yankee Stadium (1923 form, no lights-era additions) added as a far landmark 2,150 ft away at compass ~96 deg (real
+//  distance about 3,250 ft, pulled in, scaled 0.65; size and look estimated); neighbourhood uses styles for 1963 (apartment, rowhouse),
+//  cars in the lot and light traffic on the Drive. Still estimated: all building footprints/heights, stair route, stadium details.
 const D2R = Math.PI / 180;
 
 // ---- field geometry in (x, d) with d = distance downfield (z = -d). [x, d, wall height]
@@ -57,6 +62,16 @@ export default {
     for (const k of ['lowerDeck', 'upperDeck', 'canopy', 'wall', 'batterEye', 'scoreboard']) if (parts[k]) ctx.remove(parts[k]);
     ctx.remove(parts.outfieldSeats); ctx.remove(parts.signs);
     for (const o of [...G.children]) if (o.geometry && o.geometry.type === 'CircleGeometry' && o.position.y === -1.5) o.visible = false;
+
+    // ---- field plane: the generic texture is tan concrete outside the field outline; paint it ground colour
+    {
+      const im = parts.field && parts.field.material.map && parts.field.material.map.image;
+      if (im && im.getContext) {
+        const g = im.getContext('2d'), dd = g.getImageData(0, 0, im.width, im.height), a = dd.data;
+        for (let k = 0; k < a.length; k += 4) if (Math.abs(a[k] - 185) + Math.abs(a[k + 1] - 171) + Math.abs(a[k + 2] - 144) < 30) { a[k] = 140; a[k + 1] = 141; a[k + 2] = 120; }
+        g.putImageData(dd, 0, 0); parts.field.material.map.needsUpdate = true;
+      }
+    }
 
     // ---- materials
     const cream = mat('precast', '#cfc3a2'), concrete = mat('concrete', '#c9c0a4'), shade = mat('concrete', '#8d8671');
@@ -109,13 +124,24 @@ export default {
       }
       inst(cols, steel); if (!low) inst(posts, steel);
       // blind arcade of dark window openings and ribs on the outer facade
-      const win = [];
+      const win = [], trim = [];
       const step = low ? 4 : 2;
       for (let i = 0; i < pts.length; i += step) {
         const { du, Du } = prof[i], dt = du + Du, n = nrm[i], p = pts[i], ry = Math.atan2(n[0], n[1]);
         for (const [hy, hh] of [[16, 11], [58, 9]]) win.push({ x: p[0] + n[0] * (dt + 0.3), y: hy, z: p[1] + n[1] * (dt + 0.3), ry, sx: 5.5, sy: hh, sz: 0.8, c: '#3a3d36' });
+        if (!low) {
+          for (const [hy, hh] of [[16, 11], [58, 9]]) {
+            trim.push({ x: p[0] + n[0] * (dt + 0.5), y: hy + hh / 2 + 0.8, z: p[1] + n[1] * (dt + 0.5), ry, sx: 7.6, sy: 1.4, sz: 1.2 });   // lintel
+            trim.push({ x: p[0] + n[0] * (dt + 0.5), y: hy - hh / 2 - 0.5, z: p[1] + n[1] * (dt + 0.5), ry, sx: 7, sy: 0.9, sz: 1.2 });       // sill
+          }
+          if (i + step < pts.length) { const q = pts[i + step], m = [(p[0] + q[0]) / 2 + n[0] * (dt + 0.4), (p[1] + q[1]) / 2 + n[1] * (dt + 0.4)];
+            trim.push({ x: m[0], y: 40, z: m[1], ry, sx: 1.8, sy: 80, sz: 1.1 }); }                                                          // pilaster
+        }
       }
-      if (!low) inst(win, darkW);
+      if (!low) { inst(win, darkW); inst(trim, cream); }
+      // cornice band at the top of the outer facade
+      if (!low) ctx.add(sweepSolid(pts, nrm, (i) => { const { du, Du } = prof[i], dt = du + Du, top = HU0 + 7 + SU * Du, hr = Math.min(94, top + 14);
+        return [[dt - 1, hr - 4], [dt + 2.6, hr - 4], [dt + 2.6, hr + 1], [dt - 1, hr + 1]]; }, [0, 0, 0, 0], 0), [cream]);
     }
 
     // ---- outfield wall (exact notch), poles keep their generic geometry
@@ -174,7 +200,7 @@ export default {
         banks.push({ x, y: hb + H + 8, z, sx: 22, sy: 16, sz: 5, c: '#e3dcc0' });
       };
       for (const [x, z] of [[-262, -392], [244, -392], [-262, -130], [248, -130]]) tower(x, z, 86);
-      inst(legs, steel); if (!low) inst(rings, steel); inst(banks, lam('#e8e2c8', { emissive: '#3b3829' }));
+      inst(legs, steel); if (!low) inst(rings, steel); inst(banks, mat('lamp', '#f1ead0'));
     }
 
     // ---- gate pavilion at the first-base end of the curve (ornate corner of the facade)
@@ -184,11 +210,13 @@ export default {
       const gx = p[0] + n[0] * (dt + 14), gz = p[1] + n[1] * (dt + 14), ry = Math.atan2(n[0], n[1]);
       const g = new THREE.Group(); g.position.set(gx, 0, gz); g.rotation.y = ry; G.add(g);
       const add = (w, h, d, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
-      add(44, 62, 24, 0, 31, 0, cream); add(46, 3, 26, 0, 63.5, 0, concrete);
-      for (const sx of [-17, 17]) { add(9, 82, 12, sx, 41, 6, cream); add(11, 3, 14, sx, 83, 6, concrete); add(7, 5, 7, sx, 87, 6, mat('tile', '#7c5a44')); }
-      add(16, 26, 1, 0, 15, 12.3, darkW); add(26, 3, 3, 0, 31, 13, concrete);        // arched entrance
+      add(44, 62, 24, 0, 31, 0, cream); if (!low) add(46, 3, 26, 0, 63.5, 0, concrete);
+      for (const sx of [-17, 17]) { add(9, 82, 12, sx, 41, 6, cream); if (!low) { add(11, 3, 14, sx, 83, 6, concrete); add(7, 5, 7, sx, 87, 6, mat('tile', '#7c5a44')); } }
+      add(16, 26, 1, 0, 15, 12.3, darkW); if (!low) add(26, 3, 3, 0, 31, 13, concrete);
+      if (!low) { const ar = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 1, 14, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), darkW); ar.position.set(0, 28, 12.3); g.add(ar); }
+      if (!low) { add(3, 24, 1.2, -10.5, 14, 12.6, concrete); add(3, 24, 1.2, 10.5, 14, 12.6, concrete); add(30, 2, 3, 0, 4, 14.5, concrete); }        // arched entrance
       if (!low) for (const sx of [-12, 12]) add(5, 8, 0.8, sx, 46, 12.3, darkW);
-      add(30, 5, 0.6, 0, 70, 12.4, lam('#44483f'));                                // blank name band
+      if (!low) add(30, 5, 0.6, 0, 70, 12.4, lam('#44483f'));                                // blank name band
       gate = { x: gx, z: gz, n };
     }
 
@@ -216,6 +244,7 @@ export default {
     const CREST = 78;
     {
       E.ground(2500, { color: '#8c8d78' });
+      if (!low) E.config({ era: 1963, cars: 0.5, traffic: 0.12 });
       // water: the Harlem River (west bank = Harlem River Drive side, east bank = the Bronx)
       const W = [Q(0, 962), Q(300, 885), Q(700, 762), Q(1100, 583), Q(1236, 497)];
       const Eb = [Q(1245, 250), Q(1150, 330), Q(950, 382), Q(700, 447), Q(400, 522), Q(0, 692)];
@@ -226,7 +255,7 @@ export default {
       if (!low) E.rail([Q(0, 590), Q(350, 520), Q(700, 450), Q(950, 385)], { tracks: 2, y: -2.2 });
       E.road([Q(0, 392), Q(380, 330), Q(760, 215), Q(1010, 60)], 90, { lanes: 6, sidewalk: 4, oneWay: true });
       // Harlem River Drive (1963: six-lane road on the west bank)
-      E.road([Q(-20, 975), Q(250, 905), Q(700, 770), Q(1100, 592), Q(1240, 505)], 72, { lanes: 6, sidewalk: 6 });
+      E.road([Q(-20, 975), Q(250, 905), Q(700, 770), Q(1100, 592), Q(1240, 505)], 72, { lanes: 6, sidewalk: 6, traffic: 0.3 });
       // Macombs Dam Bridge (swing truss) and the 155th Street viaduct along the right-field side
       E.bridge([Q(1248, 470), Q(1075, 92)], { type: 'truss', width: 54, height: 32, trussHeight: 24, color: '#4d5650' });
       E.road([Q(1075, 92), Q(1030, -20)], 54, { lanes: 4, y: -1.5 });
@@ -259,7 +288,7 @@ export default {
         for (const du of [-62, 62]) { const c = grid(i * 330 + 165 + du * 2.0, j * 230 + 760 + 115); const hw = 62, hd = 42;
           const p = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => { const q = rotUV(u, v, TH); return [c[0] + q[0], c[1] + q[1]]; });
           if (low && rnd() < 0.4) continue;
-          list.push({ poly: p, height: hgt + Math.floor(rnd() * 3) * 10, y: CREST, color: ['#a99a7e', '#9b6f55', '#b3a58a', '#8d7864', '#a58b6c'][Math.floor(rnd() * 5)], base: { mat: 'stone', height: 14, color: '#a9a08a' }, seed: i * 31 + j }); }
+          list.push({ poly: p, height: hgt + Math.floor(rnd() * 3) * 10, y: CREST, ...(low ? { color: ['#a99a7e', '#9b6f55', '#b3a58a', '#8d7864', '#a58b6c'][Math.floor(rnd() * 5)], base: { mat: 'stone', height: 14, color: '#a9a08a' } } : { style: 'apartment', tank: rnd() < 0.25 }), seed: i * 31 + j }); }
       }
       E.buildings(list);
       // tenements east of the viaduct (Harlem River side, at ground level)
@@ -271,14 +300,14 @@ export default {
         const hw = 90, hd = 38;
         const p = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]].map(([u, v]) => { const q = rotUV(u, v, TH); return [x + q[0], z + q[1]]; });
         if (Math.abs(x - 1030) < 140 && z < -540 && z > -820) continue;          // small lawn and playground
-        east.push({ poly: p, height: 48 + Math.floor(rnd() * 4) * 8, color: ['#a3856a', '#9d9078', '#8a6a55', '#b0a187'][Math.floor(rnd() * 4)], base: { mat: 'brick', height: 12, color: '#8d6650' }, seed: 5 + i + j });
+        east.push({ poly: p, height: 48 + Math.floor(rnd() * 4) * 8, ...(low ? { color: ['#a3856a', '#9d9078', '#8a6a55', '#b0a187'][Math.floor(rnd() * 4)], base: { mat: 'brick', height: 12, color: '#8d6650' } } : { style: (i + j) % 3 === 0 ? 'apartment' : 'rowhouse' }), seed: 5 + i + j });
       }
       E.buildings(east);
       for (let j = -9; j <= 2; j += low ? 4 : 1) { const z = -1000 + (j + 10) * 105 + 55; E.road([[560, z], [1900, z]], 30, { lanes: 2, sidewalk: 8 }); }
       if (!low) E.area([[560, -800], [700, -800], [700, -560], [560, -560]], 'lawn');
       // low ground between park and river: lawn, parking and the Drive's ramps
       if (!low) E.area([[-520, -520], [-120, -560], [-120, -470], [-520, -440]], 'gravel');
-      if (!low) E.area([[300, -540], [470, -520], [470, -60], [320, -40]], 'parking');
+      if (!low) E.area([[300, -540], [470, -520], [470, -60], [320, -40]], 'parking', { cars: 0.7 });
       E.area([[-1100, -150], [-560, -120], [-560, 200], [-1000, 200]], 'lawn');
       // road along the north edge of the park toward the river (service road)
       if (!low) E.road([Q(700, 815), Q(1170, 862)], 40, { lanes: 2 });
@@ -288,6 +317,27 @@ export default {
       const tp = [];
       for (let i = 0; i < T.length - 1; i++) for (let s = 0; s < 9; s++) { const t = s / 9, n = nT(i); const x = T[i][0] + (T[i + 1][0] - T[i][0]) * t, z = T[i][1] + (T[i + 1][1] - T[i][1]) * t; for (const dd of [35, 85, 135]) tp.push([x + n[0] * (dd + rnd() * 25), z + n[1] * (dd + rnd() * 25)]); }
       E.trees(tp.filter(([x, z]) => Math.hypot(x, z) < 2000), { kind: 'deciduous', size: 30, seed: 3 });
+    }
+
+    // ---- Coogan's Bluff stairs (route estimated): steps from the toe up to the crest road
+    if (!low) {
+      const a = T[3], b = T[4], tt = 0.7, sx0 = a[0] + (b[0] - a[0]) * tt, sz0 = a[1] + (b[1] - a[1]) * tt, n = nT(3), steps = [];
+      const hAt = (d) => (d <= 190 ? -3 + 81 * d / 190 : d <= 235 ? CREST - 2 + 2 * (d - 190) / 45 : CREST);
+      const ry = Math.atan2(n[0], n[1]);
+      for (let d = 4; d <= 236; d += 3.2) steps.push({ x: sx0 + n[0] * d, y: hAt(d) + 0.3, z: sz0 + n[1] * d, ry, sx: 9, sy: 0.8, sz: 3.4, c: '#b5ad98' });
+      for (const sd of [-4.8, 4.8]) for (let d = 4; d <= 236; d += 12) steps.push({ x: sx0 + n[0] * d - n[1] * sd, y: hAt(d) + 2.2, z: sz0 + n[1] * d + n[0] * sd, ry, sx: 0.4, sy: 3.4, sz: 0.4, c: '#4a4f4a' });
+      inst(steps, mat('concrete', '#b8b09a'));
+    }
+
+    // ---- Yankee Stadium across the river (far landmark, pulled in to 2,150 ft, scaled 0.65)
+    if (!low) {
+      const [cx0, cz0] = tools.compass(96), X = cx0 * 2150, Z = cz0 * 2150, NS = low ? 18 : 32, list = [];
+      const ring = (r0, r1, h, m, c, col) => { for (let k = 0; k < NS; k++) { const a0 = k / NS * 2 * Math.PI, a1 = (k + 1) / NS * 2 * Math.PI + 0.01;
+        list.push({ poly: [[r0 * Math.cos(a0), r0 * Math.sin(a0)], [r1 * Math.cos(a0), r1 * Math.sin(a0)], [r1 * Math.cos(a1), r1 * Math.sin(a1)], [r0 * Math.cos(a1), r0 * Math.sin(a1)]].map(([u, v]) => [X + u, Z + v]), height: h, mat: m, color: col, roof: 'flat' }); } };
+      ring(128, 168, 70, 'stone', '#b7ad96');
+      if (!low) { ring(168, 171, 74, 'steel', '#5f6e62'); ring(95, 128, 40, 'concrete', '#a8a392'); }
+      E.buildings(list);
+      if (!low) E.area(Array.from({ length: 24 }, (_, k) => [X + 95 * Math.cos(k / 24 * 2 * Math.PI), Z + 95 * Math.sin(k / 24 * 2 * Math.PI)]), 'lawn', { y: -2.2 });
     }
 
     // ---- views

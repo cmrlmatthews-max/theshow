@@ -18,6 +18,11 @@
 // ESTIMATED: deck depths and rake, roof heights, column spacing, facade rhythm and heights, exact corner positions of the wall between
 //  the posted distances, tower positions and heights, scoreboard size and position, the LF bleachers and RF upper deck proportions,
 //  building heights and footprints of the surroundings (Pittsburgh in 1970 is recreated in simple blocks), tree positions.
+// LEVEL 6: RF back-wall arches and slits re-placed on the real facets and made smaller; light banks use the 'lamp' kind; ivy and
+//  screen are lit materials; Sennott street trees moved to the outer sidewalk; 1970 era, cars, traffic, building styles (rowhouse
+//  rows, apartment/office/retail/hotel/civic mix, civic museum), downtown infill west of Forbes Ave; Upper Deck view moved out from
+//  under the roof; added a street-level Bouquet Street view. Bearing 85 kept (matches the street frame of the sheet). Still estimated:
+//  heights, style choices per block, infill extent.
 const D2R = Math.PI / 180;
 const dA = [-0.645, 0.764], nA = [0.764, 0.645];                // street frame: a along Bouquet (toward behind home), b away from the park
 const toXZ = (a, b) => [a * dA[0] + b * nA[0], a * dA[1] + b * nA[1]];
@@ -179,17 +184,22 @@ export default {
       ctx.add(sweepSolid(sp, sn, (i) => [[D + 3, top(i) + 26], [D + 3, top(i) + 23], [26, top(i) + 6], [26, top(i) + 9]], [1, 2, 1, 0], 1), [mSlate, mFas, mUnder]);
       ctx.add(sweepSolid(sp, sn, (i) => [[D, 0], [D + 1.5, 0], [D + 1.5, top(i) + 20], [D, top(i) + 20]], [0, 0, 0, 0], 0), [mBuff]);
       {
-        const arcs = [], wins = [];
-        for (let i = 1; i < sp.length; i++) {
-          const a = sp[i - 1], b = sp[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(len / (low ? 40 : 24))), n = sn[i], ry = Math.atan2(n[0], n[1]);
+        // arches and windows sit on the actual facets of the swept back wall (vertices = wall point + normal * (D + 1.5))
+        const arcs = [], wins = [], FO = D + 1.5;
+        const Pf = sp.map((q, i) => [q[0] + sn[i][0] * FO, q[1] + sn[i][1] * FO]);
+        for (let i = 1; i < Pf.length; i++) {
+          const a = Pf[i - 1], b = Pf[i], len = Math.hypot(b[0] - a[0], b[1] - a[1]), nb = Math.max(1, Math.round(len / (low ? 40 : 24)));
+          let nx = b[1] - a[1], nz = -(b[0] - a[0]); const nl = Math.hypot(nx, nz) || 1; nx /= nl; nz /= nl;
+          if (nx * sn[i][0] + nz * sn[i][1] < 0) { nx = -nx; nz = -nz; }
+          const ry = Math.atan2(nx, nz);
           for (let k = 0; k < nb; k++) {
-            const t = (k + 0.5) / nb, x = a[0] + (b[0] - a[0]) * t + n[0] * (D + 1.7), z = a[1] + (b[1] - a[1]) * t + n[1] * (D + 1.7), y = wh(i) + 3 + 0.6 * 84;
-            arcs.push(mat4(x, 0, z, 12, 18, 1, ry)); wins.push(mat4(x, y * 0.55, z, 7, 9, 1, ry));
-            if (!low) wins.push(mat4(x, y * 0.85, z, 7, 8, 1, ry));
+            const t = (k + 0.5) / nb, x = a[0] + (b[0] - a[0]) * t + nx * 0.25, z = a[1] + (b[1] - a[1]) * t + nz * 0.25, y = wh(i) + 3 + 0.6 * 84;
+            arcs.push(mat4(x, 0, z, 10, 15, 1, ry)); wins.push(mat4(x, y * 0.58, z, 3.6, 5.2, 1, ry));
+            if (!low) wins.push(mat4(x, y * 0.86, z, 3.6, 5, 1, ry));
           }
         }
         const ag = new THREE.ShapeGeometry((() => { const sh = new THREE.Shape(); sh.moveTo(-0.5, 0); sh.lineTo(0.5, 0); sh.lineTo(0.5, 0.55); sh.absarc(0, 0.55, 0.5, 0, Math.PI, false); sh.lineTo(-0.5, 0); return sh; })(), 6);
-        inst(ag, ctx.lam('#2b2f2c'), arcs); inst(new THREE.BoxGeometry(1, 1, 0.6), ctx.lam(glassCol), wins);
+        inst(ag, ctx.lam('#2b2f2c'), arcs); inst(new THREE.BoxGeometry(1, 1, 0.5), ctx.lam(glassCol), wins);
       }
       for (let i = 1; i < sp.length; i++) for (let k = 0; k < 3; k++) {
         const a = sp[i - 1], b = sp[i], t = (k + 0.5) / 3, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t, n = sn[i], dd = 28 + (D - 40) * 0.35;
@@ -212,12 +222,12 @@ export default {
       const ia = wd.findIndex((d) => d >= -45 - 1e-6), ib = wd.findIndex((d) => d >= 29 - 1e-6);
       const P = [], Q = [];
       for (let i = ia; i <= ib; i++) { P.push(V(wp[i][0] - wn[i][0] * 0.25, 0, wp[i][1] - wn[i][1] * 0.25)); Q.push(V(wp[i][0] - wn[i][0] * 0.25, 4.6, wp[i][1] - wn[i][1] * 0.25)); }
-      const ivy = ctx.add(ribbon(P, Q), basic('#486b3c')); ivy.userData.noCast = true;
+      const ivy = ctx.add(ribbon(P, Q), ctx.lam('#486b3c')); ivy.userData.noCast = true;
       // right-field screen: 28 ft above the 9.5 ft wall from the right-center corner to the line
       const ic = wd.findIndex((d) => d >= 29.05 - 1e-6), ie = wd.length - 1;
       const A = [], B = [];
       for (let i = ic; i <= ie; i++) { A.push(V(wp[i][0] - wn[i][0] * 0.3, 9.5, wp[i][1] - wn[i][1] * 0.3)); B.push(V(wp[i][0] - wn[i][0] * 0.3, 37.5, wp[i][1] - wn[i][1] * 0.3)); }
-      ctx.add(ribbon(A, B), basic('#39463c', { transparent: true, opacity: 0.28, depthWrite: false }));
+      ctx.add(ribbon(A, B), ctx.lam('#39463c', { transparent: true, opacity: 0.28, depthWrite: false }));
       for (let i = 0; i < A.length - 1; i++) {
         const n = Math.max(1, Math.round(A[i].distanceTo(A[i + 1]) / 22));
         for (let k = 0; k <= n; k++) { const t = k / n; const x = A[i].x + (A[i + 1].x - A[i].x) * t, z = A[i].z + (A[i + 1].z - A[i].z) * t; kit(beam([x, 9.5, z], [x, 37.5, z], 0.7), '#59655a'); }
@@ -236,7 +246,7 @@ export default {
     // LIGHT TOWERS: lattice masts with lamp banks (left, left-center, right-center, plus the grandstand roof)
     // ===================================================================================================
     {
-      const lampMat = new THREE.MeshBasicMaterial({ color: '#f1e6bd' });
+      const lampMat = ctx.mat('lamp', '#f1e6bd');
       const lamps = [];
       const roofT = (t) => { const g = Math.round(t * N1), d = dEndAt(g) - 6; const p = bPts[g], n = bN[g]; return [p[0] + n[0] * d, p[1] + n[1] * d, dk.hTop(g) + 18]; };
       const list = [roofT(0.15), roofT(0.35), roofT(0.65), roofT(0.85)];
@@ -265,18 +275,19 @@ export default {
     // ===================================================================================================
     {
       E.ground(2500);
+      E.config({ era: 1970, cars: 0.5, traffic: 0.12 });
       E.area(SITE, 'sidewalk', { y: -2.4, color: '#8c8777' });
       E.area(PARK, 'lawn', { y: -2.35 });
-      E.road(BOUQUET, 38, { sidewalk: 10, lanes: 2 });
+      E.road(BOUQUET, 38, { sidewalk: 10, lanes: 2, traffic: 0.2 });
       E.road(SENNOTT, 32, { sidewalk: 10, lanes: 2 });
-      E.road(FORBES, 38, { sidewalk: 10, lanes: 2 });
+      E.road(FORBES, 38, { sidewalk: 10, lanes: 2, traffic: 0.2 });
       E.road(SCHENLEY, 30, { sidewalk: 6, lanes: 2 });
       // Schenley Plaza (a parking lot in 1970) and its street
       const rot = (cx, cz, w, h, ang) => [[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, z]) => [cx + x * Math.cos(ang) - z * Math.sin(ang), cz + x * Math.sin(ang) + z * Math.cos(ang)]);
       const FA = Math.atan2(dA[0], dA[1]) * -1 + Math.PI;     // frame angle (rotates local x onto nA direction)
       const frameAng = Math.atan2(nA[1], nA[0]);
       void FA;
-      E.area(rot(-300, -700, 300, 230, frameAng), 'parking');
+      E.area(rot(-300, -700, 300, 230, frameAng), 'parking', { cars: 0.8 });
       // Cathedral of Learning: stone base, stepped tower, spire (about 535 ft)
       const cx = -880, cz = -500;
       const cb = [
@@ -285,8 +296,8 @@ export default {
       for (const [w, h, ht] of cb.map((c) => [c[0], c[1], c[2]])) E.building(rot(cx, cz, w, h, frameAng), ht, { mat: 'stone', color: '#a39a84', floor: 14 });
       E.building(rot(cx, cz, 44, 40, frameAng), 500, { mat: 'stone', color: '#a39a84', roof: 'hip', pitch: 1.5, roofColor: '#7d776a', roofMat: 'metalRoof' });
       // Carnegie Museum and Library
-      E.building(rot(-430, -1190, 520, 300, frameAng), 70, { mat: 'stone', color: '#b3a88f', floor: 17, base: { mat: 'stone', height: 20, color: '#a39a82' } });
-      E.building(rot(-120, -1020, 240, 150, frameAng), 56, { mat: 'stone', color: '#a99f86', floor: 14 });
+      E.building(rot(-430, -1190, 520, 300, frameAng), 70, { style: 'civic', color: '#b3a88f' });
+      E.building(rot(-120, -1020, 240, 150, frameAng), 56, { style: 'civic', color: '#a99f86' });
 
       // ---- Schenley Park trees
       if (!low) {
@@ -297,7 +308,11 @@ export default {
         }
         E.trees(pts, { kind: 'deciduous', size: 40, seed: 7 });
         const pl = []; for (let k = 0; k < 4; k++) pl.push([-70 + 100 * k, -300 + 0]);
-        E.treeRow(SENNOTT.slice(0, 4).map(([x, z]) => [x + 30, z + 24]), 38, { size: 32, seed: 11 });
+        // street trees on the outer sidewalk of Sennott Street (away from the park)
+        const side = SENNOTT.map(([x, z], i) => { const a = SENNOTT[Math.max(0, i - 1)], b = SENNOTT[Math.min(SENNOTT.length - 1, i + 1)];
+          let nx = -(b[1] - a[1]), nz = b[0] - a[0]; const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l; if (nx * x + nz * z < 0) { nx = -nx; nz = -nz; }
+          return [x + nx * 21, z + nz * 21]; });
+        E.treeRow(side, 42, { size: 30, seed: 11 });
       }
 
       // ---- Oakland blocks in the street frame: rowhouses south-east of Bouquet, larger blocks toward Forbes Avenue
@@ -310,7 +325,7 @@ export default {
       const BR = ['#9a6b55', '#8a5f4d', '#a4785f', '#7f5a4a', '#b08a6a', '#93654f'];
       const UR = ['#b7a98d', '#a69a84', '#9a8f7c', '#8f8a7e', '#b09a7d', '#7e7468'];
       const list = [];
-      const GA = 320, GB = 170;
+      const GA = 320, GB = 170, ST = ['apartment', 'office', 'apartment', 'retail', 'hotel', 'civic'];
       for (let ai = -3; ai <= 6; ai++) {
         const a0 = ai * GA - 160;
         for (let bi = -8; bi <= 12; bi++) {
@@ -322,21 +337,22 @@ export default {
           if (urban) {
             if ((ai + bi) % 2 && dist > 1300) continue;
             const q = quad(a0 + 24, a0 + GA - 24, bs + 26, bs + GB - 26);
-            if (!free(q, 40)) continue;
+            if (bi < 0 || !free(q, 62)) continue;
             const h = 50 + Math.floor(R() * 8) * 14;
-            list.push({ poly: q, height: h, color: UR[Math.floor(R() * UR.length)], floor: 12, base: { mat: 'stone', height: 16, color: '#9d927c' } });
+            list.push({ poly: q, height: h, style: ST[Math.floor(R() * ST.length)] });
           } else if (bs > 230 && ctrA < 250) {
             if (low && dist > 1500) continue;
             for (let r = 0; r < 2; r++) for (let sgm = 0; sgm < 2; sgm++) {
               const aa = a0 + 22 + sgm * 138, bb = bs + 28 + r * 62;
               const q = quad(aa, aa + 132, bb, bb + 52);
-              if (!free(q, 34)) continue;
-              list.push({ poly: q, height: 33 + Math.floor(R() * 2) * 11, mat: 'brick', color: BR[Math.floor(R() * BR.length)], roof: 'flat' });
+              if (!free(q, 60)) continue;
+              list.push({ poly: q, height: 33 + Math.floor(R() * 2) * 11, style: 'rowhouse' });
             }
           }
         }
       }
       E.buildings(list);
+      void BR; void UR;
       // street grid of the rowhouse district (parallel and cross streets)
       const gridRoads = [];
       for (let bi = 1; bi <= 11; bi++) gridRoads.push([toXZ(-1000, 215 + bi * GB), toXZ(250, 215 + bi * GB)]);
@@ -346,8 +362,13 @@ export default {
       gridRoads.forEach((p) => { const mid = [(p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2]; if (Math.hypot(mid[0], mid[1]) < 2400) E.road(p.map(([x, z]) => [clamp(x, -2400, 2400), clamp(z, -2400, 2400)]), 30, { sidewalk: 7, lanes: 2 }); });
     }
 
+    if (!low) E.infill([[-1500, 330], [-700, 330], [-700, 1050], [-1500, 1050]], { type: 'downtown', seed: 3, era: 1970, avoid: [SITE, PARK] });
+
     // ---------- views
     views.district = { pos: [-380, 1150, 1150], look: [-50, 0, -250], label: 'Neighborhood', orbit: true };
+    { const g = Math.round(0.62 * N1), p = bPts[g], n = bN[g];
+      views.upper = { pos: [p[0] + n[0] * (dk.d0(g) - 3), dk.h0(g) + 6.5, p[1] + n[1] * (dk.d0(g) - 3)], look: [0, 10, -150], label: 'Upper Deck' }; }
+    views.street = { pos: [-120, 7, 404], look: [260, 30, -10], label: 'Bouquet Street' };
     views.hollow = { pos: [520, 60, -640], look: [-40, 35, -330], label: 'Panther Hollow', orbit: true };
     views.cathedral = { pos: [560, 230, 420], look: [-760, 170, -440], label: 'Cathedral of Learning', orbit: true };
   },

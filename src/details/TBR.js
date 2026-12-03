@@ -49,6 +49,10 @@
 //   warehouses, houses) and palm / oak trees. Heights: shadow length / 0.43 (the ratio from the rim) checked on the
 //   courtyard blocks and the east tower, then rounded to whole floors; low buildings estimated. Signs are blank.
 //  C MATERIALS: facade precast, columns precast, ring and cables steel, blocks stucco / concrete, glass bands glass, roof membrane.
+// LEVEL 6: lights default 'on' (fixed dome); generic tan apron disc removed; light-bank lamp faces use the lamp material; buildings
+//  use styles (apartment, office, warehouse, retail, garage, house) in place of plain windows; parking lots get game-day cars, main
+//  roads light traffic; infill added (downtown NW, industrial SW, houses SE; not on phones for the houses). Estimated: infill regions
+//  (read from wide_survey), building style per footprint.
 // ESTIMATED: the exact roof surface profile (power law between hub and ring), ring heights, facade bands, block heights
 //  (46 to 60 ft), wall heights at the corners, the board positions along the wall (only the CF block is on the sheet), the
 //  tank position, board sizes other than the main one, the seat rows per deck (rows are counted on photographs, not exact).
@@ -86,6 +90,7 @@ export default {
         { deg: 22.5, r: 370, h: 11 }, { deg: 45, r: 322, h: 11 },
       ],
       backstop: 50,
+      lights: 'on',                // fixed dome: the park lights are always on
       // bowl tables (t 0 = right-field end, 0.5 = behind home, 1 = left-field end), from the sheet and photographs 3 and 5
       lower: { depth: [[0, 60], [0.1, 78], [0.2, 86], [0.3, 88], [0.4, 82], [0.5, 74], [0.6, 88], [0.7, 98], [0.8, 98], [0.9, 94], [1, 66]], slope: 0.44, extent: [0, 1] },
       hasUpper: true,
@@ -129,6 +134,8 @@ export default {
     if (parts.dome) ctx.remove(parts.dome);
     ctx.remove(G.children.filter((o) => o.material && !Array.isArray(o.material) && o.material.wireframe));
     ctx.remove(parts.lights);
+    // generic tan apron disc hid the nearest streets: remove it
+    ctx.remove(G.children.filter((o) => o.geometry && o.geometry.type === 'CircleGeometry' && o.geometry.parameters.radius < 5000 && Math.abs(o.position.y + 1.5) < 0.2));
 
     // ---------- 1. closed circle paths ----------
     const N = low ? 64 : 96;
@@ -252,7 +259,7 @@ export default {
       };
       bank(RS[2], low ? 16 : 32, 14); bank(RS[1], low ? 8 : 16, 11); if (!low) bank(RS[0], 8, 8);
       inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#3c4249'), bodies);
-      inst(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color: '#f1e7bd' }), lamps);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#f1e7bd'), lamps);
 
       // hub: white disc and cable-dome crown
       const hub = ctx.add(new THREE.CylinderGeometry(13, 14, 3.5, 24), lam('#f0ecde')); hub.position.set(HUB[0], Y_HUB + 1.5, HUB[1]);
@@ -464,12 +471,14 @@ export default {
         [[1040, 1012], [1410, 1010], [1410, 1045], [1040, 1045]],                  // gate lot
         [[575, 650], [670, 650], [670, 715], [575, 715]],
       ];
-      lots.forEach((p) => E.area(L(p), 'parking', { y: -2.3 }));
+      E.config({ cars: 0.2, traffic: 0.12 });
+      // game-day fill: the big lots north and east of the dome belong to the park; the rest less
+      lots.forEach((p, i) => E.area(L(p), 'parking', { y: -2.3, cars: i < 3 ? 0.6 : i === 6 ? 0.5 : 0.25 }));
       E.area(R(305, 752, 500, 1040), 'gravel', { y: -2.3 });                          // striped dirt lots west of the street
       E.area(R(1580, 1000, 1665, 1100), 'lawn'); E.area(R(1200, 750, 1290, 985), 'lawn'); E.area(R(780, 400, 1040, 432), 'lawn');
       E.area(R(775, 1262, 1085, 1500), 'lawn'); E.area(R(1090, 1262, 1800, 1500), 'lawn'); E.area(R(780, 1090, 1000, 1110), 'lawn');
       E.area(L([[1315, 922], [1520, 905], [1545, 950], [1335, 975]]), 'water', { y: -2.35 });
-      E.area(R(1620, 560, 1800, 700), 'plaza', { y: -2.3 }); E.area(L([[820, 960], [1000, 960], [1010, 1060], [830, 1060]]), 'pavers', { y: -2.3 });
+      E.area(R(1620, 560, 1800, 700), 'plaza', { y: -2.3 }); E.area(L([[820, 960], [1000, 960], [1010, 1060], [830, 1060]]), 'pavers', { y: -2.3, color: '#a9a598' });
       // --- streets (width ft, centre line in wide px)
       const st = (pts, w, o = {}) => E.road(L(pts), w, Object.assign({ sidewalk: 8, y: yy() }, o));
       st([[745, 0], [745, 700], [750, 1075], [752, 1240], [750, 1500]], 60, { lanes: 4 });          // main north-south street west of the park
@@ -490,29 +499,32 @@ export default {
       E.viaduct(L([[0, 1400], [300, 1235], [600, 1200], [800, 1178]]), 46, (s) => Math.min(26, s * 0.05), { lanes: 2 });
       E.bridge(L([[1385, 1075], [1388, 1250]]), { type: 'beam', width: 12, height: 26, color: '#a8a496' });  // pedestrian bridge over the interstate
       // --- buildings: [rect or polygon, height, options]
-      const A = (c) => ({ mat: 'windows', color: c, floor: 10.5 });
-      const WH = (c) => ({ mat: 'precast', color: c });
+      const A = (c) => ({ style: 'apartment', color: c });
+      const OF = (c) => ({ style: 'office', color: c });
+      const WH = (c) => ({ style: 'warehouse', color: c });
+      const RT = (c) => ({ style: 'retail', color: c });
+      const GR = (c) => ({ style: 'garage', color: c });
       const list = [
         [R(280, 88, 490, 205), 88, A('#dcd5c2')], [R(518, 92, 712, 205), 88, A('#dcd5c2')],
         [L([[770, 262], [1000, 262], [1012, 292], [1110, 332], [1100, 370], [770, 370]]), 96, A('#e1dccb')],
-        [R(1045, 108, 1185, 172), 36, WH('#d4d2c8')], [R(1605, 250, 1778, 362), 100, A('#d7d2c1')], [R(1835, 250, 1975, 360), 92, A('#e0dac8')],
+        [R(1045, 108, 1185, 172), 36, GR('#d4d2c8')], [R(1605, 250, 1778, 362), 100, OF('#d7d2c1')], [R(1835, 250, 1975, 360), 92, A('#e0dac8')],
         [R(1600, 85, 1690, 140), 70, A('#dcd6c5')], [R(1700, 85, 1840, 128), 70, A('#dcd6c5')], [R(1850, 85, 1985, 128), 70, A('#dcd6c5')],
-        [R(287, 420, 492, 552), 38, WH('#dedcd2')], [R(290, 572, 492, 715), 80, A('#d5cfbc')], [R(600, 590, 678, 642), 26, WH('#aeb0a8')],
-        [R(1875, 740, 1990, 872), 150, A('#d3cdbb')], [R(1845, 1268, 1990, 1330), 70, A('#ddd7c6')], [R(1850, 1398, 1990, 1445), 90, A('#9aa3a8')],
+        [R(287, 420, 492, 552), 38, GR('#dedcd2')], [R(290, 572, 492, 715), 80, A('#d5cfbc')], [R(600, 590, 678, 642), 26, WH('#aeb0a8')],
+        [R(1875, 740, 1990, 872), 150, OF('#d3cdbb')], [R(1845, 1268, 1990, 1330), 70, A('#ddd7c6')], [R(1850, 1398, 1990, 1445), 90, OF('#9aa3a8')],
         [R(1865, 432, 1930, 525), 28, WH('#cfcdc3')], [R(1900, 890, 2000, 950), 22, WH('#d4d2c8')],
         [R(1270, 250, 1302, 335), 50, A('#e0dccd')], [R(1320, 232, 1400, 340), 70, A('#d9d3c0')], [R(1480, 255, 1552, 300), 30, WH('#d9d6cb')],
-        [R(1520, 322, 1562, 362), 30, WH('#d9d6cb')], [R(570, 310, 725, 345), 30, { mat: 'stucco', color: '#c9bfa8' }],
+        [R(1520, 322, 1562, 362), 30, WH('#d9d6cb')], [R(570, 310, 725, 345), 30, RT('#c9bfa8')],
         [R(145, 235, 235, 275), 26, WH('#cdcabf')], [R(330, 262, 360, 295), 22, WH('#cdcabf')],
         [R(1010, 1088, 1100, 1105), 12, WH('#c8c5ba')], [R(1210, 1262, 1330, 1290), 14, WH('#c8c5ba')],
         [R(600, 590, 625, 640), 24, WH('#b5b2a6')], [R(1860, 1005, 1990, 1090), 18, WH('#cccac0')],
         [R(1550, 770, 1580, 830), 18, WH('#cfcdc2')], [R(0, 600, 55, 700), 32, A('#d8d2c0')], [R(20, 960, 60, 1050), 24, WH('#d0cdc2')],
         [R(1230, 100, 1260, 135), 16, WH('#cbc8bd')], [R(1385, 85, 1425, 118), 20, A('#d9d3c1')],
-        [R(1112, 255, 1200, 330), 40, { mat: 'stucco', color: '#e2ddd0' }],
+        [R(1112, 255, 1200, 330), 40, RT('#e2ddd0')],
         [R(1090, 1318, 1115, 1340), 14, WH('#cbc8bd')], [R(1450, 1430, 1530, 1480), 12, WH('#c5c2b7')],
       ];
       // small houses south of the interstate (row blocks, gable roofs)
       for (const [x, y] of [[460, 1310], [520, 1305], [585, 1300], [650, 1315], [470, 1360], [560, 1355], [640, 1368], [690, 1295]])
-        list.push([R(x, y, x + 38, y + 24), 14, { mat: 'stucco', color: '#d2c6ad', roof: 'gable', roofColor: '#a08a70' }]);
+        list.push([R(x, y, x + 38, y + 24), 14, { style: 'house', color: '#d2c6ad', roof: 'gable', roofColor: '#a08a70' }]);
       const big = list.filter((b) => low ? b[1] >= 50 || b[0].length > 4 : true);
       E.buildings(big.map(([poly, height, o]) => ({ poly, height, ...o })));
       // --- trees: rows along streets, in the west lots, palms in the east lots
@@ -529,6 +541,11 @@ export default {
       E.trees(palms, { kind: 'palm', size: 1, seed: 7 });
       E.trees(L([[600, 1000], [620, 940], [680, 880], [560, 930], [850, 600], [900, 580], [1030, 560], [1130, 580], [880, 1000], [900, 1020], [1100, 960], [1250, 1000], [1230, 900], [1260, 820], [820, 1280], [1000, 1300], [1500, 1340], [1620, 1300], [1700, 1380]]), { kind: 'deciduous', size: 1.4, seed: 11 });
       E.lamps(L([[740, 100], [740, 300], [740, 500], [740, 700], [756, 900], [756, 1060], [800, 395], [900, 394], [1000, 393], [1100, 392]]), { height: 28 });
+      // --- infill (called last: it keeps clear of everything drawn above). Regions read from wide_survey (model feet).
+      const avoid = [];
+      E.infill([[-1150, -1750], [-650, -1800], [-250, -1450], [-700, -950], [-1150, -1000]], { type: 'downtown', seed: 5, avoid });
+      E.infill([[-1750, 350], [-1050, 520], [-1150, 1250], [-1750, 1050]], { type: 'industrial', seed: 9 });
+      if (!low) E.infill([[300, 1250], [800, 1250], [800, 1650], [300, 1650]], { type: 'house', seed: 11 });
     }
 
     // ---------- 11. views ----------

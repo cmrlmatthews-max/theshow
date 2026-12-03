@@ -16,6 +16,9 @@
 // ESTIMATED: heights (facade 56, roof 62, wall heights), deck depths (squeezed to fit between the field and Sullivan Place), rotunda size and
 //  position, bay rhythm, tower and column positions, the outfield upper deck (only one tier is modelled in left/center field), all
 //  surroundings other than the street lines (row houses and apartment blocks are generic in height and colour), tree positions.
+// LEVEL 6: lamp banks use the lamp kind; the wing roof now slopes up toward the field; row houses and apartments use styles (era 1957), cars and
+//  light traffic on; infill fills the bare ground south of Sullivan Place, west of McKeever Place and north of Montgomery St; new view Sullivan Place.
+//  Still estimated: infill and style footprints and heights (1957 fabric is generic Brooklyn), wing roof slope.
 const D2R = Math.PI / 180, FT = 1.6404;
 // ---- site transform: wide.png pixel -> model feet
 const HPX = [1170, 1010], BRG = 40 * D2R;
@@ -84,7 +87,8 @@ export default {
     for (let k = 0; k < N; k++) {
       const p = outer[k], q = outer[k + 1], pi = inner[k], qi = inner[k + 1];
       quad(wallPos, [p[0], -3, p[1]], [q[0], -3, q[1]], [q[0], FAC_H, q[1]], [p[0], FAC_H, p[1]]);
-      quad(roofPos, [p[0], FAC_H, p[1]], [q[0], FAC_H, q[1]], [qi[0], FAC_H + 1, qi[1]], [pi[0], FAC_H + 1, pi[1]]);
+      const rise = (t) => 1 + Math.min(9, gap(t) * 0.07), hp = rise(k / N), hq = rise((k + 1) / N);
+      quad(roofPos, [p[0], FAC_H, p[1]], [q[0], FAC_H, q[1]], [qi[0], FAC_H + hq, qi[1]], [pi[0], FAC_H + hp, pi[1]]);
       quad(cornPos, [p[0], FAC_H - 5, p[1]], [q[0], FAC_H - 5, q[1]], [q[0], FAC_H + 2.5, q[1]], [p[0], FAC_H + 2.5, p[1]]);
     }
     const mk = (pos, mat) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return ctx.add(g, mat); };
@@ -166,7 +170,7 @@ export default {
       const legs = new THREE.InstancedMesh(BX(1.2, 52, 1.2), steel, tw.length * 4);
       const bars = new THREE.InstancedMesh(BX(8, 0.8, 8), steel, tw.length * 3);
       const banks = new THREE.InstancedMesh(BX(34, 10, 1.6), ctx.lam('#3d403c'), tw.length);
-      const lamps = new THREE.InstancedMesh(BX(32, 8, 0.4), new THREE.MeshBasicMaterial({ color: '#e9e2c6' }), tw.length);
+      const lamps = new THREE.InstancedMesh(BX(32, 8, 0.4), ctx.mat('lamp', '#e9e2c6'), tw.length);
       let li = 0, bi = 0;
       tw.forEach((t, ti) => {
         const p = inner[Math.round(t * N)], bx = p[0], bz = p[1], yaw = Math.atan2(-bx, bz) + Math.PI;
@@ -195,6 +199,8 @@ export default {
     ctx.views.district = { pos: [-900, 700, 1000], look: [60, 0, -150], label: 'Neighborhood', orbit: true };
     ctx.views.bedford = { pos: [-120, 60, -260], look: [260, 18, -300], label: 'Right Field Wall' };
 
+    const sp = fromAB(-130, 12);
+    ctx.views.street = { pos: [sp[0], 6, sp[1]], look: [rp[0], 28, rp[1]], label: 'Sullivan Place' };
     surroundings(ctx);
   },
 };
@@ -202,6 +208,7 @@ export default {
 function surroundings(ctx) {
     const E = ctx.tools.env, high = ctx.lod === 'high', R = high ? 1900 : 1000;
     E.ground(2500, { color: '#8c8982' });
+    E.config({ era: 1957, cars: 0.5, traffic: 0 });
     // tilted-grid street helper: points in mosaic px
     const L = (pts) => pts.map(([x, y]) => M(x, y));
     const road = (pts, w, o) => E.road(L(pts), w, o);
@@ -243,7 +250,7 @@ function surroundings(ctx) {
         for (let s = 0; s < nseg; s++) {
           const xs = x1 + ((x2 - x1) / nseg) * s + (s ? 6 : 0), xe = x1 + ((x2 - x1) / nseg) * (s + 1);
           const poly = [M(xs, sa + ytilt(xs)), M(xe, sa + ytilt(xe)), M(xe, sb + ytilt(xe)), M(xs, sb + ytilt(xs))];
-          bl.push({ poly, height: apt ? h : h + rnd() * 9, color: cols[Math.floor(rnd() * cols.length)], roof: 'flat', mat: apt ? 'brick' : 'brick' });
+          bl.push({ poly, height: apt ? h : h + rnd() * 9, style: apt ? 'apartment' : 'rowhouse', seed: Math.floor(rnd() * 1000) });
         }
       }
     }
@@ -254,8 +261,13 @@ function surroundings(ctx) {
     const free = high0 ? [] : [
       [[880, 700], [1000, 700], [1010, 1000], [900, 1030], 62], [[1080, 1100], [1200, 1092], [1190, 1215], [1070, 1225], 44], [[1215, 1090], [1300, 1085], [1290, 1215], [1205, 1218], 38], [[1100, 560], [1290, 570], [1280, 640], [1090, 630], 72],
     ];
-    for (const f of free) { const h = f[4]; bl.push({ poly: f.slice(0, 4).map(([x, y]) => M(x, y)), height: h, color: cols[Math.floor(rnd() * 6)], base: { mat: 'stone', height: 14, color: '#b6a98c' } }); }
+    for (const f of free) { const h = f[4]; bl.push({ poly: f.slice(0, 4).map(([x, y]) => M(x, y)), height: h, style: 'apartment' }); }
     // tall late 1950s-style apartment slab just north of the park block (stand-in for the 1950s apartments on Montgomery Street)
     E.buildings(bl);
+    // 1957 fabric on the bare ground: south of Sullivan, the McKeever/Franklin wedge, north of Montgomery
+    const keep = [[[880, 640], [1010, 660], [1000, 900], [880, 940]], [[1010, 1090], [1130, 1080], [1170, 1200], [1030, 1210]]].map(L);
+    E.infill(L([[1215, 1100], [1300, 1095], [1295, 1225], [1210, 1228]]), { type: 'rowhouse', seed: 3, era: 1957, avoid: keep });
+    E.infill(L([[890, 1075], [1000, 1090], [1010, 1230], [900, 1235]]), { type: 'rowhouse', seed: 5, era: 1957, avoid: keep });
+    E.infill(L([[1100, 420], [1400, 440], [1390, 555], [1090, 535]]), { type: 'rowhouse', seed: 8, era: 1957, avoid: keep });
     if (high) E.treeRow(L([[1452, 600], [1384, 1000]]), 36, {});
 }

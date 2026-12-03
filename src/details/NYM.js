@@ -37,6 +37,10 @@
 //  0.5 px/ft). ESTIMATED: all building heights (shadows in the sheet are too short and mixed to read; heights from type and size,
 //  about 0.4 shadow ratio check on the stadium facade), road widths and lane counts, viaduct heights, tree positions, the tennis
 //  stadium position (about 2,500 ft south, beyond the sheet), Unisphere not built (about 3,800 ft away, beyond fog).
+// LEVEL 6: lamp faces on the light towers use the lamp material; ordinary buildings now use styles (warehouse, industrial, retail,
+//  house, rowhouse, civic) instead of fixed materials; parking lots filled to 60 % and light traffic (era 2026); the tennis stadium
+//  stand-in has setback tiers and an inner roof ring; the dark bleachers view was removed and the Station view moved to eye height
+//  beside the elevated station. STILL ESTIMATED: all building heights and styles (from the satellite sheet only), tennis stadium.
 const D2R = Math.PI / 180;
 const FAC = [[-86, -480], [-166, -435], [-262, -387], [-328, -335], [-349, -293], [-355, -225], [-345, -170], [-336, -122],
   [-318, -65], [-302, -9], [-274, 37], [-234, 88], [-189, 133], [-132, 176], [-64, 197], [0, 212], [64, 204], [135, 190],
@@ -90,7 +94,7 @@ export default {
     const mats = {
       brick: M('brick', '#8c5442'), pier: M('brick', '#96583f'), ring: M('stone', '#b58862'), cream: M('precast', '#d6caa8'),
       granite: M('stone', '#5d5a54'), dark: M('glass', '#23262b'), glass: M('glass', '#2c3a46'), roofTop: M('metalRoof', '#5c6670', { scale: 1.5 }),
-      steel: M('steel', '#43413d'), red: M('steel', '#7e3f33'), lamp: new THREE.MeshBasicMaterial({ color: '#f1e6bf' }),
+      steel: M('steel', '#43413d'), red: M('steel', '#7e3f33'), lamp: M('lamp', '#f1e6bf'),
       house: M('precast', '#6c6e6f'), flag: lam('#d8cfb8'),
       panelA: M('steel', '#7c4a42'), panelB: M('steel', '#5f4a58'), panelC: M('steel', '#2f353c'),
     };
@@ -331,6 +335,7 @@ export default {
       // the generic concrete apron disc (y -1.5) would bury the lots and streets near the park: remove it
       G.children.filter((m) => m.isMesh && m.geometry.type === 'CircleGeometry' && Math.abs(m.position.y + 1.5) < 0.01).forEach((m) => ctx.remove(m));
       E.ground(2500);
+      E.config({ era: 2026, cars: 0.6, traffic: 0.15 });
       // lawns and marsh, water (Flushing Bay at left, Flushing Creek marsh at right)
       E.area(Q([[0, 1080], [130, 1120], [230, 1500], [340, 1930], [120, 1930], [0, 1500]]), 'lawn', { y: -2.5 });
       E.area(Q([[0, 520], [290, 455], [372, 540], [372, 620], [330, 690], [250, 742], [150, 785], [60, 782], [0, 765]]), 'water', { y: -2.4 });
@@ -379,34 +384,36 @@ export default {
       E.rail(Q([[1180, 1540], [1000, 1690], [820, 1780]]), { tracks: 3 });
       // Mets-Willets Point station: platform and canopy on the viaduct beside the tracks
       bld([[1015, 1385], [1090, 1345], [1105, 1360], [1030, 1405]], 14, { mat: 'steel', color: '#6e7b78', y: 30, roof: 'flat' });
-      bld([[1000, 1480], [1040, 1470], [1045, 1500], [1005, 1510]], 22, { mat: 'brick', color: '#9a6a55' });
+      bld([[1000, 1480], [1040, 1470], [1045, 1500], [1005, 1510]], 22, { style: 'civic' });
       // buildings: Willets Point, rail yard and industrial sheds (heights estimated, see top comment)
-      bld([[1262, 1470], [1420, 1315], [1482, 1380], [1325, 1535]], 46, { mat: 'concrete', color: '#7b7f82' });
-      bld([[1620, 1235], [1665, 1260], [1515, 1560], [1465, 1535]], 42, { mat: 'concrete', color: '#c9c7bf' });
-      bld([[1070, 1620], [1170, 1525], [1205, 1550], [1105, 1650]], 40, { mat: 'concrete', color: '#6d7377' });
-      bld([[905, 1760], [970, 1700], [1000, 1720], [935, 1790]], 30, { mat: 'concrete', color: '#8c8c86' });
-      bld([[840, 1270], [885, 1262], [885, 1305], [842, 1310]], 28, { mat: 'precast', color: '#b5ad9b' });
-      bld([[1475, 300], [1595, 300], [1595, 430], [1480, 425]], 48, { mat: 'concrete', color: '#cfccc4' });
-      bld([[1265, 235], [1305, 215], [1355, 285], [1315, 315]], 42, { mat: 'metalRoof', color: '#7c8f97' });
-      bld([[1495, 120], [1580, 100], [1590, 190], [1500, 200]], 38, { mat: 'metalRoof', color: '#8a9aa0' });
-      bld([[1100, 210], [1190, 190], [1200, 260], [1110, 280]], 34, { mat: 'concrete', color: '#8a8a84' });
-      bld([[870, 340], [930, 330], [985, 420], [930, 430]], 36, { mat: 'brick', color: '#8f6b58' });
-      bld([[970, 455], [1030, 445], [1040, 520], [985, 530]], 42, { mat: 'concrete', color: '#9a9a94' });
-      bld([[1000, 600], [1060, 585], [1075, 640], [1015, 655]], 28, { mat: 'brick', color: '#8c6350' });
-      bld([[1450, 555], [1490, 550], [1495, 590], [1455, 590]], 28, { mat: 'brick', color: '#7a4a3c' });
-      bld([[1430, 630], [1485, 630], [1485, 690], [1435, 690]], 36, { mat: 'concrete', color: '#7c7f82' });
-      bld([[1275, 950], [1315, 945], [1340, 1010], [1300, 1015]], 30, { mat: 'concrete', color: '#6f7377' });
-      bld([[1310, 785], [1350, 790], [1345, 830], [1310, 825]], 26, { mat: 'concrete', color: '#7b7d80' });
+      bld([[1262, 1470], [1420, 1315], [1482, 1380], [1325, 1535]], 46, { style: 'warehouse', color: '#7b7f82' });
+      bld([[1620, 1235], [1665, 1260], [1515, 1560], [1465, 1535]], 42, { style: 'warehouse', color: '#c9c7bf' });
+      bld([[1070, 1620], [1170, 1525], [1205, 1550], [1105, 1650]], 40, { style: 'industrial', color: '#6d7377' });
+      bld([[905, 1760], [970, 1700], [1000, 1720], [935, 1790]], 30, { style: 'industrial', color: '#8c8c86' });
+      bld([[840, 1270], [885, 1262], [885, 1305], [842, 1310]], 28, { style: 'retail', color: '#b5ad9b' });
+      bld([[1475, 300], [1595, 300], [1595, 430], [1480, 425]], 48, { style: 'warehouse', color: '#cfccc4' });
+      bld([[1265, 235], [1305, 215], [1355, 285], [1315, 315]], 42, { style: 'industrial', color: '#7c8f97' });
+      bld([[1495, 120], [1580, 100], [1590, 190], [1500, 200]], 38, { style: 'industrial', color: '#8a9aa0' });
+      bld([[1100, 210], [1190, 190], [1200, 260], [1110, 280]], 34, { style: 'warehouse', color: '#8a8a84' });
+      bld([[870, 340], [930, 330], [985, 420], [930, 430]], 36, { style: 'warehouse', color: '#8f6b58' });
+      bld([[970, 455], [1030, 445], [1040, 520], [985, 530]], 42, { style: 'warehouse', color: '#9a9a94' });
+      bld([[1000, 600], [1060, 585], [1075, 640], [1015, 655]], 28, { style: 'warehouse', color: '#8c6350' });
+      bld([[1450, 555], [1490, 550], [1495, 590], [1455, 590]], 28, { style: 'retail', color: '#7a4a3c' });
+      bld([[1430, 630], [1485, 630], [1485, 690], [1435, 690]], 36, { style: 'industrial', color: '#7c7f82' });
+      bld([[1275, 950], [1315, 945], [1340, 1010], [1300, 1015]], 30, { style: 'industrial', color: '#6f7377' });
+      bld([[1310, 785], [1350, 790], [1345, 830], [1310, 825]], 26, { style: 'industrial', color: '#7b7d80' });
       // small houses and sheds along Willets Point, grouped as blocks
       const rows = [[[1260, 350], [1330, 330], [1345, 360], [1280, 380]], [[1290, 395], [1365, 375], [1380, 410], [1310, 430]],
         [[1330, 450], [1410, 430], [1425, 470], [1350, 490]], [[1380, 330], [1430, 320], [1440, 370], [1395, 380]],
         [[1200, 330], [1250, 320], [1262, 360], [1215, 370]], [[1560, 260], [1620, 250], [1630, 300], [1570, 310]]];
-      rows.forEach((r, i) => bld(r, 24 + (i % 3) * 6, { mat: 'brick', color: ['#8a5f4d', '#7d6a5a', '#946b56'][i % 3], roof: i % 2 ? 'gable' : 'flat', pitch: 0.35 }));
+      rows.forEach((r, i) => bld(r, 24 + (i % 3) * 6, { style: i % 2 ? 'house' : 'rowhouse' }));
       // Arthur Ashe Stadium (tennis center) lies south of the sheet at roughly (900, 2330): block with roof ring, plain
       {
         const c = [900, 2330], n = 20, ring = [];
         for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; ring.push([c[0] + Math.cos(a) * 230, c[1] + Math.sin(a) * 230]); }
-        E.building(ring, 150, { mat: 'precast', color: '#b8b0a0', roof: 'flat' });
+        E.building(ring, 150, { mat: 'precast', color: '#b8b0a0', roof: 'flat', tiers: [[0.55, 0], [0.9, 16], [1, 34]] });
+        const inner = ring.map(([x, z]) => [c[0] + (x - c[0]) * 0.72, c[1] + (z - c[1]) * 0.72]);
+        E.building(inner, 168, { mat: 'steel', color: '#5d6468', roof: 'flat' });
         E.area([[c[0] - 330, c[1] + 260], [c[0] + 330, c[1] + 260], [c[0] + 330, c[1] + 420], [c[0] - 330, c[1] + 420]], 'pavers', { y: -2.2 });
       }
       // trees: parkway verges, 126th Street, the 7 train corridor, the plaza edges
@@ -427,7 +434,8 @@ export default {
 
     // ---- views
     ctx.views.district = { pos: [-900, 1150, 1500], look: [60, 0, 40], orbit: true, label: 'Neighborhood' };
-    ctx.views.train = { pos: [-260, 50, 560], look: [60, 45, 820], label: 'Station' };
+    delete ctx.views.bleachers;
+    ctx.views.train = { pos: [-40, 18, 560], look: [200, 30, 690], label: 'Station' };
     ctx.views.gate = { pos: [130, 20, 440], look: [0, 48, 215], label: 'Rotunda' };
     ctx.views.roof = { pos: [420, 210, 300], look: [-40, 80, 40], orbit: false, label: 'Canopy' };
     ctx.views.stands = { pos: [-250, 70, -330], look: [60, 20, 60], label: 'Left Field Stands' };

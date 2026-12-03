@@ -38,6 +38,10 @@
 //  from the mosaic, +-40 ft), the open positions of the panels (they stack on the north side), the deck depth tables (the roof
 //  hides the bowl on the sheet; the dome ring distance behind each section is measured, the split between lower and upper tiers is
 //  read from photos 3-5 and not counted row by row), row rises, the hotel footprint (216 x 46 ft), outfield tier depths.
+// LEVEL 6: lamp faces use the lamp material; flags are lit materials; neighborhood buildings use styles (office, apartment,
+//  civic, retail, garage) in place of plain materials; era 2026 cars (60 % of lots) and light traffic; downtown infill east of York St
+//  (phones skip it); podium roof lightened; views pressbox, bremner, east removed (cameras were blocked or inside walls).
+//  Rail corridor stays at street level (the ground disc cannot go lower). Still estimated: all heights, footprints, infill type.
 // LEVEL 5 (surroundings and real materials). SHEET: refs/TOR/wide.png, 1.6404 ft/px, north up; the building and the downtown street grid
 //  are parallel and sit 15 deg from north in the image. Home plate was fixed by fitting the roof circle (r 337, center z -140) and the
 //  rail towers (x +-347..372) onto the sheet (wide_plain.png, rails and circle line up to a few feet).
@@ -516,7 +520,7 @@ export default {
         else { for (let k = 0; k < 13; k++) { g.fillStyle = k % 2 ? '#eee6d2' : '#a63a36'; g.fillRect(0, k * h / 13, w, h / 13 + 1); } g.fillStyle = '#2b3d63'; g.fillRect(0, 0, w * 0.42, h * 7 / 13); }
       }, 128, 64);
       [[-26, 0], [33, 1]].forEach(([x, kind]) => {
-        const f = ctx.add(new THREE.PlaneGeometry(24, 12), new THREE.MeshBasicMaterial({ map: flagTex(kind), side: THREE.DoubleSide })); f.position.set(x, 118, z0 - 30);
+        const f = ctx.add(new THREE.PlaneGeometry(24, 12), new THREE.MeshStandardMaterial({ map: flagTex(kind), side: THREE.DoubleSide, roughness: 0.9 })); f.position.set(x, 118, z0 - 30);
         steel.push(mxb(x, 131, z0 - 30, 0.5, 14, 0.5));
       });
       boxes(cornice, mConcL); boxes(glass, mGlassT); boxes(steel, mSteel); boxes(grate, ctx.mat('steel', '#6a6d6e'));
@@ -547,7 +551,7 @@ export default {
         for (const o of [-16, 16]) bar.push(mxb(x + tx * o, 137.5, z + tz * o, 1.2, 14, 1.2, ry));
         if (low) lamp.push(mxb(x + nx * 2, 128, z + nz * 2, 38, 8, 0.8, ry));
       }
-      boxes(bar, mSteel); boxes(lamp, new THREE.MeshBasicMaterial({ color: '#f3ead0' }));
+      boxes(bar, mSteel); boxes(lamp, ctx.mat('lamp', '#f3ead0'));
     }
 
     // =========================================================================================================
@@ -573,6 +577,7 @@ export default {
       const circ = (cx, cz, r, n = 12) => Array.from({ length: n }, (_, k) => [cx + Math.cos((k / n) * 6.2832) * r, cz + Math.sin((k / n) * 6.2832) * r]);
       const R4 = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
       E.ground(2500, { color: '#a7a398' });
+      E.config({ era: 2026, cars: 0.6 });
 
       // ---- water: Lake Ontario beyond the harbour front, and three boat slips between the quays
       E.area([[-1900, 1100], [-700, 1100], [-400, 1340], [300, 1360], [340, 1470], [1900, 1480], [1900, 2000], [-1900, 2000]], 'water', { y: -2.2 });
@@ -594,7 +599,7 @@ export default {
         [[[1700, -135], [1390, -135], [700, -125], [520, -110], [385, -50]], 50, 4],                        // Bremner Blvd east of the park
         [[[-1090, -90], [-700, -80], [-520, -30], [-362, -8]], 46, 4],                                      // Bremner Blvd west of the park
       ];
-      for (const [pts, w, ln] of S) E.road(pts, w, { lanes: ln, sidewalk: 12 });
+      for (const [pts, w, ln] of S) E.road(pts, w, { lanes: ln, sidewalk: 12, traffic: w >= 50 ? 0.2 : 0.1 });
       {
         const arc = []; for (let a = 160; a >= 20; a -= 10) arc.push([Math.cos(a * D2R) * 385, -140 + Math.sin(a * D2R) * 385]);
         E.road(arc, 50, { lanes: 4, sidewalk: 14 });                                                        // ring road around the south drum
@@ -642,12 +647,16 @@ export default {
         ['SE', 55, 258, 190, 292, 40, { mat: 'precast' }], ['SE', 265, 560, 345, 660, 60, { mat: 'concrete' }], ['SE', 350, 560, 395, 640, 60, { mat: 'precast' }],
         ['SE', 695, 590, 765, 690, 50, { mat: 'concrete' }], ['SE', 415, 565, 455, 660, 100, { mat: 'concrete' }], ['SE', 770, 10, 800, 110, 260],
       ];
-      const list = [];
+      const list = []; let cnt = 0;
       for (const [t, a, b, c, d, h, o = {}] of city) {
         const poly = rect(t, a, b, c, d), area = (c - a) * (d - b) * 4;
         if (low && h < 240 && area < 12000) continue;
-        const tall = h >= 200 && !o.mat;
-        list.push({ poly, height: h, floor: tall ? 10.5 : 13, ...(tall ? { base: { mat: 'precast', height: 22 } } : {}), ...o });
+        const o2 = { ...o };
+        if (o2.mat) {                                              // ordinary buildings: a style instead of a plain material
+          const m = o2.mat; delete o2.mat; delete o2.color;
+          o2.style = m === 'brick' ? 'apartment' : m === 'precast' ? 'civic' : (area > 20000 ? 'retail' : 'garage');
+        } else if (h >= 200) { o2.style = (cnt++ % 4 === 3) ? 'apartment' : 'office'; o2.floor = 10.5; }
+        list.push({ poly, height: h, ...o2 });
       }
       list.push({ poly: circ(-620, -770, 60), height: 300, floor: 10.5 }, { poly: circ(-450, -764, 55), height: 300, floor: 10.5 });
       E.buildings(list);
@@ -658,7 +667,7 @@ export default {
         for (let a = 350; a <= 640; a += 15) ring.push([cx + Math.cos(a * D2R) * 285, cz + Math.sin(a * D2R) * 285]);
         for (let a = 640; a >= 350; a -= 15) ring.push([cx + Math.cos(a * D2R) * 150, cz + Math.sin(a * D2R) * 150]);
         E.area(circ(cx, cz, 150, 24), 'pavers', { y: -2.2 });
-        E.building(ring.reverse(), 42, { mat: 'concrete', color: '#a29e92', roofColor: '#8d897d' });
+        E.building(ring.reverse(), 42, { mat: 'concrete', color: '#b3aea0', roofColor: '#c9c4b4' });
       }
 
       // ---- trees
@@ -674,6 +683,8 @@ export default {
         E.trees(scatter(1190, -390, 1350, -260, 12), { seed: 5 });
         E.trees(scatter(-380, 1090, -110, 1280, 30), { seed: 6 }); E.trees(scatter(-1000, -1480, -760, -1380, 20), { seed: 8 });
         E.trees(scatter(-1000, -1500, -800, -1380, 12), { seed: 9 });
+        E.infill(R4(1450, -1450, 1950, -800), { type: 'downtown', seed: 2, era: 2026 });
+        E.infill(R4(1450, -400, 1950, 400), { type: 'downtown', seed: 5, era: 2026 });
       }
     }
 
@@ -681,14 +692,13 @@ export default {
     // 8. VIEWS
     // =========================================================================================================
     views.district = { pos: [-1250, 1050, 1150], look: [250, 40, -150], orbit: true, label: 'Neighborhood' };
-    views.bremner = { pos: [-545, 16, 150], look: [40, 70, -190], label: 'Bremner Blvd' };
+    delete views.pressbox;                                      // camera sat behind a light mast; bremner and east cameras sat inside walls
     views.gate = { pos: [60, 18, 330], look: [0, 62, 200], label: 'South Gate' };
     views.roof = { pos: [-330, 430, 520], look: [0, 120, -150], orbit: true, label: 'Roof and Tower' };
     {
       const p = tools.foulAt(0.5, dims.d0 + dims.dU * 0.75, dims.hTop - 4 + 4);
       views.dome = { pos: [p.x, p.y, p.z], look: [0, 200, -380], label: 'Under the Dome' };
       const q = tools.foulAt(0.3, ctx.dims.deckAt.dL(Math.round(0.3 * N1)) * 0.5, 36);
-      views.east = { pos: [520, 14, 150], look: [372, 62, -60], label: 'East Wall' };
       views.board = { pos: [q.x, q.y, q.z], look: [0, 66, -436], label: 'Video Board' };
     }
   },

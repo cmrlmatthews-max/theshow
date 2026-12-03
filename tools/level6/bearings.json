@@ -1,0 +1,380 @@
+{
+"BAL": {
+"bearing": 31.5,
+"home": [
+1162.0,
+985.0
+],
+"inliers": 3237,
+"scale": 1.0001
+},
+"BOS": {
+"bearing": 44.5,
+"home": [
+1203.3,
+937.6
+],
+"inliers": 3684,
+"scale": 0.9999
+},
+"NYY": {
+"bearing": 75.1,
+"home": [
+1104.8,
+835.1
+],
+"inliers": 3868,
+"scale": 1.0
+},
+"TBR": {
+"bearing": 44.0,
+"home": [
+1154.3,
+997.1
+],
+"inliers": 3500,
+"scale": 1.0001
+},
+"TOR": {
+"bearing": 345.1,
+"home": [
+1236.2,
+973.7
+],
+"inliers": 3334,
+"scale": 1.0
+},
+"CWS": {
+"bearing": 129.1,
+"home": [
+1140.0,
+855.0
+],
+"inliers": 3083,
+"scale": 0.9999
+},
+"CLE": {
+"bearing": 0.0,
+"home": [
+1200.2,
+953.5
+],
+"inliers": 3814,
+"scale": 1.0003
+},
+"DET": {
+"bearing": 145.7,
+"home": [
+1128.1,
+839.1
+],
+"inliers": 3027,
+"scale": 0.9998
+},
+"KC": {
+"bearing": 49.2,
+"home": [
+1149.2,
+916.3
+],
+"inliers": 3624,
+"scale": 0.9999
+},
+"MIN": {
+"bearing": 91.5,
+"home": [
+1193.4,
+888.9
+],
+"inliers": 3313,
+"scale": 0.9999
+},
+"ATH": {
+"bearing": 46.0,
+"home": [
+1152.1,
+943.7
+],
+"inliers": 3189,
+"scale": 0.9997
+},
+"HOU": {
+"bearing": 342.0,
+"home": [
+1244.2,
+946.7
+],
+"inliers": 3816,
+"scale": 1.0
+},
+"LAA": {
+"bearing": 45.0,
+"home": [
+1131.1,
+915.6
+],
+"inliers": 3546,
+"scale": 0.9998
+},
+"SEA": {
+"bearing": 47.6,
+"home": [
+1229.4,
+895.1
+],
+"inliers": 3428,
+"scale": 1.0
+},
+"TEX": {
+"bearing": 45.0,
+"home": [
+1094.2,
+1004.7
+],
+"inliers": 3277,
+"scale": 0.9997
+},
+"ATL": {
+"bearing": 155.9,
+"home": [
+1237.6,
+648.0
+],
+"inliers": 2962,
+"scale": 0.9999
+},
+"MIA": {
+"bearing": 128.2,
+"home": [
+1141.6,
+842.3
+],
+"inliers": 2817,
+"scale": 1.0002
+},
+"NYM": {
+"bearing": 15.6,
+"home": [
+1162.2,
+969.5
+],
+"inliers": 3245,
+"scale": 0.9999
+},
+"PHI": {
+"bearing": 5.5,
+"home": [
+1161.8,
+948.6
+],
+"inliers": 3275,
+"scale": 1.0001
+},
+"WSH": {
+"bearing": 33.6,
+"home": [
+1149.3,
+956.3
+],
+"inliers": 3520,
+"scale": 1.0
+},
+"CHC": {
+"bearing": 39.8,
+"home": [
+1156.5,
+946.4
+],
+"inliers": 3187,
+"scale": 0.9999
+},
+"CIN": {
+"bearing": 123.5,
+"home": [
+1140.1,
+905.6
+],
+"inliers": 2912,
+"scale": 0.9999
+},
+"MIL": {
+"bearing": 135.0,
+"home": [
+1114.7,
+864.8
+],
+"inliers": 3250,
+"scale": 1.0
+},
+"PIT": {
+"bearing": 116.6,
+"home": [
+1133.2,
+858.0
+],
+"inliers": 3114,
+"scale": 0.9998
+},
+"STL": {
+"bearing": 62.1,
+"home": [
+1146.0,
+918.3
+],
+"inliers": 3609,
+"scale": 0.9999
+},
+"ARI": {
+"bearing": 0.0,
+"home": [
+1244.7,
+976.2
+],
+"inliers": 3736,
+"scale": 1.0002
+},
+"COL": {
+"bearing": 1.5,
+"home": [
+1202.5,
+984.3
+],
+"inliers": 3922,
+"scale": 0.9999
+},
+"LAD": {
+"bearing": 15.0,
+"home": [
+1161.4,
+946.5
+],
+"inliers": 3658,
+"scale": 1.0001
+},
+"SD": {
+"bearing": 359.0,
+"home": [
+1130.3,
+935.1
+],
+"inliers": 3585,
+"scale": 0.9999
+},
+"SF": {
+"bearing": 89.2,
+"home": [
+1070.1,
+951.7
+],
+"inliers": 3852,
+"scale": 0.9999
+},
+"H-ebbets-field": {
+"bearing": 40.0,
+"home": [
+1169.6,
+1009.8
+],
+"inliers": 2925,
+"scale": 1.0002
+},
+"H-polo-grounds": {
+"bearing": 110.0,
+"home": [
+1054.7,
+1103.5
+],
+"inliers": 3069,
+"scale": 1.0001
+},
+"H-forbes-field": {
+"bearing": 85.0,
+"home": [
+1078.4,
+950.3
+],
+"inliers": 3781,
+"scale": 0.9999
+},
+"H-tiger-stadium-detroit": {
+"bearing": 22.0,
+"home": [
+1177.9,
+884.6
+],
+"inliers": 3710,
+"scale": 0.9998
+},
+"H-yankee-stadium-1923": {
+"bearing": 105.0,
+"home": [
+1082.2,
+889.8
+],
+"inliers": 3310,
+"scale": 0.9998
+},
+"H-crosley-field": {
+"bearing": 45.0,
+"home": [
+869.1,
+1380.5
+],
+"inliers": 3166,
+"scale": 1.0
+},
+"H-shibe-park": {
+"bearing": 50.0,
+"home": [
+1123.1,
+980.1
+],
+"inliers": 3029,
+"scale": 1.0
+},
+"H-comiskey-park": {
+"bearing": 45.0,
+"home": [
+1217.3,
+947.1
+],
+"inliers": 3323,
+"scale": 1.0001
+},
+"H-sportsmans-park": {
+"bearing": 77.0,
+"home": [
+1055.7,
+955.3
+],
+"inliers": 3467,
+"scale": 0.9998
+},
+"H-griffith-stadium": {
+"bearing": 75.0,
+"home": [
+976.8,
+1056.0
+],
+"inliers": 3245,
+"scale": 1.0001
+},
+"H-shea-stadium": {
+"bearing": 80.0,
+"home": [
+1102.9,
+952.9
+],
+"inliers": 3135,
+"scale": 1.0
+},
+"H-astrodome": {
+"bearing": 90.0,
+"home": [
+1134.5,
+947.9
+],
+"inliers": 3791,
+"scale": 1.0
+}
+}

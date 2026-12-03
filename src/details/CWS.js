@@ -55,6 +55,10 @@
 //   leaked sun light). Seats keep the generic seat-row texture.
 //  Level 5 still estimated: heights of all surrounding buildings beyond the shadow readings, house colours, tree positions, the extension of roads and
 //   rail beyond the sheet (1,400 ft) to 2,450 ft, the skyline, lamp and tree spacing, cars (none modelled), signs (all blank).
+// LEVEL 6: lamp faces (canopy banks, four tower banks, moved in front of their housings) use the 'lamp' kind; ordinary buildings use styles (apartment,
+//  office, civic, retail, warehouse, industrial, rowhouse rows); lots get game-day cars (0.7), the Dan Ryan light traffic; trees smaller (size 22);
+//  rowhouse infill north of the Dan Ryan and east of the housing blocks (desktop only); skyline stand-ins as curtain walls in pale grey; views: added
+//  'street' (35th St eye height), removed 'center' and 'mound' (grass only). Still estimated: infill extents and types, skyline heights.
 const D2R = Math.PI / 180;
 
 // Outer facade / roof edge ring (clockwise from behind home toward right field), measured [x, z].
@@ -312,7 +316,7 @@ export default {
         lampM.push(mat4(lp[0], lp[1], lp[2], 20, 5, 0.4, ry + Math.PI));
       }
       inst(bg(1, 1, 1), mat('steel', '#2d3337'), bankM);
-      inst(bg(1, 1, 1), basic('#f3e7b8'), lampM);
+      inst(bg(1, 1, 1), mat('lamp', '#f3e7b8'), lampM);
       // end walls of the canopy
       for (const k of [0, N1]) {
         const p = bPts[k], n = bN[k], a = [p[0] + n[0] * dIn(k), p[1] + n[1] * dIn(k)], c = [p[0] + n[0] * (dOut(k) + 1), p[1] + n[1] * (dOut(k) + 1)];
@@ -480,11 +484,11 @@ export default {
           if (!low) steel.push(beam(corner(bx2, bz, lv[k]), corner(ax, az, lv[k + 1]), 0.7));
         }
         for (let r = 0; r < (low ? 2 : 4); r++) for (let q = 0; q < (low ? 3 : 6); q++) {
-          lampsT.push(mat4(c.x - nrm.x * 6 + tg.x * (q - (low ? 1 : 2.5)) * 6.4, Ht + 2 + r * 6, c.z - nrm.z * 6 + tg.z * (q - (low ? 1 : 2.5)) * 6.4, 5.4, 4.4, 1.2, Math.atan2(-nrm.x, nrm.z)));
+          lampsT.push(mat4(c.x - nrm.x * 11 + tg.x * (q - (low ? 1 : 2.5)) * 6.4, Ht + 2 + r * 6, c.z - nrm.z * 11 + tg.z * (q - (low ? 1 : 2.5)) * 6.4, 5.4, 4.4, 1.2, Math.atan2(-nrm.x, nrm.z)));
         }
         const hh = ctx.add(bg(42, 28, 3), mat('steel', '#2d3337')); hh.position.set(c.x - nrm.x * 8, Ht + 11, c.z - nrm.z * 8); hh.lookAt(0, Ht + 11, 0);
       }
-      inst(bg(1, 1, 1), basic('#f3e7b8'), lampsT);
+      inst(bg(1, 1, 1), mat('lamp', '#f3e7b8'), lampsT);
     }
 
     // ---------- LEVEL 5 SURROUNDINGS (wide sheet; see the top comment). Frames: raw (s, t) readings are along / across the Dan Ryan
@@ -511,6 +515,7 @@ export default {
       const rows = (s0, s1, t0, t1, along, w, h, seed, o = {}) => {
         const r = rnd(seed), n = low ? 1 : Math.max(1, Math.round((along === 's' ? s1 - s0 : t1 - t0) / w));
         if (low) { rect(s0, s1, t0, t1, h, { mat: 'brick', color: '#8d5a47', roof: 'flat', ...o }); return; }
+        if (!o.mat) { rect(s0, s1, t0, t1, h, { style: 'rowhouse', seed, ...o }); return; }
         for (let i = 0; i < n; i++) {
           const a = i / n, b = (i + 1) / n;
           const q = along === 's' ? [s0 + (s1 - s0) * a + 1, s0 + (s1 - s0) * b - 1, t0, t1] : [s0, s1, t0 + (t1 - t0) * a + 1, t0 + (t1 - t0) * b - 1];
@@ -520,13 +525,14 @@ export default {
       };
 
       E.ground(2500, { color: '#a39f95' });
+      E.config({ cars: 0.7, traffic: 0.12, roofCars: 0.2 });          // game-day lots, light traffic
 
       // ---- Dan Ryan Expressway (I-90/94): two roadways of 6 lanes each, Red Line in the median, grass verges, service road and frontage road
       E.area(LT([[-SM, 806], [SM, 806], [SM, 832], [-SM, 832]]), 'lawn', { color: '#6f7f4d' });
       E.area(LT([[-SM, 975], [SM, 975], [SM, 1030], [-SM, 1030]]), 'lawn', { color: '#78764f' });
       E.area(LT([[-SM, 1165], [SM, 1165], [SM, 1205], [-SM, 1205]]), 'lawn', { color: '#6f7f4d' });
-      E.road(line(903), 143, { sidewalk: 0, lanes: 12, oneWay: true, color: '#6c6b66' });
-      E.road(line(1097), 135, { sidewalk: 0, lanes: 12, oneWay: true, color: '#6c6b66' });
+      E.road(line(903), 143, { sidewalk: 0, lanes: 12, oneWay: true, color: '#6c6b66', traffic: 0.3 });
+      E.road(line(1097), 135, { sidewalk: 0, lanes: 12, oneWay: true, color: '#6c6b66', traffic: 0.3 });
       const lineR = (t) => [F(low ? -1500 : -SM, t), F(low ? 1500 : SM, t)];           // rail segments are costly: shorter on phones
       E.rail(lineR(1006), { tracks: 2, tiesWithin: 1500 });                              // Red Line at grade in the median
       E.road(line(782), 36, { sidewalk: 6, lanes: 2 });                                  // service road beside the park side
@@ -588,18 +594,18 @@ export default {
 
       // ---- buildings
       // beside the park
-      rect(467, 542, 520, 750, 104, { mat: 'windows', color: '#a39787', floor: 11 });                      // tall brown block (shadow about 125 ft)
-      rect(550, 603, 693, 765, 38, { mat: 'brick', color: '#85594a', roof: 'gable', pitch: 0.3, roofMat: 'asphalt', roofColor: '#6a5a50' });
+      rect(467, 542, 520, 750, 104, { style: 'apartment', color: '#a39787' });                      // tall brown block (shadow about 125 ft)
+      rect(550, 603, 693, 765, 38, { style: 'apartment', color: '#85594a' });
       rect(850, 992, 665, 780, 46, { mat: 'stucco', color: '#e2e0d8', roof: 'gable', pitch: 0.38, roofMat: 'membrane', roofColor: '#eceae3' });   // white barrel-roof hall
-      bld(PR([[675, 462], [1008, 462], [1008, 390], [775, 390], [775, 185], [675, 185]]), 36, { mat: 'precast', color: '#b6afa1', roofColor: '#c3bfb5', base: { mat: 'precast', height: 14, color: '#aaa393' } });
-      rect(900, 1008, 395, 460, 40, { mat: 'precast', color: '#c9c6ba', roofColor: '#ecebe6' });
+      bld(PR([[675, 462], [1008, 462], [1008, 390], [775, 390], [775, 185], [675, 185]]), 36, { style: 'retail', color: '#b6afa1' });
+      rect(900, 1008, 395, 460, 40, { style: 'retail', color: '#c9c6ba' });
       // south of the rail yard: warehouses and shops
-      rect(-66, 117, -1010, -892, 30, { mat: 'precast', color: '#b5b0a2', roofColor: '#e3e1d9' });
-      rect(-66, 117, -1200, -1010, 28, { mat: 'precast', color: '#a5a498', roofColor: '#9a9a94' });
-      rect(117, 300, -1100, -900, 30, { mat: 'brick', color: '#6c5649', roofColor: '#53524f' });
-      rect(305, 437, -1190, -880, 34, { mat: 'precast', color: '#bdb8aa', roofColor: '#e7e5de' });
-      rect(67, 417, -1375, -1242, 24, { mat: 'precast', color: '#a6a699', roofColor: '#8f918b' });
-      rect(-180, -35, -1315, -1240, 22, { mat: 'precast', color: '#a9a89c', roofColor: '#8f918b' });
+      rect(-66, 117, -1010, -892, 30, { style: 'warehouse', color: '#b5b0a2' });
+      rect(-66, 117, -1200, -1010, 28, { style: 'industrial', color: '#a5a498' });
+      rect(117, 300, -1100, -900, 30, { style: 'warehouse', color: '#6c5649' });
+      rect(305, 437, -1190, -880, 34, { style: 'warehouse', color: '#bdb8aa' });
+      rect(67, 417, -1375, -1242, 24, { style: 'industrial', color: '#a6a699' });
+      rect(-180, -35, -1315, -1240, 22, { style: 'industrial', color: '#a9a89c' });
       // Bridgeport row houses (3 storeys, brick, side gables) in tilted blocks
       rows(660, 1060, -920, -860, 's', 25, 33, 11);
       rows(660, 1050, -1000, -955, 's', 25, 33, 12);
@@ -619,24 +625,30 @@ export default {
       rows(-700, -420, -1395, -1305, 's', 25, 34, 25, { color: '#b9b2a2', mat: 'stucco' });
       rows(480, 830, -1400, -1260, 's', 25, 32, 26);
       // housing blocks east of the park (3-storey brick bars, hip roofs)
-      const apt = (s0, s1, t0, t1) => rect(s0, s1, t0, t1, 34, { mat: 'brick', color: '#8b6150', roof: 'hip', pitch: 0.25, roofMat: 'asphalt', roofColor: '#5d5c58' });
+      const apt = (s0, s1, t0, t1) => rect(s0, s1, t0, t1, 34, { style: 'apartment', color: '#8b6150', roof: 'hip', pitch: 0.25, roofMat: 'asphalt', roofColor: '#5d5c58' });
       [[1090, 1116, 570, 750], [1160, 1184, 610, 760], [1300, 1324, 580, 690], [1364, 1392, 520, 680], [1436, 1460, 530, 680], [1326, 1360, 220, 430], [1420, 1450, 400, 470],
         [1350, 1464, 714, 760], [1150, 1320, 516, 556], [1104, 1304, 430, 464], [1104, 1270, 254, 294], [1110, 1316, 170, 210], [1440, 1500, 460, 496], [1440, 1500, 370, 410], [1440, 1500, 280, 320], [1440, 1500, 194, 270]].forEach((q) => apt(...q));
       // north of the Dan Ryan (beyond 1,400 ft, from the sheet's edge)
-      rect(-500, -340, 1520, 1730, 72, { mat: 'windows', color: '#d6d0c2', floor: 11 });
-      rect(-950, -520, 1560, 1720, 56, { mat: 'windows', color: '#c3bcab', floor: 12 });
-      rect(-950, -520, 1480, 1560, 46, { mat: 'precast', color: '#b8b3a5' });
-      rect(-655, -520, 1760, 1990, 170, { mat: 'glass', color: '#3a5262' });
-      rect(378, 456, 1520, 1750, 60, { mat: 'windows', color: '#dcd8cc', floor: 11 });
-      rect(378, 456, 1820, 1980, 60, { mat: 'windows', color: '#dcd8cc', floor: 11 });
+      rect(-500, -340, 1520, 1730, 72, { style: 'office', color: '#d6d0c2' });
+      rect(-950, -520, 1560, 1720, 56, { style: 'office', color: '#c3bcab' });
+      rect(-950, -520, 1480, 1560, 46, { style: 'civic', color: '#b8b3a5' });
+      rect(-655, -520, 1760, 1990, 170, { style: 'office', color: '#5a7282' });
+      rect(378, 456, 1520, 1750, 60, { style: 'apartment', color: '#dcd8cc' });
+      rect(378, 456, 1820, 1980, 60, { style: 'apartment', color: '#dcd8cc' });
       rows(78, 311, 1840, 1930, 's', 23, 34, 31); rows(78, 311, 1560, 1640, 's', 23, 34, 32); rows(90, 240, 1430, 1470, 's', 23, 32, 33);
       // downtown skyline stand-in: Loop towers about 4.5 miles north (the -s direction), here at 1/10 distance and 1/10 height (same angular size)
       [[-260, 18, 52], [-215, 14, 80], [-170, 16, 46], [-125, 14, 143], [-92, 16, 66], [-58, 14, 118], [-20, 16, 62], [22, 18, 96], [60, 14, 44], [100, 20, 72], [150, 14, 40], [205, 18, 56], [250, 14, 34]]
-        .forEach(([t, w, h], i) => bld([F(-2340 - (i % 3) * 22, t - w / 2), F(-2340 - (i % 3) * 22 + w, t - w / 2), F(-2340 - (i % 3) * 22 + w, t + w / 2), F(-2340 - (i % 3) * 22, t + w / 2)], h, { mat: 'glass', color: i % 2 ? '#56666f' : '#6c7479', roof: 'flat' }));
+        .forEach(([t, w, h], i) => bld([F(-2340 - (i % 3) * 22, t - w / 2), F(-2340 - (i % 3) * 22 + w, t - w / 2), F(-2340 - (i % 3) * 22 + w, t + w / 2), F(-2340 - (i % 3) * 22, t + w / 2)], h, { mat: 'curtainWall', color: i % 2 ? '#7d8a92' : '#8e979b', roof: 'flat' }));
       E.buildings(B);
 
+      // ---- infill beyond the traced blocks (north of the Dan Ryan, east of the housing blocks), desktop only
+      if (!low) {
+        E.infill(R(-1300, 1300, 1260, 1760), { type: 'rowhouse', seed: 5, era: 2020 });
+        E.infill(R(1500, 2100, -1300, 800), { type: 'rowhouse', seed: 6, era: 2020 });
+      }
+
       // ---- trees and lamps
-      const tr = (pts, sp, o = {}) => E.treeRow(pts, sp, o);
+      const tr = (pts, sp, o = {}) => E.treeRow(pts, sp, { size: 22, sizeRange: [0.7, 1.1], ...o });
       tr(col(-267, -540, 540), 34, { offset: 24, seed: 3 }); tr(col(-267, -540, 540), 34, { offset: -24, seed: 4 });
       tr(col(1080, -540, 800), 36, { offset: 25, seed: 5 }); tr(col(1080, -540, 800), 36, { offset: -25, seed: 6 });
       tr(line(815).map((p) => p).slice(0), 34, { seed: 7 }); tr(line(1185), 40, { seed: 8 });
@@ -656,7 +668,9 @@ export default {
       E.lamps(lampPts, { height: 26, seed: 7 });
       // views: the neighbourhood from the south-east over the rail yard (park, Dan Ryan and the skyline stand-in), and the 35th Street overpass
       { const a = F(250, -1150), b = F(-250, 450); views.district = { pos: [a[0], 1150, a[1]], look: [b[0], 0, b[1]], label: 'Neighborhood', orbit: true };
-        const c = F(-267, 930), d = F(-100, 100); views.dryan = { pos: [c[0], 44, c[1]], look: [d[0], 40, d[1]], label: 'Dan Ryan Bridge' }; }
+        const c = F(-267, 930), d = F(-100, 100); views.dryan = { pos: [c[0], 52, c[1]], look: [d[0], 30, d[1]], label: 'Dan Ryan Bridge' };
+        const e = F(-267, -470), f = F(-170, -60); views.street = { pos: [e[0], 7, e[1]], look: [f[0], 35, f[1]], label: 'Street Level' }; }
+      delete views.center; delete views.mound;
     }
 
     // ---------- the shared steel instance list

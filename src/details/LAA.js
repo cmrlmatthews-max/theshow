@@ -42,6 +42,10 @@
 // STILL ESTIMATED: right-field deck depths (shadowed), the right-field wall between +27 deg and the pole, left-field
 //  pavilion depth, dome and gate positions in plan (no sheet pixels: the sheet predates the domes), board bottom heights,
 //  lamp-bank spacing on the roof, window pattern, the Big A position (it is beyond the mosaic edge).
+// LEVEL 6: lamp faces (roof banks, board-top banks) use the lamp material; ring road added (about 130 ft outside the roof
+//  outline, south arc past the plaza: estimated from the sheet); buildings now use styles (apartment, warehouse, industrial,
+//  retail, office, garage) instead of plain windows; cars in lots and light traffic; Big A kept a plain steel A-frame (checked);
+//  Honda Center massing kept at 2,450 ft; roof view replaced by a street-level view. Style assignments are estimated from the image.
 // LEVEL 5 ADDED (surroundings, section 8; materials):
 //  - MEASURED on wide_survey.png (0.5 px/ft, home plate and second base picked on wide.png): SR-57 freeway (190 ft band, at grade
 //    then a 26 ft viaduct), elevated rail line over the Santa Ana River channel, at-grade rail past the hangars, channel bed and
@@ -244,7 +248,7 @@ export default {
         }
       }
       inst(new THREE.BoxGeometry(1, 1, 1), mat('steel', steel), steelB);
-      inst(new THREE.BoxGeometry(1, 1, 1), basic('#fff0c0'), lamps);
+      inst(new THREE.BoxGeometry(1, 1, 1), mat('lamp', '#fff0c0'), lamps);
       inst(new THREE.BoxGeometry(1, 1, 1), mat('steel', '#3c4246'), frames);
       if (!low) inst(new THREE.BoxGeometry(1, 1, 1), mat('steel', '#bdb49a'), ribs);
     }
@@ -260,12 +264,8 @@ export default {
       for (let x = 0; x <= w; x += 8) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
       for (let y = 0; y <= h; y += 8) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
     }, 512, 128);
-    const lampTex = tools.textTexture((g, w, h) => {
-      g.fillStyle = '#4a4f4a'; g.fillRect(0, 0, w, h);
-      for (let r = 0; r < 6; r++) for (let c = 0; c < 14; c++) { g.fillStyle = '#fff0c0'; g.beginPath(); g.arc(12 + c * ((w - 24) / 13), 10 + r * ((h - 20) / 5), 6, 0, 7); g.fill(); }
-    }, 256, 128);
     const gridMat = basic('#ffffff', { map: gridTex, side: THREE.DoubleSide });
-    const lampMat = basic('#ffffff', { map: lampTex, side: THREE.DoubleSide });
+    const lampMat = mat('lamp', '#fff0c0');
     // a lattice light tower: four tapered legs, level rings, zigzag faces; returns beams (low: coarser)
     const towerBeams = (L, H, w0, d0, w1, d1) => {
       const out = [], lv = low ? 6 : Math.round(H / 12);
@@ -419,6 +419,7 @@ export default {
       const apron = G.children.find((m) => m.geometry && m.geometry.type === 'CircleGeometry' && m.geometry.parameters.radius < 5000);
       if (apron) ctx.remove(apron);
       E.ground(2500, { color: '#8b8b84' });
+      E.config({ era: 2026, cars: 0.55, traffic: 0.12 });
 
       // water, channel and lawns
       E.area([[690, -2190], [1000, -1950], [1220, -1680], [1380, -1360], [1400, -1160], [1200, -1120], [1040, -1220], [1000, -1360], [940, -1560], [800, -1800], [760, -1940]], 'lawn', { color: '#8a8756', y: -2.4 });
@@ -437,12 +438,20 @@ export default {
       E.area([[-960, -1000], [-520, -1230], [-120, -1030], [-100, -760], [-480, -640]], 'parking');                      // north-west lot
       E.area([[500, -1680], [880, -1560], [900, -1420], [560, -1380]], 'parking');                                     // lot east of the station
       // gate plaza (pavers)
-      E.area([[-120, 320], [-20, 290], [240, 290], [300, 380], [270, 500], [110, 590], [-60, 540], [-130, 440]], 'pavers', { color: '#b69a78', y: -2.1 });
+      E.area([[-120, 320], [-20, 290], [240, 290], [300, 380], [270, 500], [110, 590], [-60, 540], [-130, 440]], 'pavers', { color: '#a89d8a', y: -2.1 });
 
       // streets
       E.road([[-600, -1700], [-426, -1652]], 190, { lanes: 10, sidewalk: 0 });                          // SR-57 approach, at grade
       E.viaduct([[-426, -1652], [-74, -1496], [278, -1372], [692, -1248], [1022, -1124], [1312, -978], [1562, -792], [1768, -544], [1976, -274]], 190, (s) => Math.min(26, 2 + s * 0.05), { lanes: 10, spacing: 100 });
       E.road([[-1960, 610], [-1700, 840], [-1500, 1060], [-1300, 1260], [-1100, 1460], [-880, 1680]], 80, { lanes: 6, sidewalk: 12 });   // arterial along the SW edge
+      {   // ring road round the stadium (measured band on the sheet, ~120 ft outside the roof); south arc passes the gate plaza
+        const rgt = [], lft = [];
+        for (let i = 0; i < fp.length; i += 4) if (fp[i][1] < 130) (fp[i][0] > 0 ? rgt : lft).push([fp[i][0] + fn[i][0] * 130, fp[i][1] + fn[i][1] * 130]);
+        const rr = rgt.concat([[330, 190], [420, 420], [340, 640], [0, 700], [-260, 640], [-330, 420], [-260, 190]], lft,
+          [[-480, -430], [-400, -640], [0, -690], [400, -640], [490, -430]]);
+        rr.push(rr[0]);
+        E.road(rr, 34, { lanes: 2, sidewalk: 6, traffic: 0.1 });
+      }
       E.road([[360, 740], [800, 330], [1300, -200]], 50, { lanes: 4, sidewalk: 0 });                        // lot access road
       E.road([[120, -2200], [220, -1900], [260, -1700]], 40, { lanes: 2, sidewalk: 8 });                      // station road
       E.road([[1540, -200], [1720, 140], [1780, 280]], 60, { lanes: 4, sidewalk: 0 });                        // river frontage road
@@ -464,24 +473,24 @@ export default {
       ]);
 
       // buildings. Heights: shadow length / 1.74 (sun elevation ~30 deg, calibrated on the 230 ft Big A shadow), then rounded to floors
-      const apt = { mat: 'windows', color: '#d9d1bf', floor: 10.5 };
+      const apt = { style: 'apartment' };
       E.buildings([
-        { poly: [[-390, -1130], [-150, -880], [-460, -520], [-640, -740]], height: 42, mat: 'stucco', color: '#b9bdb6' },     // exhibition hangars (low-pitched metal roofs)
-        { poly: rect(-860, -270, 170, 55), height: 36, mat: 'stucco', color: '#b3b7b0' },
-        { poly: [[-1070, -820], [-1310, -610], [-1040, -350], [-960, -600]], height: 40, mat: 'stucco', color: '#b6b9b0' },
-        { poly: rect(-1300, -240, 120, 70), height: 46, mat: 'stucco', color: '#d8d6cb', roof: 'flat' },
+        { poly: [[-390, -1130], [-150, -880], [-460, -520], [-640, -740]], height: 42, style: 'warehouse' },     // exhibition hangars (low-pitched metal roofs)
+        { poly: rect(-860, -270, 170, 55), height: 36, style: 'warehouse' },
+        { poly: [[-1070, -820], [-1310, -610], [-1040, -350], [-960, -600]], height: 40, style: 'industrial' },
+        { poly: rect(-1300, -240, 120, 70), height: 46, style: 'retail' },
         { poly: [[-1700, -480], [-1620, -420], [-1700, -260], [-1780, -320]], height: 58, ...apt },
         { poly: [[-1700, 224], [-1520, 56], [-1390, 180], [-1570, 356]], height: 62, ...apt },                       // apartments west of the lots
         { poly: [[-1520, 330], [-1390, 200], [-1300, 290], [-1430, 420]], height: 62, ...apt },
         { poly: [[-1780, 310], [-1640, 300], [-1480, 560], [-1600, 740], [-1740, 600]], height: 62, ...apt },
         { poly: [[-1880, 480], [-1800, 400], [-1760, 440], [-1840, 520]], height: 40, ...apt },
-        { poly: [[-1400, 1000], [-1300, 900], [-1200, 960], [-1160, 1080], [-1260, 1180]], height: 100, mat: 'windows', color: '#cfd2cc', floor: 12 },   // office
+        { poly: [[-1400, 1000], [-1300, 900], [-1200, 960], [-1160, 1080], [-1260, 1180]], height: 100, style: 'office' },   // office
         { poly: [[80, 1020], [220, 970], [600, 1380], [480, 1520]], height: 66, ...apt },                            // apartments south
         { poly: [[360, 1260], [520, 1230], [620, 1400], [540, 1540], [440, 1480]], height: 66, ...apt },
-        { poly: [[-120, -2000], [60, -2000], [60, -1880], [-120, -1880]], height: 52, mat: 'windows', color: '#cfd0c8', floor: 12 },
-        { poly: [[-60, -1850], [60, -1850], [60, -1760], [-60, -1760]], height: 36, mat: 'windows', color: '#c9cbc2', floor: 12 },
-        { poly: [[1630, -1230], [1760, -1190], [1720, -1100], [1600, -1150]], height: 28, mat: 'stucco', color: '#c4c0b2' },    // east of the channel
-        { poly: [[1720, -990], [1870, -1090], [1980, -950], [1840, -800]], height: 26, mat: 'stucco', color: '#d2d3cc' },
+        { poly: [[-120, -2000], [60, -2000], [60, -1880], [-120, -1880]], height: 52, style: 'office' },
+        { poly: [[-60, -1850], [60, -1850], [60, -1760], [-60, -1760]], height: 36, style: 'garage' },
+        { poly: [[1630, -1230], [1760, -1190], [1720, -1100], [1600, -1150]], height: 28, style: 'industrial' },    // east of the channel
+        { poly: [[1720, -990], [1870, -1090], [1980, -950], [1840, -800]], height: 26, style: 'warehouse' },
       ]);
 
       // trees
@@ -501,8 +510,9 @@ export default {
     // ---------- 7. Views
     const gate = tools.foulAt(0.5, 330, 14), gateLook = tools.foulAt(0.5, 200, 30);
     views.gate = { pos: [gate.x + 110, 11, gate.z + 40], look: [gateLook.x + 14, 36, gateLook.z], label: 'Home Gate' };
-    const rv = tools.foulAt(0.7, dims.dEnd - 8, hTop + 30), rl = tools.foulAt(0.3, dims.dEnd - 24, hTop + 14);
-    views.roof = { pos: [rv.x, rv.y, rv.z], look: [rl.x, rl.y, rl.z], label: 'Roof' };
+    views.street = { pos: [-380, 7, 760], look: [-100, 40, 300], label: 'Street Level' };
+    delete views.roof;
+    views.center = { pos: [0, 12, -330], look: [0, 45, 120], label: 'Center Field' };
     const bv = tools.foulAt(0.5, dims.dEnd + 12, hTop + 28);
     views.lot = { pos: [640, 16, 60], look: [1090, 90, -620], label: 'Lot & Big A' };
     views.rocks = { pos: [bv.x, bv.y, bv.z], look: [20, 64, -420], label: 'Boards & Rocks' };

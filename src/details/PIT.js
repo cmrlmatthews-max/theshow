@@ -58,6 +58,11 @@
 //    towers, board frames = 'steel'; roof band = 'metalRoof'; rotunda cones = 'metalRoof'; glazing and window slits = dark 'glass'; arch
 //    openings and soffit = matte dark 'concrete' (a reflective glass there picked up a white sky highlight); bullpen clay = 'gravel'.
 //    The generic 530 ft sidewalk disc is removed (the surroundings carry the ground). Checked under the sun: no acne or leaks seen.
+// LEVEL 6: city styles on the traced buildings (office, hotel, apartment, civic, garage, warehouse; the old plain mats are gone),
+//  office/hotel/apartment styles on the estimated downtown filler, Acrisure Stadium as a three-tier superellipse bowl (still estimated, off
+//  the sheet), shared cars on the lots (more on the three gate lots) and light traffic on main streets, downtown infill on the bare North
+//  Shore ground (desktop only), lamp material on the light-tower lamp banks, view 'center' removed (12 views). Still estimated: building
+//  styles by height and colour, stadium shape and size, infill lots.
 const D2R = Math.PI / 180;
 const FS = 46, YO = 90, YI = 100;                         // stone facade height, roof outer / inner edge height
 const ROOF_OUT = [[430, -191], [420, -168], [395, -127], [350, -45], [300, 27], [255, 88], [217, 136], [160, 178], [100, 193], [40, 198],
@@ -218,8 +223,9 @@ const LOTS = [   // [polygon, kind, y]
 function surroundings(ctx) {
   const { THREE } = ctx, E = ctx.tools.env, low = ctx.lod === 'low';
   E.ground(2950);
+  E.config({ cars: 0.45 });
   E.area(WATER, 'water', { y: -2.4 });
-  for (const [poly, kind, y] of LOTS) { if (low && kind !== 'lawn' && kind !== 'parking') continue; E.area(poly, kind, { y }); }
+  LOTS.forEach(([poly, kind, y], li) => { if (low && kind !== 'lawn' && kind !== 'parking') return; E.area(poly, kind, kind === 'parking' ? { y, cars: li < 3 ? 0.7 : 0.45 } : { y }); });
 
   // plaza ring around the park (stone pavers) and the riverwalk strip along the park-side bank
   {
@@ -258,14 +264,14 @@ function surroundings(ctx) {
   }
 
   // ---- streets (widths and lanes from the sheet), north bank then downtown
-  E.road([[-10, 410], [120, 370], [250, 290], [350, 225], [430, 160], [470, 80]], 40, { sidewalk: 12, lanes: 2 });
+  E.road([[-10, 410], [120, 370], [250, 290], [350, 225], [430, 160], [470, 80]], 40, { sidewalk: 12, lanes: 2, traffic: 0.15 });
   E.road([[-500, -140], [-470, -40], [-390, 70], [-300, 170], [-240, 240], [-170, 330], [-90, 390], [-10, 410]], 36, { sidewalk: 14, lanes: 2 });
-  E.road([[-590, -290], [-700, -208], [-820, -150], [-1000, -60], [-1150, 40]], 50, { sidewalk: 10, lanes: 4 });
+  E.road([[-590, -290], [-700, -208], [-820, -150], [-1000, -60], [-1150, 40]], 50, { sidewalk: 10, lanes: 4, traffic: 0.2 });
   E.road([[-480, 160], [-420, 300], [-380, 480], [-330, 640]], 30, { sidewalk: 8, lanes: 2 });
   E.road([[-530, -480], [-420, -380], [-300, -260], [-180, -150]], 32, { sidewalk: 10, lanes: 2 });   // street behind the left-field rotunda
   E.road([[-1100, -650], [-1000, -520], [-900, -400], [-760, -300]], 36, { sidewalk: 10, lanes: 2 });
   E.road([[520, -1230], [650, -1175], [800, -1075], [900, -987], [1000, -910], [1100, -820], [1200, -720]], 56, { sidewalk: 14, lanes: 4 });   // road along the downtown bank
-  E.road([[-300, -1966], [-175, -1860], [-3, -1700], [90, -1622], [247, -1497], [403, -1325], [490, -1250]], 52, { sidewalk: 12, lanes: 4 });
+  E.road([[-300, -1966], [-175, -1860], [-3, -1700], [90, -1622], [247, -1497], [403, -1325], [490, -1250]], 52, { sidewalk: 12, lanes: 4, traffic: 0.2 });
   E.road([[28, -1653], [169, -1778], [294, -1903], [434, -2028], [544, -2122]], 48, { sidewalk: 10, lanes: 4 });
   E.road([[500, -1300], [625, -1425], [700, -1500], [780, -1590]], 46, { sidewalk: 10, lanes: 4 });
   E.road([[-1300, -1020], [-1180, -930], [-1060, -840]], 34, { sidewalk: 8, lanes: 2 });
@@ -275,10 +281,17 @@ function surroundings(ctx) {
 
   // ---- buildings
   const list = [];
-  for (const [poly, h, mat, col] of BLD) {
-    if (low && h < 100) continue;
-    list.push({ poly, height: h, mat, color: col, floor: h > 150 ? 13 : 12, roofColor: '#9c978a', base: mat === 'windows' && h >= 90 ? { mat: 'stone', height: 16, color: '#b5a98f' } : undefined });
-  }
+  BLD.forEach(([poly, h, mat, col], bi) => {
+    if (low && h < 100) return;
+    // level 6: real styles instead of one plain mat (office towers, hotels, brick apartments, retail, garage, civic)
+    let style = 'office';
+    if (mat === 'brick') style = h <= 60 ? 'warehouse' : 'apartment';
+    else if (mat === 'precast') style = h <= 45 ? 'industrial' : h <= 60 ? 'garage' : h <= 100 ? 'civic' : 'office';
+    else if (mat === 'concrete') style = 'office';
+    else if (h < 100 && h >= 60) style = bi % 2 ? 'hotel' : 'apartment';
+    else if (h >= 100 && h < 150 && bi % 3 === 0) style = 'hotel';
+    list.push({ poly, height: h, style, color: col, roofColor: '#9c978a' });
+  });
   E.buildings(list);
   // the home-gate and left-field rotundas have no stone neighbours here; the construction crane is left out
 
@@ -309,24 +322,31 @@ function surroundings(ctx) {
       if (cents.some(([x, z, r]) => Math.hypot(x - cx, z - cz) < r + 60)) continue;
       const w = 120 + 40 * r0, d = 100 + 40 * r1, h = Math.round((70 + 230 * Math.pow(r2, 1.6) * Math.max(0.25, 1 - b / 1300)) / 5) * 5;
       const P = (du, dv) => [cx + u[0] * du + v[0] * dv, cz + u[1] * du + v[1] * dv];
-      fill.push({ poly: [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)], height: h, mat: r0 > 0.8 ? 'brick' : r1 > 0.8 ? 'precast' : 'windows', color: ['#b2ab99', '#9d9d94', '#c6c0b0', '#8f918a', '#b9a58f'][Math.floor(r2 * 4.99)], floor: 12, roofColor: '#9c978a' });
+      fill.push({ poly: [P(-w / 2, -d / 2), P(w / 2, -d / 2), P(w / 2, d / 2), P(-w / 2, d / 2)], height: h, style: r0 > 0.8 ? 'apartment' : r1 > 0.8 ? 'hotel' : 'office', color: ['#b2ab99', '#9d9d94', '#c6c0b0', '#8f918a', '#b9a58f'][Math.floor(r2 * 4.99)], roofColor: '#9c978a' });
     }
     E.buildings(fill.filter((f) => !low || f.height >= 170));
   }
 
   // ---- Acrisure Stadium (ESTIMATED): beyond the wide sheet, about 2,800 ft due west of home plate (from its published
   // coordinates); a plain oval ring with a lower bowl and a grass field, no text or marks
-  if (!low || true) {
-    const C = [1245, 2480], ring = (a, b, n) => Array.from({ length: n }, (_, k) => [C[0] + Math.sin(k / n * 6.2832) * a, C[1] - Math.cos(k / n * 6.2832) * b]);
-    const n = 28, o1 = ring(330, 400, n), o2 = ring(262, 330, n), o3 = ring(215, 280, n), o4 = ring(190, 255, n), wedges = [];
+  {
+    // superellipse bowl (long axis north-south, rounded corners), three stepped tiers, a light roof ring and a lawn
+    const C = [1245, 2480], n = low ? 20 : 36;
+    const ring = (a, b) => Array.from({ length: n }, (_, k) => { const t = k / n * 6.2832, c = Math.cos(t), sn = Math.sin(t), e = 2 / 3.2; return [C[0] + Math.sign(sn) * Math.pow(Math.abs(sn), e) * a, C[1] - Math.sign(c) * Math.pow(Math.abs(c), e) * b]; });
+    const o1 = ring(300, 420), o2 = ring(250, 365), o3 = ring(205, 318), o4 = ring(178, 292), o5 = ring(168, 280), wedges = [];
     for (let k = 0; k < n; k++) {
       const j = (k + 1) % n;
-      wedges.push({ poly: [o1[k], o1[j], o2[j], o2[k]], height: 128, mat: 'precast', color: '#b7ad98', roofColor: '#8e8a80', floor: 14 });
-      wedges.push({ poly: [o2[k], o2[j], o3[j], o3[k]], height: 78, mat: 'concrete', color: '#9d998d', roofColor: '#7f7d77' });
-      wedges.push({ poly: [o3[k], o3[j], o4[j], o4[k]], height: 34, mat: 'concrete', color: '#8b8a82', roofColor: '#6f7a66' });
+      wedges.push({ poly: [o1[k], o1[j], o2[j], o2[k]], height: 112, mat: 'precast', color: '#b3ab98', roofColor: '#8e8a80', floor: 14 });
+      wedges.push({ poly: [o2[k], o2[j], o3[j], o3[k]], height: 74, mat: 'concrete', color: '#9d998d', roofColor: '#7f7d77' });
+      wedges.push({ poly: [o3[k], o3[j], o4[j], o4[k]], height: 36, mat: 'concrete', color: '#8b8a82', roofColor: '#6f7a66' });
     }
-    E.buildings(wedges); E.area(o4.slice(), 'lawn', { y: -2.2, color: '#6f8a52' });
-    E.area([[1000, 2230], [1500, 2230], [1500, 2760], [1000, 2760]].map((q) => q).concat([]), 'parking', { y: -2.45, stripes: false, color: '#6f6d68' });
+    E.buildings(wedges); E.area(o5.slice(), 'lawn', { y: -2.2, color: '#6f8a52' });
+    E.area([[1000, 2230], [1500, 2230], [1500, 2760], [1000, 2760]].filter(() => true).concat([]), 'parking', { y: -2.45, stripes: false, color: '#6f6d68', cars: 0 });
+  }
+  // level 6: infill of the bare North Shore ground inside about 1,200 ft, clear of the park, plazas and everything drawn above
+  if (!low) {
+    const park = Array.from({ length: 28 }, (_, k) => [10 + Math.sin(k / 28 * 6.2832) * 500, -150 - Math.cos(k / 28 * 6.2832) * 500]);
+    E.infill([[-1000, -650], [1050, -650], [1050, 1250], [-1000, 1250]], { type: 'downtown', seed: 6, avoid: [park, ROOF_OUT.concat(RF_BACK)], cars: 0.3 });
   }
   E.lamps(ro_lamps().filter(dry), { height: 24 });
   function ro_lamps() { const ro = densify(ROOF_OUT, 20), rn = normalsOf(ro, [20, -120]); return byArc(ro, 70, 20).map(({ p }) => { let bi = 0, bd = 1e9; ro.forEach((f, i) => { const d = dist(f, p); if (d < bd) { bd = d; bi = i; } }); return [p[0] + rn[bi][0] * 44, p[1] + rn[bi][1] * 44]; }); }
@@ -590,7 +610,7 @@ export default {
     })();
     for (const sg of [-1, 1]) tower(bd.x + bd.t[0] * sg * (BOARD.w / 2 + 12), bd.z + bd.t[1] * sg * (BOARD.w / 2 + 12), 30, 96, 24, 20, [0, 0, 0]);
     instQ(mSteel, towerLegs); instQ(mSteel, towerPlates);
-    inst(boxGeo, new THREE.MeshBasicMaterial({ color: '#e6dfc0' }), towerLamps);
+    inst(boxGeo, ctx.mat('lamp', '#e6dfc0'), towerLamps);
 
     // ---------- 7. rotundas (round gate towers) and stair towers
     {
@@ -705,7 +725,8 @@ export default {
     // ---------- 9. remove generic parts that conflict, add views
     if (parts.scoreboard) ctx.remove(parts.scoreboard);
     views.district = { pos: [-1250, 1100, 1150], look: [250, 40, -800], orbit: true, label: 'Neighborhood' };
-    views.river = { pos: [500, 14, -85], look: [-110, 70, -800], label: 'Riverwalk' };
+    delete views.center;
+    views.river = { pos: [520, 46, -40], look: [200, 55, -700], label: 'Riverwalk' };
     views.gate = { pos: [70, 34, 420], look: [10, 50, 230], label: 'Home Gate' };
     views.board = { pos: [90, 60, -170], look: [bd.x, 60, bd.z], label: 'Main Board' };
     views.roof = { pos: [262, 98, 8], look: [-170, 100, -60], label: 'Roof & Lights' };

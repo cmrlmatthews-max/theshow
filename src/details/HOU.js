@@ -58,6 +58,13 @@
 //  STILL ESTIMATED (level 5): all building heights and the roof-less block interiors, the Discovery Green pond and the far downtown
 //    towers, the off-ramp path, the light-rail line, lot boundaries beyond 1,500 ft, tree positions (rows only), facade windows of
 //    surrounding buildings (generic bays), the convention-center roof shapes (flat boxes).
+// LEVEL 6: Union Station main building redrawn (stone base, brick shaft with two rows of arched windows on three faces, cream cornice,
+//  taller central pavilion with teal hip roof; massing from the sheet, window rhythm estimated). Lamp faces of the roof banks and the
+//  left-field tower use the lamp material. Buildings use styles (apartment, hotel, office, garage, warehouse, industrial, retail) in place of
+//  plain mats; cars on the park lots (85 % game-day fill) and light traffic on the main streets; downtown and industrial infill inside
+//  about 1,200 ft (computer only); two enclosed skyway bridges between the convention-center halls and garage; street trees smaller
+//  (21 ft) and the 'street' camera moved off the tree row; 'roof' view now looks at the stack end. NOT done: the depressed ramp south-east
+//  of the park. STILL ESTIMATED: styles per building (no photo survey), skyway positions, infill (generic), Union Station window bays.
 const D2R = Math.PI / 180;
 // roof frame: world x = A*u + B*v, z = -B*u + A*v with A=0.763, B=0.647 (u toward right-field side, v toward first base side)
 const A = 0.763, B = 0.647, TH = Math.atan2(-A, B);
@@ -281,6 +288,27 @@ export default {
         for (const y of [35, 48, 61, 73]) { wn('b#3b3a33', v0 - 0.3, u0 + 8, u1, y, 5.5, 8); wn('b#3b3a33', v1 + 0.3, u0 + 8, u1, y, 5.5, 8); }
       }
     }
+    // LEVEL 6: Union Station main building (u -231..37, v -523..-414): stone base, brick shaft with arched window rows on the
+    // three open sides, cream string course and cornice, a taller central pavilion with a teal hip roof (massing from the sheet, photo 1)
+    {
+      const x0 = -231, x1 = 37, z0 = -523, z1 = -414, H0 = 62;
+      box(BRICK, x0, x1, z0, z1, 0, H0);
+      box(STONE, x0 - 4, x1 + 1, z0 - 4, z1 + 4, 0, 20);
+      box(ROOFGREY, x0 + 2, x1 - 2, z0 + 2, z1 - 2, H0, H0 + 2);
+      const rowsU = [28, 46];
+      wallRun('u', z1, x0, x1, 1, H0, { rows: rowsU, bay: low ? 40 : 26, arch: true, winH: 13, col: BRICK });     // south face, toward the park
+      wallRun('u', z0, x0, x1, -1, H0, { rows: rowsU, bay: low ? 40 : 26, arch: true, winH: 13, col: BRICK });    // street face
+      wallRun('v', x0, z0, z1, -1, H0, { rows: rowsU, bay: low ? 40 : 26, arch: true, winH: 13, col: BRICK });
+      // central pavilion: taller block with three tall arched openings (the great hall) and a hip roof
+      const p0 = -150, p1 = -44;
+      box(BRICK, p0, p1, z0 + 6, z1 - 6, H0, H0 + 20);
+      box(CREAM, p0 - 2, p1 + 2, z0 + 4, z1 - 4, H0 + 17, H0 + 21);
+      hip(TEAL, p0 - 2, p1 + 2, z0 + 4, z1 - 4, H0 + 21, H0 + 36, 22, 26);
+      if (!low) for (const vf of [z0 + 5.8, z1 - 5.8]) for (let u = p0 + 14; u < p1 - 8; u += 34) {
+        quad('b' + GLASS, P(u - 7, H0 + 2, vf), P(u + 7, H0 + 2, vf), P(u + 7, H0 + 14, vf), P(u - 7, H0 + 14, vf));
+        arcHead('u', vf, u, H0 + 14, 7, 'b' + GLASS);
+      }
+    }
     box(STONE, 372, 440, -480, -398, 0, 40); hip(TEAL, 372, 440, -480, -398, 40, 58, 8, 30);
     if (!low) {
       const uq = (c, u0, u1, vf, y0, y1) => { for (let u = u0 + 8; u < u1 - 4; u += 16) quad(c, P(u - 3.5, y0, vf), P(u + 3.5, y0, vf), P(u + 3.5, y1, vf), P(u - 3.5, y1, vf)); };
@@ -418,7 +446,7 @@ export default {
       const n = low ? 3 : 7; for (let i = 0; i < n; i++) { const y0 = H * 0.9 * i / n, y1 = H * 0.9 * (i + 1) / n; tr.push([[-W / 2, y0, 0], [W / 2, y1, 0]], [[W / 2, y0, 0], [-W / 2, y1, 0]]); }
       fr.push([0, H - 4, 0, W + 4, 1.4, 3], [0, H + 2.5, 1.5, 66, 8, 3], [0, H - 1, 2, 66, 0.8, 5]);     // cross girder, lamp bank housing, catwalk
       mergeBoxes(fr, matDark, grp); barMesh(tr, matSteel, grp, 1.1);
-      const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 2.6, 0.6), basic('#fff1c0'), low ? 12 : 28);
+      const lamps = new THREE.InstancedMesh(new THREE.BoxGeometry(3.2, 2.6, 0.6), ctx.mat('lamp', '#fff1c0'), low ? 12 : 28);
       const tm = new THREE.Object3D(); let k = 0;
       for (let r = 0; r < (low ? 1 : 2); r++) for (let i = 0; i < (low ? 12 : 14); i++) { tm.position.set(-30 + (i + 0.5) * 60 / (low ? 12 : 14), H + 0.2 + r * 3.4 + (low ? 2.5 : 0), 3.3); tm.updateMatrix(); lamps.setMatrixAt(k++, tm.matrix); }
       grp.add(lamps);
@@ -502,7 +530,7 @@ export default {
       for (let u = -80; u <= 350; u += stepR) addLamp(u, 140, 100, 12, 3);
       const mkI = (geo, mat, ms) => { const im = new THREE.InstancedMesh(geo, mat, ms.length); ms.forEach((m, i) => im.setMatrixAt(i, m)); RF.add(im); };
       const bx = new THREE.BoxGeometry(1, 1, 1);
-      mkI(bx, ctx.mat('steel', '#41484d'), lamps); mkI(bx, basic('#fff1c0'), faces.map((m) => m.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.2, 0))));
+      mkI(bx, ctx.mat('steel', '#41484d'), lamps); mkI(bx, ctx.mat('lamp', '#fff1c0'), faces.map((m) => m.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.2, 0))));
     }
     // ---- panels: arched shells (parabolic across v), ribs underneath, travelling along u
     {
@@ -572,10 +600,11 @@ export default {
       const PL = (pts) => pts.map(([u, v]) => S(u, v));
       const hi = !low;
       E.ground(2500, { color: '#8d8a82' });
+      E.config({ cars: 0.3, traffic: 0.12 });
       // --- lots, plazas, lawns (flat areas first)
-      const lot = (u0, u1, v0, v1, stripes = true) => E.area(R(u0, u1, v0, v1), 'parking', { stripes });
-      lot(-283, 300, 271, 397); lot(403, 631, 294, 397);
-      lot(-597, -360, 0, 420, false); lot(-997, -677, -569, -157, false); lot(-997, -711, 757, 1030);
+      const lot = (u0, u1, v0, v1, stripes = true, cars = 0.3) => E.area(R(u0, u1, v0, v1), 'parking', { stripes, cars });
+      lot(-283, 300, 271, 397, true, 0.85); lot(403, 631, 294, 397, true, 0.8);   // lots that belong to the park: game-day fill
+      lot(-597, -360, 0, 420, false, 0.6); lot(-997, -677, -569, -157, false); lot(-997, -711, 757, 1030);
       lot(745, 1000, -450, -205); lot(745, 1000, -870, -580, false); lot(1110, 1337, -805, -550); lot(1110, 1337, -170, 115, false); lot(1050, 1300, 305, 430);
       lot(-300, 190, 815, 1050); lot(-300, 190, 1130, 1590); lot(354, 591, 790, 955);
       E.area(R(-665, -400, 780, 1020), 'gravel'); E.area(R(1029, 1286, 840, 994), 'gravel');
@@ -587,57 +616,55 @@ export default {
       // --- streets (width, lanes, sidewalks from the sheet); u = north-south through the grid, v = across
       const NS = (u, v0, v1, w, o = {}) => E.road([S(u, v0), S(u, v1)], w, { sidewalk: 9, ...o });
       const EW = (v, u0, u1, w, o = {}) => E.road([S(u0, v), S(u1, v)], w, { sidewalk: 9, ...o });
-      NS(-330, -1500, 545, 55, { lanes: 4 });                                  // Crawford-type street along the home facade
-      NS(-640, -1500, 520, 60, { lanes: 4 }); NS(-690, 800, 1500, 40);
+      NS(-330, -1500, 545, 55, { lanes: 4, traffic: 0.25 });                                  // Crawford-type street along the home facade
+      NS(-640, -1500, 520, 60, { lanes: 4, traffic: 0.2 }); NS(-690, 800, 1500, 40);
       NS(690, -1300, 545, 40); NS(655, 810, 1600, 40); NS(1040, -1200, 545, 40); NS(1375, -1000, 520, 40); NS(290, 815, 1600, 35);
-      EW(-510, -700, 1500, 45, { lanes: 4 }); EW(-895, -700, 1500, 45); EW(-175, 700, 1700, 36); EW(-40, -640, -330, 36); EW(148, 1050, 1750, 36);
-      EW(440, -500, 1750, 45, { lanes: 4 }); EW(1115, 0, 1300, 35); EW(1460, 0, 1250, 40); EW(-20, -1800, -640, 50);
+      EW(-510, -700, 1500, 45, { lanes: 4, traffic: 0.2 }); EW(-895, -700, 1500, 45); EW(-175, 700, 1700, 36); EW(-40, -640, -330, 36); EW(148, 1050, 1750, 36);
+      EW(440, -500, 1750, 45, { lanes: 4, traffic: 0.2 }); EW(1115, 0, 1300, 35); EW(1460, 0, 1250, 40); EW(-20, -1800, -640, 50);
       // --- US-59 / I-69: elevated main lanes, frontage road on the south side, an off-ramp toward Crawford-type street
-      E.viaduct([S(-1800, 610), S(0, 655), S(1800, 705)], 175, 21, { lanes: 8, spacing: hi ? 100 : 160 });
+      E.viaduct([S(-1800, 610), S(0, 655), S(1800, 705)], 175, 21, { lanes: 8, spacing: hi ? 100 : 160 });   // elevated lanes: no cars on the deck
       E.road([S(-1800, 730), S(0, 775), S(1800, 825)], 55, { sidewalk: 6, lanes: 4, oneWay: true });
       E.viaduct([S(-900, 560), S(-620, 520), S(-460, 470), S(-380, 420)], 30, (s) => Math.max(3, 20 - s * 0.045), { lanes: 2, spacing: 120 });
       // --- light rail south of the freeway, on the ground
       E.rail([S(-375, 1500), S(-375, 820)], { tracks: 2, y: -2.6, tiesWithin: 1400 });
-      // --- buildings: [u0, u1, v0, v1, height, opts]; windows facades for towers, brick or concrete for low types
-      const BC = ['#b7a98d', '#a79a82', '#9aa3a0', '#c3b79b', '#b09074', '#8f9aa0'];
-      let ci = 0; const nc = () => BC[ci++ % BC.length];
+      // --- buildings: [u0, u1, v0, v1, height, opts]. LEVEL 6: real styles (the default palettes give the variety); only sheds keep an explicit mat
       const bl = [];
-      const bld = (u0, u1, v0, v1, h, o = {}) => bl.push({ poly: R(u0, u1, v0, v1), height: h, color: nc(), ...o });
+      const bld = (u0, u1, v0, v1, h, o = {}) => bl.push({ poly: R(u0, u1, v0, v1), height: h, ...o });
       const ring = (u0, u1, v0, v1, t, h, o = {}) => { bld(u0, u1, v0, v0 + t, h, o); bld(u0, u1, v1 - t, v1, h, o); bld(u0, u0 + t, v0 + t, v1 - t, h, o); bld(u1 - t, u1, v0 + t, v1 - t, h, o); };
-      // Union Station block beside the left-field wall: brick over a stone base (photo 1)
-      bld(-231, 37, -523, -414, 62, { mat: 'brick', color: '#a8644a', roof: 'flat', base: { mat: 'stone', height: 22, color: '#cfc4a3' } });
+      // (Union Station main building: drawn by hand in the facade section)
       bld(614, 660, -150, 200, 14, { mat: 'concrete', color: '#c9c1ac' });
       // apartment courtyards, mid-rises and towers north-west (downtown)
-      ring(-574, -317, -1186, -923, 55, 95, { mat: 'stucco', color: '#c8bba0', floor: 11 }); ring(-231, 20, -831, -603, 45, 90, { mat: 'stucco', color: '#cdbfa2', floor: 11 });
-      ring(0, 148, -807, -576, 40, 80, { mat: 'stucco', color: '#c9bca2', floor: 11 }); ring(160, 347, -807, -576, 40, 80, { mat: 'stucco', color: '#cfc3a8', floor: 11 });
-      bld(-242, 32, -1083, -923, 80); bld(-494, -323, -866, -786, 60); bld(-494, -311, -740, -568, 95);
-      bld(-940, -660, -768, -590, 230, { color: '#aeb4b1' }); bld(-1306, -1008, -694, -568, 380, { color: '#56656d' });
-      bld(-1317, -1043, -570, -270, 40, { mat: 'concrete', color: '#b9b2a0' }); bld(-1120, -1020, -300, -145, 280, { color: '#a7b0b3' });
-      bld(-597, -472, -523, -386, 50, { mat: 'brick', color: '#a8795c' }); bld(-597, -483, -386, -271, 60); bld(-448, -357, -500, -397, 40, { mat: 'brick', color: '#b08a6c' });
-      bld(-597, -357, -203, -88, 40, { mat: 'precast', color: '#d6cfbd' });
-      bld(-242, -70, -1300, -1180, 70); bld(-425, -334, -1300, -1220, 60); bld(-880, -600, -1790, -1620, 140); bld(-180, 0, -1710, -1600, 110);
-      bld(300, 400, -1700, -1560, 90); bld(500, 740, -1790, -1610, 100, { mat: 'precast', color: '#d9d2c0' }); bld(200, 380, -1380, -1270, 70);
-      bld(-860, -620, -1540, -1280, 180, { color: '#9aa6a8' }); bld(-1200, -960, -1540, -1300, 60, { mat: 'concrete', color: '#b3a88f' });
-      bld(-420, -300, -1420, -1220, 90); bld(-200, -80, -1400, -1200, 220, { color: '#a9b2b4' }); bld(320, 420, -1360, -1200, 60);
-      bld(-1600, -1440, -1140, -840, 420, { color: '#5f6e76' }); bld(-1520, -1400, -760, -500, 120);
-      // convention center halls and garage (south-west)
-      bld(-1400, -1065, 15, 495, 75, { mat: 'precast', color: '#d8d2c2' }); bld(-975, -723, 95, 505, 50, { mat: 'concrete', color: '#bdb6a5' });
-      bld(-975, -723, 0, 95, 100, { color: '#a9b0ae' });
+      ring(-574, -317, -1186, -923, 55, 95, { style: 'apartment', floor: 11 }); ring(-231, 20, -831, -603, 45, 90, { style: 'apartment', floor: 11 });
+      ring(0, 148, -807, -576, 40, 80, { style: 'apartment', floor: 11 }); ring(160, 347, -807, -576, 40, 80, { style: 'apartment', floor: 11 });
+      bld(-242, 32, -1083, -923, 80, { style: 'hotel' }); bld(-494, -323, -866, -786, 60, { style: 'apartment' }); bld(-494, -311, -740, -568, 95, { style: 'hotel' });
+      bld(-940, -660, -768, -590, 230, { style: 'office' }); bld(-1306, -1008, -694, -568, 380, { style: 'office' });
+      bld(-1317, -1043, -570, -270, 40, { style: 'garage' }); bld(-1120, -1020, -300, -145, 280, { style: 'office' });
+      bld(-597, -472, -523, -386, 50, { style: 'warehouse', color: '#a8795c' }); bld(-597, -483, -386, -271, 60, { style: 'apartment' }); bld(-448, -357, -500, -397, 40, { style: 'warehouse', color: '#b08a6c' });
+      bld(-597, -357, -203, -88, 40, { style: 'retail' });
+      bld(-242, -70, -1300, -1180, 70, { style: 'hotel' }); bld(-425, -334, -1300, -1220, 60, { style: 'apartment' }); bld(-880, -600, -1790, -1620, 140, { style: 'office' }); bld(-180, 0, -1710, -1600, 110, { style: 'office' });
+      bld(300, 400, -1700, -1560, 90, { style: 'hotel' }); bld(500, 740, -1790, -1610, 100, { style: 'garage' }); bld(200, 380, -1380, -1270, 70, { style: 'apartment' });
+      bld(-860, -620, -1540, -1280, 180, { style: 'office' }); bld(-1200, -960, -1540, -1300, 60, { style: 'garage' });
+      bld(-420, -300, -1420, -1220, 90, { style: 'hotel' }); bld(-200, -80, -1400, -1200, 220, { style: 'office' }); bld(320, 420, -1360, -1200, 60, { style: 'apartment' });
+      bld(-1600, -1440, -1140, -840, 420, { style: 'office' }); bld(-1520, -1400, -760, -500, 120, { style: 'office' });
+      // convention center halls (big precast sheds, kept explicit) and garage (south-west), with two enclosed skyway bridges between them
+      bld(-1400, -1065, 15, 495, 75, { mat: 'precast', color: '#d8d2c2' }); bld(-975, -723, 95, 505, 50, { style: 'garage' });
+      bld(-975, -723, 0, 95, 100, { style: 'office' });
+      bld(-1065, -975, 230, 250, 12, { mat: 'ribbonWindows', color: '#c9c3b2', y: 30, roof: 'flat' }); bld(-1065, -975, 360, 380, 12, { mat: 'ribbonWindows', color: '#c9c3b2', y: 30, roof: 'flat' });
       // east and south low-rise blocks, warehouses, lots' buildings
-      bld(836, 1029, -1000, -871, 40, { mat: 'precast', color: '#d9d2c0' }); bld(1202, 1356, -486, -364, 55); bld(1189, 1350, -319, -209, 55);
-      bld(1414, 1684, -473, -203, 60, { mat: 'stucco', color: '#d2c7ac', floor: 11 }); bld(771, 874, -486, -453, 15, { mat: 'brick', color: '#a8795c' });
-      bld(758, 874, -164, -23, 22, { mat: 'concrete', color: '#9a9488' }); bld(804, 881, 22, 93, 25, { mat: 'stucco', color: '#d6cfbd' });
-      bld(1408, 1678, -126, 3, 35, { mat: 'stucco', color: '#cbbf9e' }); bld(1562, 1684, 16, 138, 40); bld(1408, 1479, 3, 118, 35, { mat: 'stucco', color: '#d6cfbd' });
-      bld(840, 980, 335, 430, 25, { mat: 'concrete', color: '#c7c1b0' }); bld(836, 977, 326, 435, 30, { mat: 'precast', color: '#d9d2c0' });
-      bld(1376, 1646, 351, 474, 30, { mat: 'precast', color: '#d9d2c0' }); bld(360, 514, 969, 1084, 35, { mat: 'brick', color: '#b0906f' });
-      bld(341, 598, 1148, 1367, 40, { mat: 'precast', color: '#d9d2c0' }); bld(694, 874, 936, 1090, 30, { mat: 'stucco', color: '#b9c3be' });
-      bld(797, 932, 1219, 1303, 25, { mat: 'precast', color: '#d9d2c0' }); bld(669, 932, 1329, 1380, 18, { mat: 'metalRoof', color: '#c9c4b4' });
-      bld(1119, 1273, 1000, 1110, 25, { mat: 'precast', color: '#d6cfbd' }); bld(1337, 1466, 846, 950, 35, { mat: 'concrete', color: '#8f8a80' });
-      bld(1337, 1466, 950, 1123, 35, { mat: 'precast', color: '#d9d2c0' }); bld(1067, 1234, 1174, 1290, 25, { mat: 'brick', color: '#a8644a' });
+      bld(836, 1029, -1000, -871, 40, { style: 'warehouse' }); bld(1202, 1356, -486, -364, 55); bld(1189, 1350, -319, -209, 55);
+      bld(1414, 1684, -473, -203, 60, { style: 'apartment', floor: 11 }); bld(771, 874, -486, -453, 15, { style: 'retail' });
+      bld(758, 874, -164, -23, 22, { style: 'industrial' }); bld(804, 881, 22, 93, 25, { style: 'retail' });
+      bld(1408, 1678, -126, 3, 35, { style: 'warehouse' }); bld(1562, 1684, 16, 138, 40); bld(1408, 1479, 3, 118, 35, { style: 'retail' });
+      bld(836, 977, 326, 435, 30, { style: 'warehouse' });
+      bld(1376, 1646, 351, 474, 30, { style: 'warehouse' }); bld(360, 514, 969, 1084, 35, { style: 'warehouse', color: '#b0906f' });
+      bld(341, 598, 1148, 1367, 40, { style: 'warehouse' }); bld(694, 874, 936, 1090, 30, { style: 'retail' });
+      bld(797, 932, 1219, 1303, 25, { style: 'industrial' }); bld(669, 932, 1329, 1380, 18, { style: 'industrial' });
+      bld(1119, 1273, 1000, 1110, 25, { style: 'retail' }); bld(1337, 1466, 846, 950, 35, { style: 'garage' });
+      bld(1337, 1466, 950, 1123, 35, { style: 'warehouse' }); bld(1067, 1234, 1174, 1290, 25, { style: 'warehouse', color: '#a8644a' });
       const keep = low ? bl.filter((b) => b.height >= 90 || Math.abs(b.poly[0][0] ** 2 + b.poly[0][1] ** 2) < 900 ** 2) : bl;
       E.buildings(keep);
       // --- trees (high detail only; the tools add nothing on phones)
-      const TR = (u0, v0, u1, v1, sp = 34, o = {}) => E.treeRow([S(u0, v0), S(u1, v1)], sp, { kind: 'deciduous', size: 28, ...o });
+      const TR = (u0, v0, u1, v1, sp = 34, o = {}) => E.treeRow([S(u0, v0), S(u1, v1)], sp, { kind: 'deciduous', size: 21, ...o });
       TR(-285, -480, -285, 430);
       TR(648, -450, 648, 430); TR(722, -450, 722, 430, 36, { seed: 5 });
       TR(-250, -492, 700, -492, 36, { seed: 7 }); TR(-250, -530, 700, -530, 36, { seed: 8 });
@@ -646,6 +673,13 @@ export default {
       for (const v of [880, 940, 1010]) TR(-280, v, 180, v, 55, { seed: v });
       for (const v of [1160, 1230, 1300, 1370, 1440, 1510]) TR(-280, v, 180, v, 60, { seed: v });
       E.lamps([S(-305, -300), S(-305, 400)], { height: 28 }); E.lamps([S(0, 460), S(600, 460)], { height: 28 });
+      // LEVEL 6 infill: generic downtown fabric north-west and west, light industrial east, inside about 1,200 ft; all traced things and the park are kept clear
+      if (hi) {
+        const avoid = [R(-300, 700, -440, 225), R(-1800, 1800, 520, 880), R(-1800, -1380, -540, 60), PL([[-1800, -520], [-1800, 20], [-640, 20], [-640, -520]])];
+        E.infill(R(-1100, 200, -1300, -430), { type: 'downtown', seed: 11, avoid, cars: 0.3 });
+        E.infill(R(-1000, -340, -430, 520), { type: 'downtown', seed: 12, avoid, cars: 0.3 });
+        E.infill(R(740, 1500, -1000, 480), { type: 'industrial', seed: 13, avoid });
+      }
     }
 
     // ---- extra camera views (roof frame points)
@@ -653,7 +687,7 @@ export default {
     views.gate = { pos: at(-360, 60, 30), look: at(-232, 110, 62), label: 'Clock Tower' };
     views.train = { pos: at(60, -250, 52), look: at(165, -392, 60), label: 'Train Wall' };
     views.district = { pos: at(1250, 900, 1250), look: at(-250, -250, 40), orbit: true, label: 'Neighborhood' };
-    views.street = { pos: at(-395, 250, 12), look: at(-232, 100, 60), label: 'Crawford St' };
-    views.roof = { pos: at(-520, -140, 380), look: at(230, -130, 160), orbit: true, label: 'Roof' };
+    views.street = { pos: at(-362, 222, 10), look: at(-232, 150, 52), label: 'Crawford St' };   // level 6: on the street, clear of the tree rows
+    views.roof = { pos: at(880, 520, 250), look: at(430, -110, 120), orbit: true, label: 'Roof Stack' };
   },
 };

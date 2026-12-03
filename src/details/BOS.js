@@ -59,6 +59,11 @@
 //  tents). Roof decks got a 1.6 ft thick underside and an outer fascia (no light leaks).
 // STILL ESTIMATED: roof and tower heights, upper-deck slope, the concourse gap, column rows, truss spacing, exact tower positions,
 //  the Monster sign tower, positions of the left-center and right-field boards, bay rhythm, bleacher heights.
+// LEVEL 6: building styles replace the plain materials (rowhouse, warehouse, apartment, office, hotel, garage, retail by height and footprint
+//  shape); covered Mass Pike sections get a street-level deck with low walls between the open cuts; parking lots get cars, main streets light
+//  traffic; a generic row-house infill fills the south-east blocks (computer only); light-tower lamp faces use the 'lamp' kind; the hand
+//  scoreboard and name plaques are lit materials (no night glow); the Bleachers view moved onto the field (it sat inside the bleacher wall);
+//  the mound and pressbox views are dropped (12 views). Still estimated: deck extents over the Pike, infill extents and type, building styles.
 const D2R = Math.PI / 180;
 const polar = (x, z) => ({ deg: Math.atan2(x, -z) / D2R, r: Math.hypot(x, z) });
 
@@ -200,20 +205,37 @@ function surroundings(ctx) {
     E.area([...run, ...run.map(off).reverse()], 'sidewalk', { y: -2.25 });
   }
   // ---- areas, water, streets
-  for (const a of AREAS) E.area(a[1], a[0], a[2] || {});
+  E.config({ cars: 0.3, traffic: 0.12 });
+  for (const a of AREAS) E.area(a[1], a[0], a[0] === 'parking' ? { cars: 0.8, ...(a[2] || {}) } : (a[2] || {}));
   for (const w of WATERS) E.area(w, 'water', { y: -2.2, color: '#4a5f58' });
-  for (const r of ROADS) E.road(r[1], r[2], r[3] || {});
+  for (const r of ROADS) E.road(r[1], r[2], { traffic: r[0] === 'lansdowne' ? 0.1 : 0.2, ...(r[3] || {}) });
   E.bridge([[858, -1292], [960, -1286]], { type: 'beam', width: 66, height: 4, y: -3, color: '#8f8b7d' });   // low stone bridge over the river inlet (beam type used)
 
   // ---- buildings: footprints from the wide sheet; heights from shadows (about 2 ft of height per ft of shadow), floors and photos
-  E.buildings(BLDS.map(([p, h, kind, color, extra]) => {
-    const o = { poly: p, height: h, color, ...(extra || {}) };
-    if (kind === 'brick') { o.mat = 'brick'; o.roofColor = o.roofColor || '#76716a'; }
-    else if (kind === 'win') { o.mat = 'windows'; if (h >= 60) o.base = { mat: 'stone', height: 14, color: '#b3a68e' }; }
-    else if (kind === 'concrete') { o.mat = 'concrete'; o.roofColor = '#8e8c84'; }
-    else if (kind === 'precast') { o.mat = 'precast'; }
+  const bbox = (p) => { const xs = p.map((q) => q[0]), zs = p.map((q) => q[1]); return [Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs)]; };
+  E.buildings(BLDS.map(([p, h, kind, color, extra], i) => {
+    const o = { poly: p, height: h, ...(extra || {}) };
+    const [bw, bd] = bbox(p), asp = Math.max(bw, bd) / Math.max(1, Math.min(bw, bd));
+    if (kind === 'brick') {
+      o.color = color;
+      o.style = asp > 2.6 && h <= 60 ? 'rowhouse' : h <= 36 ? 'warehouse' : 'apartment';
+      if (o.style === 'rowhouse') delete o.color;
+    } else if (kind === 'win') {
+      o.style = h >= 100 ? 'office' : h >= 60 ? (i % 2 ? 'hotel' : 'office') : 'apartment';
+    } else if (kind === 'concrete') {
+      o.style = h <= 50 ? (i % 2 ? 'garage' : 'retail') : 'office'; o.color = color;
+    } else if (kind === 'precast') { o.style = 'hotel'; }
     return o;
   }));
+  // the Pike is covered between the open cuts: a street-level deck with low walls, so the cut reads as one continuous line
+  for (let k = 0; k < TRENCH.length - 1; k++) {
+    const a = TRENCH[k][1] + 20, b = TRENCH[k + 1][0] - 20;
+    if (b <= a) continue;
+    E.area([...ribbon(a, b, NW, 40), ...ribbon(a, b, SE, 40).reverse()], 'plaza', { y: -2.3, color: '#8c897e' });
+    for (const off of [NW, SE]) E.fence(ribbon(a, b, off, 40), 3, 'wall', { mat: 'concrete', color: '#9a978a' });
+  }
+  // generic row-house fabric south-east of the park (dense brick blocks on the sheet); traced buildings stay clear
+  if (!low) E.infill([[640, 330], [1060, 300], [1230, 520], [1000, 1040], [650, 1000]], { type: 'rowhouse', seed: 3, avoid: [], blocks: true });
 
   // ---- trees and lamps (high only)
   if (!low) {
@@ -650,7 +672,7 @@ export default {
           for (let r = 1; r < 4; r++) { g.beginPath(); g.moveTo(23 * f, (h * r) / 4); g.lineTo(112 * f, (h * r) / 4); g.stroke(); }
           for (let col = 1; col < 20; col++) { const xx = (23 + col * 89 / 20) * f; g.beginPath(); g.moveTo(xx, 0); g.lineTo(xx, h); g.stroke(); }
         }, 1280, 132);
-        const sb = new THREE.Mesh(new THREE.PlaneGeometry(wTot, hB), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+        const sb = new THREE.Mesh(new THREE.PlaneGeometry(wTot, hB), new THREE.MeshStandardMaterial({ map: tex, side: THREE.DoubleSide, roughness: 0.9 }));
         sb.position.set(c[0], yB + hB / 2, c[1]); sb.lookAt(c[0] - MO[0] * 10, yB + hB / 2, c[1] - MO[1] * 10);
         G.add(sb);
         // ladder: from 13 ft (upper-left corner of the board) to the top of the wall
@@ -762,7 +784,7 @@ export default {
       for (const sLF of [105, 200]) { const q = monsterPt(sLF, 40); tower(q[0], q[1], 0, 118, 8); }   // behind the Monster
       tower(26, -508, 0, 112, 8); tower(274, -474, 0, 108, 8);                                          // bleacher backs
       inst(box(), mat.lat, legs); inst(box(), mat.lat, braces); inst(box(), sm.bank, banks);
-      if (dots.length) inst(box(), new THREE.MeshBasicMaterial({ color: COL.lamp }), dots);
+      if (dots.length) inst(box(), ctx.mat('lamp', COL.lamp), dots);
     }
 
     // =====================================================================================
@@ -777,7 +799,7 @@ export default {
       const pos = [], uv = [];
       for (const g of plaques) { pos.push(...g.attributes.position.array); uv.push(...g.attributes.uv.array); }
       const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); pg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-      G.add(new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ map: plaqueTex, side: THREE.DoubleSide })));
+      G.add(new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ map: plaqueTex, side: THREE.DoubleSide, roughness: 0.9 })));
     }
     // posted-distance signs move to where the real distances are (379 near the Monster end, 380 in right-center)
     {
@@ -803,6 +825,8 @@ export default {
     ctx.views.boards = { pos: [20, 30, 60], look: [120, 62, -500], label: 'Video Boards' };
     ctx.views.lansdowne = { pos: [-283, 11, -244], look: [-145, 40, -315], label: 'Lansdowne St' };
     ctx.views.pike = { pos: [-378, 11, -425], look: [49, -9, -849], label: 'Mass Pike' };
+    ctx.views.bleachers = { pos: [20, 12, -230], look: [100, 28, -440], walk: true, label: 'Bleachers' };
+    delete ctx.views.mound; delete ctx.views.pressbox;
     ctx.views.district = { pos: [700, 1600, 1750], look: [0, 0, -ctx.dims.cf * 0.45], orbit: true, label: 'Neighborhood' };
   },
 };

@@ -2,7 +2,7 @@
 
 The Show is an interactive atlas of the 30 Major League Baseball (MLB) home ballparks. It shows a vintage map of the United States and Canada, a card for each ballpark, and a generated 3D model of each ballpark.
 
-Phases 1, 2, and 3 are complete. Data is current to November 2026.
+Phases 1, 2, and 3 are complete. The 3D models are at detail level 6 (December 2026). Data is current to November 2026.
 
 ## How to use it
 
@@ -10,7 +10,8 @@ Phases 1, 2, and 3 are complete. Data is current to November 2026.
 2. Select a marker on the map or a club in the left list.
 3. Read the card. Select **Enter the Ballpark** to open the 3D model.
 4. Select a view. Drag to look. On the field views, use W A S D or the arrow keys to walk.
-5. Press Escape to go back.
+5. Select **Time & Light** to change the date, the time of day, and the park lights.
+6. Press Escape to go back.
 
 ### The timeline (Phase 2)
 
@@ -99,10 +100,31 @@ Limits of levels 3 and 4:
 Limits of level 5:
 
 - Building heights around the parks come from satellite shadows and floor counts (accuracy about 20 to 30 percent). Footprints are traced to about 20 to 30 ft.
-- Landmarks beyond the satellite image are placed on their true bearing but brought in to about 2,400 ft and scaled down, so they show in the view (for example the Bay Bridge, the Capitol dome, downtown skylines). Some landmarks are too far and are not built: the Unisphere, the Coronado Bridge, AT&T Stadium, and Yankee Stadium as seen from the Polo Grounds.
+- Landmarks beyond the satellite image are placed on their true bearing but brought in to about 2,400 ft and scaled down, so they show in the view (for example the Bay Bridge, the Capitol dome, downtown skylines). Some landmarks are too far and are not built: the Unisphere, the Coronado Bridge, and AT&T Stadium.
 - Former parks: the streets come from today's satellite image; the buildings of that time come from historical photographs and are estimated. Orientation and home plate position have an accuracy of about 50 to 100 ft. Sportsman's Park had only five photographs, so its facade is generic brick.
 - The first view after a park opens takes about 2 seconds longer, because the new materials compile.
 - `briefs/level3/` holds the worker briefs (`brief_level4.md` and `brief_photos.md` for level 4; `brief_render.md`, `brief_level5.md`, and `brief_former.md` for level 5). `tools/level3/` holds the scripts for tiles, sheets, and stats. The scripts use the paths of the work session; change the paths before you use them again. The photographs are not in the project folder or the repository.
+
+### Level 6: real sun, night games, and better neighborhoods (December 2026)
+
+- **Real sun:** the sun is at its true place in the sky for the date and the local clock time at the ballpark. The 3D view opens on July 4 at 5:00 pm. The **Time & Light** button opens a panel with a date, a time slider, **Day game** (1:05 pm), **Night game** (7:05 pm), **Now**, and **Play the day**. A north arrow turns with the camera.
+- **Field direction:** each of the 42 detailed parks has its compass direction from home plate to center field. The directions of the 30 current parks are measured on the satellite image (accuracy about 2 to 3 degrees).
+- **Night games:** the park lights come on when the sun is lower than 6 degrees, and when a roof is closed. The field and the stands are lit, the lamp banks glow, windows in the city are lit, and the sky is dark with stars. The **Lights** switch (Auto, On, Off) overrides this. Scoreboards stay blank and bright.
+- **Neighborhoods:** each building around a park has a style (office, hotel, apartment, row house, house, warehouse, industrial, retail, parking garage, civic, church) and an era, with windows, storefronts, setbacks, and roof parts. Parking lots hold cars on game day. Main streets have light traffic. Former parks get cars of their time.
+- **Punch list:** each of the 42 parks was checked view by view, by day and at night. Corrected defects include cameras inside stands or behind columns, views that showed only grass, parts that glowed at night, and floating parts. Each park has at most 12 views. Most parks have a view at street level.
+- **Shared corrections:** no car, tree, or filled-in building can stand on the field or in the stands. A far view turns about its subject (for example Audi Field at Nationals Park). The flood light stays at the bowl. The map ground beyond the district is a pale street grid with no small repeat.
+- **Yankee Stadium (1923):** the field direction changed from 105 to 75 degrees, parallel to the new stadium. The streets, the elevated line, and the buildings around the park turned by 30 degrees. The Polo Grounds now show this stadium across the river as a plain far landmark.
+- **Budgets:** the limits did not change. On computers the largest are Rate Field (534,411 triangles) and the Polo Grounds (317 draw calls). On phones, Yankee Stadium (82,348 triangles) and Shibe Park (223 draw calls) are closest to the limits.
+
+Limits of level 6:
+
+- The sun uses the dates of 2026 for each park, also for the former parks. Time zones are those of today.
+- The field directions of the 12 former parks come from the street grid and from published descriptions, not from a survey. Accuracy is about 10 to 20 degrees. Values in degrees: Ebbets Field 40, Polo Grounds 110, Forbes Field 85, Tiger Stadium 22, Yankee Stadium 75, Crosley Field 45, Shibe Park 50, Comiskey Park 45, Sportsman's Park 77, Griffith Stadium 75, Shea Stadium 80, Astrodome 90.
+- The night light is a calculation in the materials. The model has no light sources. Thus the park lights cast no shadows, and the top of a closed roof looks lit.
+- Styles, floor counts, and colors of ordinary buildings are estimates. Cars have three simple shapes. Phones show no cars.
+- The workers looked at each park by day and at night. The low sun (7:45 pm), the closed roofs, and the phone model were checked on contact sheets of all parks, not view by view.
+- Yankee Stadium (1923): the home plate position has an accuracy of about 100 ft. The elevated line and East 161st Street are about 90 to 120 ft closer to the park than on the satellite image.
+- `briefs/level6/` holds the worker briefs. `tools/level6/` holds the scripts for looks, sheets, stats, and tests. The scripts use the paths of the work session; change the paths before you use them again.
 
 ## Files
 
@@ -114,12 +136,13 @@ Limits of level 5:
 | `data/history/raw/` | The twelve first-pass history files, one per worker group. |
 | `data/history/*.json` | Merge rules: duplicate ballpark names, joined franchises, and fact-check corrections. |
 | `data/raw/` | The six first-pass files for the current ballparks. |
-| `src/` | The source code. `main.js` is the map and cards. `sheet.js` is the phone bottom sheet and the menu drawer. `search.js` is the search box. `history.js` is the timeline logic. `park.js` is the 3D generator. `field.js` is the field geometry. `details/` holds the detail module of each ballpark. |
+| `src/` | The source code. `main.js` is the map and cards. `sheet.js` is the phone bottom sheet and the menu drawer. `search.js` is the search box. `history.js` is the timeline logic. `park.js` is the 3D generator. `sun.js` is the sun position, the time zones, and the field directions. `field.js` is the field geometry. `details/` holds the detail module of each ballpark. |
 | `sw.js`, `manifest.webmanifest`, `icon*.png`, `icon.svg` | The Home Screen app: the service worker keeps a copy of the page for use without a connection. |
 | `UI-NOTES.md` | The notes of the interface update (phone layout, search, accessibility). |
 | `build-data.py`, `build-history.py` | Apply corrections and write the data files. `build-history.py` also checks the club count of each league season. |
 | `build-geo.mjs`, `build.mjs` | Build the map shapes and the final `index.html`. |
-| `briefs/` | The instructions and the data format that the workers used. |
+| `briefs/` | The instructions and the data format that the workers used. `detail-api.md` is the reference for detail modules. |
+| `tools/` | `sun_test.mjs` tests the sun position (`node tools/sun_test.mjs`). `level3/` and `level6/` hold the scripts of the work sessions. |
 
 To rebuild after a data change: run `npm install`, then `python3 build-data.py`, `python3 build-history.py`, and `node build.mjs`. Copy `dist/index.html` over `index.html`.
 

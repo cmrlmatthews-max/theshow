@@ -82,6 +82,12 @@
 //   dirt, mound), membrane (Great Hall roof). Seats keep the seat-row texture; the outfield wall pad and dark tunnels stay matte colours.
 //   Surroundings: brick for row houses, windows for apartment slabs, precast for garages and warehouses, stone for the courthouse, metalRoof,
 //   water, asphalt, grass and pavers from the env tools. Phone: fewer slabs (big ones only), 2 elevated tracks, no yard tracks, trees or lamps.
+// LEVEL 6: NIGHT: lamp banks (frieze) use the lamp material kind (phone: plain lamp quad); the net, roundels, stair slots and iron fence were
+//  unlit MeshBasic and are now lit materials, so they no longer glow at night (boards and name signs stay bright). NEIGHBORHOOD: slabs, garages, courthouse
+//  (three civic tiers), warehouses and school use building styles (apartment 1930/1960s eras, garage, civic, warehouse, industrial, retail); game-day cars in
+//  the lots (80 %), light traffic on River Avenue, the Concourse, 161 St and the west corridor; infill (row houses west, apartment blocks east) beyond the
+//  traced blocks, computer only. VIEWS: 'Gate & Facade' became 'Main Gate', an eye-height view of the home-plate gate. PHONE: fewer far slabs (half beyond
+//  850 ft, small ones dropped). STILL ESTIMATED: style choice per building, era of each slab, infill types and extent, gate camera position.
 const FRIEZE_C = '#ece6d2', STONE = '#d6cdb2', STONE_D = '#97938a', GLASS = '#10161c', STEEL = '#4a5a52';
 
 // roof inner edge (frieze line), RF corner -> behind home -> LF corner
@@ -118,12 +124,13 @@ function buildSurroundings(ctx) {
   const { THREE } = ctx, E = ctx.tools.env, low = ctx.lod === 'low', R = mkRng(5150);
   let nBuild = 0;
   E.ground(2500, { color: '#9d9b94' });
+  E.config({ cars: 0.7, traffic: 0.12 });
 
   // ---------- water: Harlem River south-west of the park (bank measured on the sheet: z = 1592 + 0.265 (x + 888)) ----------
   E.area([[-2400, 1255], [-888, 1592], [1079, 2113], [2400, 2465], [2400, 3300], [-2400, 3300]], 'water', { y: -2.4 });
 
   // ---------- rail: the elevated 4 train (steel viaduct) beside River Avenue, and the yard tracks on the river side ----------
-  E.rail(gpp(low ? [[-1050, gRB(-1050)], [1150, gRB(1150)]] : [[-1750, gRB(-1750)], [1650, gRB(1650)]]), { tracks: low ? 2 : 4, elevated: 36, color: '#55645c' });
+  E.rail(gpp(low ? [[-800, gRB(-800)], [900, gRB(900)]] : [[-1750, gRB(-1750)], [1650, gRB(1650)]]), { tracks: low ? 2 : 4, elevated: 36, color: '#55645c', tiesWithin: low ? 60 : 1600 });
   if (!low) {                                                       // 161 St station: platform roofs over the tracks
     const a0 = 150, a1 = 560;
     E.building(grect(a0, a1, gRB(355) - 30, gRB(355) + 30), 2.5, { mat: 'metalRoof', color: '#4f7a72', y: 46, roofColor: '#4f7a72', roofMat: 'metalRoof' });
@@ -138,14 +145,14 @@ function buildSurroundings(ctx) {
   const MAJ = { y: -2.0, sidewalk: 10 }, MIN = { y: -1.4, sidewalk: 0 };
   const A0 = -1750, A1 = 1550;
   const hz = (b, w, o) => E.road(gpp([[A0, b], [A1, b]]), w, { ...MIN, ...o });
-  E.road(gpp([[A0, gRB(A0)], [A1, gRB(A1)]]), 58, { ...MAJ, lanes: 4 });                           // River Avenue under the viaduct
-  E.road(gpp([[A0, -1453], [A1, -1453]]), 84, { ...MAJ, lanes: 8, sidewalk: 0 });                   // Grand Concourse, main roadway
+  E.road(gpp([[A0, gRB(A0)], [A1, gRB(A1)]]), 58, { ...MAJ, lanes: 4, traffic: 0.25 });                           // River Avenue under the viaduct
+  E.road(gpp([[A0, -1453], [A1, -1453]]), 84, { ...MAJ, lanes: 8, sidewalk: 0, traffic: 0.3 });                   // Grand Concourse, main roadway
   E.road(gpp([[A0, -1396], [A1, -1396]]), 24, { ...MAJ, lanes: 2, y: -1.9 });                        // service roads
   E.road(gpp([[A0, -1512], [A1, -1512]]), 24, { ...MAJ, lanes: 2, y: -1.9 });
   hz(-1105, 44, { lanes: 3 }); hz(-795, 40, { lanes: 3 }); hz(510, 40, { lanes: 3 }); hz(790, 40, { lanes: 3 }); hz(1100, 48, { lanes: 4 }); hz(1400, 40, { lanes: 3 });
   // cross streets
-  E.road(gpp([[435, -1760], [435, -540]]), 92, { ...MAJ, y: -1.9, lanes: 6 });                      // 161st Street (north of the viaduct)
-  E.road(gpp([[400, -540], [400, 330], [330, 480], [250, 700], [205, 860]]), 100, { ...MAJ, y: -1.95, lanes: 6 }); // corridor west of Macombs Dam Park
+  E.road(gpp([[435, -1760], [435, -540]]), 92, { ...MAJ, y: -1.9, lanes: 6, traffic: 0.25 });                      // 161st Street (north of the viaduct)
+  E.road(gpp([[400, -540], [400, 330], [330, 480], [250, 700], [205, 860]]), 100, { ...MAJ, y: -1.95, lanes: 6, traffic: 0.3 }); // corridor west of Macombs Dam Park
   E.road(gpp([[-690, -1760], [-690, 150]]), 40, { ...MIN, lanes: 2 });
   E.road(gpp([[-925, 520], [-925, 1500]]), 36, { ...MIN, lanes: 2 });
   E.road(gpp([[-410, 520], [-410, 1500]]), 36, { ...MIN, lanes: 2 });
@@ -156,11 +163,11 @@ function buildSurroundings(ctx) {
   E.viaduct(apr, 56, (s) => Math.min(30, s * 0.07), { lanes: 4, color: '#a8a08c' });
   // Major Deegan Expressway (at grade, 8 lanes) with its elevated section on the west
   E.road([[-1000, 1262], [-500, 1300], [0, 1296], [400, 1324], [800, 1390], [1200, 1480]], 120, { ...MAJ, y: -1.95, lanes: 8, sidewalk: 4 });
-  E.viaduct([[-1900, 830], [-1450, 1000], [-1100, 1170], [-900, 1250]], 130, (s) => Math.max(0, 24 - Math.max(0, s - 480) * 0.15), { lanes: 8, color: '#a8a08c', spacing: 80 });
+  if (!low) E.viaduct([[-1900, 830], [-1450, 1000], [-1100, 1170], [-900, 1250]], 130, (s) => Math.max(0, 24 - Math.max(0, s - 480) * 0.15), { lanes: 8, color: '#a8a08c', spacing: 80 });
   // ramp along the river (155th Street viaduct)
-  E.viaduct([[-1450, 1100], [-1250, 1260], [-950, 1460], [-600, 1600], [-250, 1675], [30, 1730]], 36, (s) => (s < 120 ? 20 : 22), { lanes: 2, color: '#a8a08c', spacing: 70 });
+  if (!low) E.viaduct([[-1450, 1100], [-1250, 1260], [-950, 1460], [-600, 1600], [-250, 1675], [30, 1730]], 36, (s) => (s < 120 ? 20 : 22), { lanes: 2, color: '#a8a08c', spacing: 70 });
   // Macombs Dam Bridge: through-truss swing bridge over the Harlem River (continues beyond the sheet)
-  E.bridge([[103, 1180], [78, 1450], [40, 1700], [22, 1860], [8, 2250]], { type: 'truss', width: 46, height: 30, trussHeight: low ? 58 : 28, color: '#5d655d', spacing: 200 });
+  E.bridge(low ? [[103, 1180], [78, 1450], [40, 1700]] : [[103, 1180], [78, 1450], [40, 1700], [22, 1860], [8, 2250]], { type: 'truss', width: 46, height: 30, trussHeight: low ? 58 : 28, color: '#5d655d', spacing: 200 });
 
   // ---------- plazas, lawns, fields ----------
   const FAC = ctx.facade ? ctx.facade : null;
@@ -180,20 +187,21 @@ function buildSurroundings(ctx) {
   E.area(gpp([[-1200, -500], [-720, -500], [-720, -90], [-1200, -90]]), 'lawn', { y: -2.25, color: '#7c8656' });     // park and playgrounds west of the garage
   E.area(gpp([[-930, -460], [-770, -460], [-770, -340], [-930, -340]]), 'plaza', { y: -2.2, color: '#5d7488' });
   E.area(gpp([[-1190, -300], [-1000, -300], [-1000, -180], [-1190, -180]]), 'plaza', { y: -2.2, color: '#7e8f6a' });
-  E.area(gpp([[-1180, -795], [-710, -795], [-710, -592], [-1180, -592]]), 'parking', { y: -2.3 });
-  E.area(gpp([[1293, -150], [1485, -150], [1485, 121], [1293, 121]]), 'parking', { y: -2.3 });
-  E.area(gpp([[1257, 321], [1450, 321], [1450, 493], [1257, 493]]), 'parking', { y: -2.3 });
+  E.area(gpp([[-1180, -795], [-710, -795], [-710, -592], [-1180, -592]]), 'parking', { y: -2.3, cars: 0.8 });
+  E.area(gpp([[1293, -150], [1485, -150], [1485, 121], [1293, 121]]), 'parking', { y: -2.3, cars: 0.8 });
+  E.area(gpp([[1257, 321], [1450, 321], [1450, 493], [1257, 493]]), 'parking', { y: -2.3, cars: 0.8 });
   E.area([[-1000, 1380], [-100, 1400], [-100, 1700], [-1000, 1560]], 'lawn', { y: -2.5, color: '#6e6a4c' });  // embankments by the yard
 
   // ---------- buildings ----------
   const list = [];
   const add = (poly, h, o = {}) => { list.push([poly, h, o]); nBuild++; };
-  const wasteful = (w, d) => low && w * d < 14000;
+  const wasteful = (w, d) => low && w * d < 70000;
   // apartment slab or row house in grid coordinates
   const slab = (a0, a1, b0, b1, h) => {
-    if (wasteful(a1 - a0, b1 - b0)) return;
+    const far = low && Math.hypot(...gp((a0 + a1) / 2, (b0 + b1) / 2)) > 600, skip = R() < 0.6;
+    if (wasteful(a1 - a0, b1 - b0) || (far && skip)) return;
     const brick = h <= 48 && R() < 0.7;
-    const o = brick ? { mat: 'brick', color: BRICK_TINT[Math.floor(R() * BRICK_TINT.length)] } : { mat: 'windows', color: FACE_TINT[Math.floor(R() * FACE_TINT.length)], floor: 10.5, base: R() < 0.35 ? { mat: 'stone', height: 14, color: '#b9ad94' } : undefined };
+    const o = brick ? { style: 'apartment', color: BRICK_TINT[Math.floor(R() * BRICK_TINT.length)], era: 1930 } : { style: 'apartment', color: FACE_TINT[Math.floor(R() * FACE_TINT.length)], era: R() < 0.6 ? 1930 : 1965, base: R() < 0.35 ? { mat: 'stone', height: 14, color: '#b9ad94' } : undefined };
     o.roofColor = R() < 0.55 ? '#b9b5aa' : '#7c7a74'; if (!o.base) delete o.base;
     add(grect(a0, a1, b0, b1), h, o);
   };
@@ -218,31 +226,31 @@ function buildSurroundings(ctx) {
     [543, 629, -757, -643, 82], [657, 914, -757, -643, 68], [543, 643, -636, -529, 46], [650, 771, -631, -529, 40], [779, 907, -621, -521, 36], [957, 1157, -607, -521, 52],
     [950, 1271, -757, -621, 76],
   ];
-  for (const [a0, a1, b0, b1, h, m] of north) { if (m) add(grect(a0, a1, b0, b1), h, { mat: m, color: m === 'brick' ? '#9a6a52' : '#b5afa2' }); else slab(a0, a1, b0, b1, h); }
+  for (const [a0, a1, b0, b1, h, m] of north) { if (m) add(grect(a0, a1, b0, b1), h, m === 'brick' ? { style: 'apartment', color: '#9a6a52', era: 1930 } : { style: 'warehouse', color: '#b5afa2' }); else slab(a0, a1, b0, b1, h); }
   // Yankee parking garage (concrete, chamfered corner) between River Avenue and E 162 St
-  add(gpp([[-657, -793], [-10, -793], [-7, -764], [-214, -593], [-214, -552], [-657, -552]]), 36, { mat: 'precast', color: '#aaa598' });
+  add(gpp([[-657, -793], [-10, -793], [-7, -764], [-214, -593], [-214, -552], [-657, -552]]), 36, { style: 'garage', color: '#aaa598' });
   // garages and service buildings west of the stadium
-  add(grect(-650, -555, -455, 110), 46, { mat: 'precast', color: '#b3ad9f' });
-  add(grect(-545, -455, -440, -190), 30, { mat: 'concrete', color: '#a7a398' });
-  add(grect(-565, -495, -470, -440), 20, { mat: 'concrete', color: '#8d8a82' });
+  add(grect(-650, -555, -455, 110), 46, { style: 'garage', color: '#b3ad9f' });
+  add(grect(-545, -455, -440, -190), 30, { style: 'garage', color: '#a7a398' });
+  add(grect(-565, -495, -470, -440), 20, { style: 'industrial', color: '#8d8a82' });
   // big parking structure south of the stadium
-  add(gpp([[364, 521], [640, 770], [500, 900], [330, 985], [255, 700]]), 42, { mat: 'precast', color: '#bdb7a6' });
+  add(gpp([[364, 521], [640, 770], [500, 900], [330, 985], [255, 700]]), 42, { style: 'garage', color: '#bdb7a6' });
   // track-side buildings, school and pool building
-  add(grect(564, 664, 414, 493), 18, { mat: 'stucco', color: '#c9c3b2' });
-  add(grect(-1160, -1000, -480, -380), 24, { mat: 'concrete', color: '#cfcabd' });
-  add(grect(-730, -690, -1220, -1160), 40, { mat: 'brick', color: '#8d5a47' });
+  add(grect(564, 664, 414, 493), 18, { style: 'retail', color: '#c9c3b2' });
+  add(grect(-1160, -1000, -480, -380), 24, { style: 'civic', color: '#cfcabd' });
+  add(grect(-730, -690, -1220, -1160), 40, { style: 'civic', color: '#8d5a47' });
   // Bronx County Courthouse: stepped limestone block, 9 storeys (calibration building for the shadow height method)
-  add(grect(621, 879, -1379, -1143), 72, { mat: 'stone', color: '#cfc5aa', roofColor: '#b0a68e' });
-  add(grect(655, 845, -1345, -1177), 104, { mat: 'stone', color: '#d1c7ac', roofColor: '#b0a68e' });
-  add(grect(695, 805, -1305, -1217), 135, { mat: 'stone', color: '#d3c9ae', roofColor: '#b0a68e' });
+  add(grect(621, 879, -1379, -1143), 72, { style: 'civic', color: '#cfc5aa', roofColor: '#b0a68e', era: 1935 });
+  add(grect(655, 845, -1345, -1177), 104, { style: 'civic', base: null, color: '#d1c7ac', roofColor: '#b0a68e', era: 1935 });
+  add(grect(695, 805, -1305, -1217), 135, { style: 'civic', base: null, color: '#d3c9ae', roofColor: '#b0a68e', era: 1935 });
   // south-west blocks along the diagonal avenue (rotated 13 deg: solar-roof row, long slab, red-roofed building)
   {
     const rot = (a, b, w, d, deg, h, o) => { const t = deg * Math.PI / 180, c = Math.cos(t), s = Math.sin(t); add(gpp([[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2]].map(([u, v]) => [a + u * c - v * s, b + u * s + v * c])), h, o); };
-    for (let i = 0; i < 5; i++) rot(-910 + i * 70, 205 + i * 17, 62, 120, 13, 64, { mat: 'windows', color: FACE_TINT[i % 7], floor: 10.5, roofColor: '#9c9a92' });
-    rot(-520, 262, 150, 100, 13, 50, { mat: 'windows', color: '#b8ad98', floor: 10.5 });
-    for (let i = 0; i < 6; i++) rot(-930 + i * 90, 395, 82, 130, 0, 72, { mat: 'windows', color: FACE_TINT[(i + 2) % 7], floor: 10.5, roofColor: '#8d8a82' });
-    add(grect(-1197, -1078, 207, 293), 45, { mat: 'brick', color: '#8d5a47', roof: 'gable', roofColor: '#9a4f45', pitch: 0.3 });
-    add(grect(-1220, -1014, 300, 390), 42, { mat: 'concrete', color: '#9a9488' });
+    for (let i = 0; i < 5; i++) rot(-910 + i * 70, 205 + i * 17, 62, 120, 13, 64, { style: 'apartment', color: FACE_TINT[i % 7], era: 1960, roofColor: '#9c9a92' });
+    rot(-520, 262, 150, 100, 13, 50, { style: 'apartment', color: '#b8ad98', era: 1960 });
+    for (let i = 0; i < 6; i++) rot(-930 + i * 90, 395, 82, 130, 0, 72, { style: 'apartment', color: FACE_TINT[(i + 2) % 7], era: 1960, roofColor: '#8d8a82' });
+    add(grect(-1197, -1078, 207, 293), 45, { style: 'warehouse', color: '#8d5a47', roof: 'gable', roofColor: '#9a4f45', pitch: 0.3 });
+    add(grect(-1220, -1014, 300, 390), 42, { style: 'warehouse', color: '#9a9488' });
   }
   // south-west city blocks (E 153-155 St side)
   block(-1450, -955, 535, 778, 58, 58); block(-895, -435, 535, 778, 62, 60); block(-385, -50, 535, 778, 60, 60);
@@ -250,8 +258,8 @@ function buildSurroundings(ctx) {
   block(-1030, -945, 1130, 1380, 50, 50); block(-905, -430, 1130, 1380, 54, 56); block(-395, -30, 1130, 1380, 56, 56);
   block(-880, -440, 1430, 1560, 48, 50); block(-380, -40, 1430, 1520, 46, 50);
   // east: warehouses by the river side
-  add(grect(1440, 1650, 120, 330), 34, { mat: 'precast', color: '#b1aa9a' });
-  add(grect(1550, 1700, 190, 407), 40, { mat: 'precast', color: '#c3bfb2', roofMat: 'metalRoof', roofColor: '#c5c8c2' });
+  add(grect(1440, 1650, 120, 330), 34, { style: 'warehouse', color: '#b1aa9a' });
+  add(grect(1550, 1700, 190, 407), 40, { style: 'industrial', color: '#c3bfb2', roofColor: '#c5c8c2' });
   E.buildings(list);
 
   // ---------- a 4 train in the station and street lamps ----------
@@ -275,6 +283,11 @@ function buildSurroundings(ctx) {
     scatter(-640, 350, -1370, -1125, 75, 21); scatter(1020, 1320, -1370, -1110, 45, 22); scatter(-1190, -730, -500, -100, 45, 23);
     scatter(700, 1280, -440, -250, 25, 24); scatter(1150, 1290, -250, 100, 20, 25); scatter(-1000, -100, 1400, 1650, 55, 26);
     row([[400 - 60, -520], [400 - 60, 320]], 40, { seed: 15 });
+  }
+  // ---------- infill beyond the traced blocks (computer only): row houses to the west, apartment blocks to the east ----------
+  if (!low) {
+    E.infill([[-2300, -800], [-1500, -800], [-1500, 600], [-2300, 600]], { type: 'rowhouse', seed: 3 });
+    E.infill([[1300, -1100], [2200, -1100], [2200, 250], [1300, 250]], { type: 'downtown', seed: 4 });
   }
 }
 
@@ -524,7 +537,7 @@ export default {
         const pos = [], uv = [], idx = []; let acc = 0;
         pp.forEach((q, k) => { if (k) acc += Math.hypot(q[0] - pp[k - 1][0], q[1] - pp[k - 1][1]); const nx = nn[k][0] * 2.5, nz = nn[k][1] * 2.5; pos.push(q[0] + nx, 5, q[1] + nz, q[0] + nx, 34, q[1] + nz); uv.push(acc / 2, 0, acc / 2, 14.5); if (k) { const i = (k - 1) * 2; idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); } });
         const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-        ctx.add(g, new THREE.MeshBasicMaterial({ map: ntex, transparent: true, alphaTest: 0.2, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+        ctx.add(g, new THREE.MeshStandardMaterial({ map: ntex, transparent: true, alphaTest: 0.2, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, roughness: 1 }));
         const posts = resample(pp, nn, 14.5);
         instances(box(0.8, 36, 0.8), lam('#3a4448'), posts, () => ({ off: 2.5, y: 18 }));
         ribbon(pp, nn, 2.5, 34.3, 2.5, 34.8, lam('#3a4448'));
@@ -656,11 +669,11 @@ export default {
         // lamp banks: three rows of round-faced lamps on each panel (photo 3), real panel spacing; the phone gets one textured quad per panel
         if (low) {
           const lt = textTexture((g, w, h) => { g.fillStyle = '#6f777a'; g.fillRect(0, 0, w, h); for (let r = 0; r < 3; r++) for (let c = 0; c < 9; c++) { g.fillStyle = '#e4ddc4'; g.fillRect(6 + c * 13.6, 6 + r * 19, 10, 14); } }, 128, 64);
-          placeAll(new THREE.PlaneGeometry(28, 5).rotateY(Math.PI).translate(0, 0, -0.9), new THREE.MeshBasicMaterial({ map: lt, side: THREE.DoubleSide }), bankPts.map((q) => ({ ...q, off: -3, y: roofIn + 4.4 })));
+          placeAll(new THREE.PlaneGeometry(28, 5).rotateY(Math.PI).translate(0, 0, -0.9), ctx.mat('lamp', '#e0dac3'), bankPts.map((q) => ({ ...q, off: -3, y: roofIn + 4.4 })));
         } else {
           const lb = [];
           for (let r = -1; r <= 1; r++) for (let c = -4; c <= 4; c++) lb.push([2, 1.5, 0.9, c * 3.1, r * 1.8, -1.25]);
-          placeAll(mergeBoxes(lb), lam('#e0dac3'), bankPts.map((q) => ({ ...q, off: -3, y: roofIn + 4.4 })));
+          placeAll(mergeBoxes(lb), ctx.mat('lamp', '#e0dac3'), bankPts.map((q) => ({ ...q, off: -3, y: roofIn + 4.4 })));
         }
       }
       // big plain name lettering on the roof behind home plate, facing outward
@@ -698,7 +711,7 @@ export default {
       // plain oval plaques on the back wall and plain sloped plaques along the low wall (no names, no numbers)
       const ovals = resample(p.slice(2, -2), n.slice(2, -2), 9);
       const ovTex = textTexture((g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#e8e4d6'; g.beginPath(); g.ellipse(w / 2, h / 2, w / 2 - 3, h / 2 - 3, 0, 0, 7); g.fill(); g.strokeStyle = '#3c4046'; g.lineWidth = 4; g.stroke(); }, 64, 96);
-      placeAll(new THREE.PlaneGeometry(4.2, 6.2), new THREE.MeshBasicMaterial({ map: ovTex, transparent: true }), ovals.map((q) => ({ ...q, off: 27.7, y: 9 })));
+      placeAll(new THREE.PlaneGeometry(4.2, 6.2), new THREE.MeshStandardMaterial({ map: ovTex, transparent: true, roughness: 0.9 }), ovals.map((q) => ({ ...q, off: 27.7, y: 9 })));
       const plq = resample(tools.span(-5, 5)[0], tools.span(-5, 5)[1], 7);
       placeAll(box(3.6, 0.3, 2.6), lam('#2a3036'), plq.map((q) => ({ ...q, off: 9.5, y: 1.2, rx: -0.45 })));
 
@@ -769,7 +782,7 @@ export default {
       const [wp, wn, wd] = tools.span(-45, 45);
       const wsm = resample(wp, wn, 31).filter((q, k) => { const dgv = Math.atan2(q.x, -q.z) / tools.D2R; return Math.abs(dgv) > 7.5 && Math.abs(dgv) < 43; });
       const slotTex = textTexture((g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.strokeStyle = 'rgba(0,0,0,0.35)'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); }, 128, 32);
-      const pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(15, 3.6), new THREE.MeshBasicMaterial({ map: slotTex, side: THREE.DoubleSide }), wsm.length);
+      const pm = new THREE.InstancedMesh(new THREE.PlaneGeometry(15, 3.6), new THREE.MeshStandardMaterial({ map: slotTex, side: THREE.DoubleSide, roughness: 0.6 }), wsm.length);
       const mm = new THREE.Matrix4(), qq = new THREE.Quaternion(), upv = new THREE.Vector3(0, 1, 0), c = new THREE.Color();
       wsm.forEach((q, k) => {
         const dgv = Math.atan2(q.x, -q.z) / tools.D2R, hw = wallH(dgv);
@@ -879,7 +892,7 @@ export default {
       const pos = [], uv = [], idx = []; let acc = 0;
       sm.forEach((q, i) => { if (i) acc += Math.hypot(q.x - sm[i - 1].x, q.z - sm[i - 1].z); const o = 24; pos.push(q.x + q.nx * o, 0, q.z + q.nz * o, q.x + q.nx * o, 7, q.z + q.nz * o); uv.push(acc / 8, 0, acc / 8, 1); const a = i * 2, b = ((i + 1) % sm.length) * 2; if (i < sm.length - 1) idx.push(a, a + 1, b, a + 1, b + 1, b); });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-      ctx.add(g, new THREE.MeshBasicMaterial({ map: ftx, alphaTest: 0.5, side: THREE.DoubleSide }));
+      ctx.add(g, new THREE.MeshStandardMaterial({ map: ftx, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.8 }));
       // stair / ramp towers: stone shafts with a dark glazed slot, projecting past the facade (positions estimated between the gates)
       const TW = [[100, 268], [-108, 250], [281, 103], [372, -100], [-348, -100], [-231, 100], [352, -300], [-325, -385]];
       const items = TW.map(([x, z]) => { let b = 0, bd = 1e9; sm.forEach((q, i) => { const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; b = i; } }); return sm[b]; });
@@ -920,7 +933,7 @@ export default {
     G.traverse((o) => { if (o.isMesh && !Array.isArray(o.material) && o.geometry.groups.length > 1) o.geometry.clearGroups(); });
 
     // ---- camera stops --------------------------------------------------------------------------------------------
-    ctx.views.exterior = { pos: [250, 70, 420], look: [10, 50, 280], label: 'Gate & Facade' };
+    ctx.views.exterior = { pos: [150, 12, 530], look: [0, 28, 293], label: 'Main Gate' };
     ctx.views.friezeView = { pos: ctx.tools.foulAt(0.78, d0 + 30, h0 + 45).toArray(), look: [60, roofIn - 6, 175], label: 'Frieze & Roof' };
     ctx.views.street = { pos: [823, 9, 78], look: [400, 36, -323], label: 'River Ave & the 4 Train' };   // street level beside the viaduct, looking at the right-field facade
     ctx.views.district = { pos: [-1250, 1300, 1350], look: [150, 0, -250], orbit: true, label: 'Neighborhood' };

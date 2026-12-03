@@ -9,6 +9,9 @@
 //  left-field double deck, lattice light masts, dark billboard panels on the RF wall, rowhouses beyond RF.
 // FROM THE WIDE SHEET: street grid and block spacing (Georgia Ave to 5th St ~830 ft, Florida Ave diagonal at ~117 deg), home
 //  plate placed ~200 ft east of Georgia and ~130 ft inside Florida Avenue; CF bearing 75 deg (ENE).
+// LEVEL 6: lamp faces use the lamp material; lights default 'auto'; era 1961 set; row houses, house, civic and apartment styles replace
+//  the plain brick boxes; light traffic on Georgia and Florida Avenues; rowhouse infill (computer only) in bare blocks; press box and
+//  upper deck views moved between roof columns. Still estimated: all massing, colours, infill pattern.
 // ESTIMATED: all heights except the 30-ft RF wall, grandstand depths, facade rhythm, wall corner radii between the posted
 //  figures, the notch geometry, Howard / Freedmen's / row-house massing, light tower positions, every building height.
 //  No signs or advertising: billboards and the scoreboard are blank panels.
@@ -70,6 +73,7 @@ export default {
 
     // ---------------------------------------------------------------- 1. pitched grandstand roof on steel columns
     const T0 = 0.1, T1 = 0.9;
+    let colRa = 0, colStep = 4;
     {
       const [rp, rn, ra] = tools.cut(T0, T1);
       const roofDepth = (g) => dk.dEnd(g) + 3;
@@ -80,7 +84,7 @@ export default {
       // front fascia
       ctx.add(sweepSolid(rp, rn, (i) => { const g = ra + i, df = dk.d0(g) - 10, hf = dk.h0(g) + 25; return [[df, hf - 2.2], [df, hf + 1.4], [df - 0.6, hf + 1.4], [df - 0.6, hf - 2.2]]; }, [0, 0, 0, 0], 0), [lam('#d9ceb0')]);
       // columns: front row from the upper deck to the eave, a middle row through the deck, braced to the roof
-      const step = low ? 46 : 28;
+      const step = low ? 46 : 28; colRa = ra; colStep = Math.max(1, Math.round(step / 8));
       for (let g = ra; g <= ra + rp.length - 1; g += Math.max(1, Math.round(step / 8))) {
         const df = dk.d0(g) - 8, f = fr(g, df, 0), hf = dk.h0(g) + 25, hb = dk.hTop(g) + 11, db = roofDepth(g);
         kit(beam([f.x, dk.h0(g) - 2, f.z], [f.x, hf, f.z], 1.3), steelC);
@@ -124,8 +128,7 @@ export default {
     // ---------------------------------------------------------------- 3. lattice light towers (1941)
     {
       const H = 118, spots = [[0.02, 55], [0.3, 60], [0.7, 60], [0.98, 55]];
-      const lampTx = textTexture((g, w, h) => { g.fillStyle = '#3b4340'; g.fillRect(0, 0, w, h); g.fillStyle = '#f3ebc8'; for (let i = 0; i < 10; i++) for (let j = 0; j < 4; j++) { g.beginPath(); g.arc(5 + i * 9, 5 + j * 8, 3, 0, 7); g.fill(); } }, 96, 36);
-      const lampM = new THREE.MeshBasicMaterial({ map: lampTx });
+      const lampM = ctx.mat('lamp', '#f3ebc8');
       const lamps = [];
       const towers = spots.map(([t, d]) => fr(at(t), dk.dEnd(at(t)) + d, 0));
       // two outfield towers behind the left-field bleachers and the right-field pavilion
@@ -170,29 +173,30 @@ export default {
     }
 
     // ---------------------------------------------------------------- 5. the five houses and the tree in the right-center notch
+    E.ground(2500);
+    E.config({ era: 1961, cars: 0.3, traffic: 0.12 });
     {
       const houses = [];
       for (let k = 0; k < 5; k++) {
         const deg = 21.5 + k * 1.05, [x, z] = POL(deg, 372);
         const a = POL(deg - 0.5, 362), b = POL(deg + 0.5, 362), c = POL(deg + 0.5, 395), d = POL(deg - 0.5, 395);
-        houses.push({ poly: [a, b, c, d], height: 34 + (k % 2) * 4, color: ['#8e5a44', '#7d4d3b', '#9a6a52', '#876049', '#a07455'][k], roof: 'gable', pitch: 0.35, roofColor: '#4d4640', mat: 'brick', seed: k });
+        houses.push({ poly: [a, b, c, d], height: 34 + (k % 2) * 4, color: ['#8e5a44', '#7d4d3b', '#9a6a52', '#876049', '#a07455'][k], style: 'house', roof: 'gable', pitch: 0.35, roofColor: '#4d4640', seed: k });
       }
       E.buildings(houses);
     }
 
     // ---------------------------------------------------------------- 6. the block of 1961
     {
-      E.ground(2500);
       const P = (e, n) => NU(e, n);
       const poly = (pts) => pts.map(([e, n]) => P(e, n));
       const dirE = FD;
       // streets
       const Ns = [-1000, 2100];
       const nsStreets = [[-775, 48], [-535, 48], [GEO, 78], [FIFTH, 52], [1021, 48], [1395, 48], [1769, 48]];
-      for (const [e, w] of nsStreets) E.road([P(e, -1500), P(e, 2100)], w, { sidewalk: 11, lanes: w > 60 ? 4 : 2 });
+      for (const [e, w] of nsStreets) E.road([P(e, -1500), P(e, 2100)], w, { sidewalk: 11, lanes: w > 60 ? 4 : 2, traffic: w > 60 ? 0.3 : 0.1 });
       const ewStreets = [WST, 780, 1160, 1540, -433, -800, -1160];
       for (const n of ewStreets) E.road([P(-1000, n), P(1900, n)], 44, { sidewalk: 10, lanes: 2 });
-      E.road([P(FJ[0] - 400 * dirE[0], FJ[1] - 400 * dirE[1]), P(FJ[0] + 2800 * dirE[0], FJ[1] + 2800 * dirE[1])], 70, { sidewalk: 12, lanes: 4 });
+      E.road([P(FJ[0] - 400 * dirE[0], FJ[1] - 400 * dirE[1]), P(FJ[0] + 2800 * dirE[0], FJ[1] + 2800 * dirE[1])], 70, { sidewalk: 12, lanes: 4, traffic: 0.3 });
       // ground inside the block: stadium lot / apron
       E.area(poly([[GEO + 40, -300], [FIFTH - 26, -300], [FIFTH - 26, WST - 22], [GEO + 40, WST - 22]]), 'gravel', { y: -2.55 });
 
@@ -221,8 +225,8 @@ export default {
             // Freedmen's Hospital block
             if (e0 < FIFTH && e1 > GEO && n0 >= WST && n0 < WST + 60) continue;
             const le = e > 1021 && n0 >= WST;                 // LeDroit Park side: gabled Victorian houses
-            list.push({ poly: poly(pts), height: 28 + Math.floor(rnd() * 3) * 6, color: cols[Math.floor(rnd() * cols.length)], mat: 'brick',
-              roof: le ? 'gable' : 'flat', pitch: 0.45, roofColor: '#52483f', seed: Math.floor(rnd() * 99) });
+            list.push(le ? { poly: poly(pts), height: 30 + Math.floor(rnd() * 2) * 6, style: 'rowhouse', roof: 'gable', pitch: 0.45, roofColor: '#52483f', seed: Math.floor(rnd() * 99) }
+              : { poly: poly(pts), height: 28 + Math.floor(rnd() * 3) * 6, style: 'rowhouse', seed: Math.floor(rnd() * 99) });
           }
         }
       }
@@ -242,18 +246,36 @@ export default {
         [[-520, WST + 300], [-420, WST + 300], [-420, WST + 380], [-520, WST + 380]], 60, '#9a6a52',
       ];
       const bl = [];
-      for (let k = 0; k < cam.length; k += 3) bl.push({ poly: poly(cam[k]), height: cam[k + 1], color: cam[k + 2], mat: 'brick', roof: 'hip', pitch: 0.3, roofColor: '#5a5048', base: { mat: 'stone', height: 10, color: '#cfc6ae' } });
+      for (let k = 0; k < cam.length; k += 3) bl.push({ poly: poly(cam[k]), height: cam[k + 1], color: cam[k + 2], style: 'civic', roof: 'hip', pitch: 0.3, roofColor: '#5a5048' });
       E.buildings(bl);
       // Freedmen's Hospital (north of W Street, east of Georgia): red brick wings with a central pavilion
       E.buildings([
-        { poly: poly([[60, WST + 40], [420, WST + 40], [420, WST + 120], [60, WST + 120]]), height: 56, color: '#8a5240', mat: 'brick', roof: 'flat', base: { mat: 'stone', height: 14, color: '#cfc6ae' } },
-        { poly: poly([[190, WST + 120], [290, WST + 120], [290, WST + 190], [190, WST + 190]]), height: 76, color: '#9a6048', mat: 'brick', roof: 'hip', pitch: 0.4, roofColor: '#4d4640' },
-        { poly: poly([[60, WST + 120], [120, WST + 120], [120, WST + 300], [60, WST + 300]]), height: 48, color: '#8a5240', mat: 'brick', roof: 'flat' },
-        { poly: poly([[360, WST + 120], [420, WST + 120], [420, WST + 300], [360, WST + 300]]), height: 48, color: '#8a5240', mat: 'brick', roof: 'flat' },
+        { poly: poly([[60, WST + 40], [420, WST + 40], [420, WST + 120], [60, WST + 120]]), height: 56, color: '#8a5240', style: 'apartment', roof: 'flat', base: { mat: 'stone', height: 14, color: '#cfc6ae' } },
+        { poly: poly([[190, WST + 120], [290, WST + 120], [290, WST + 190], [190, WST + 190]]), height: 76, color: '#9a6048', style: 'civic', roof: 'hip', pitch: 0.4, roofColor: '#4d4640' },
+        { poly: poly([[60, WST + 120], [120, WST + 120], [120, WST + 300], [60, WST + 300]]), height: 48, color: '#8a5240', style: 'apartment', roof: 'flat' },
+        { poly: poly([[360, WST + 120], [420, WST + 120], [420, WST + 300], [360, WST + 300]]), height: 48, color: '#8a5240', style: 'apartment', roof: 'flat' },
       ]);
     }
 
+    // infill of the remaining bare blocks (last, so it avoids everything drawn above)
+    {
+      const P = (e, n) => NU(e, n);
+      const stadium = [[GEO - 40, -330], [FIFTH + 40, -330], [FIFTH + 40, WST + 40], [GEO - 40, WST + 40]].map(([e, n]) => P(e, n));
+      const R = (e0, n0, e1, n1) => [[e0, n0], [e1, n0], [e1, n1], [e0, n1]].map(([e, n]) => P(e, n));
+      const bands = [R(-1000, WST + 460, 1021, 1160), R(FIFTH + 60, -433, 1021, WST + 460), R(-1000, -433, GEO - 70, WST + 460), R(GEO - 70, -433, FIFTH + 60, -340)];
+      if (!low) bands.forEach((poly, i) => E.infill(poly, { type: 'rowhouse', seed: 4 + i, era: 1961, avoid: [stadium] }));
+    }
+
     // views
+    {
+      // press box and upper deck: stand between two roof columns
+      const bet = (i) => colRa + colStep * Math.round((i - colRa) / colStep) + colStep / 2;
+      const pb = fr(Math.round(bet(Math.round(0.5 * N1))), dk.d0(Math.round(0.5 * N1)) + 4, dk.h0(Math.round(0.5 * N1)) + 6);
+      views.pressbox = { pos: [pb.x, pb.y, pb.z], look: [0, 0, -170], label: 'Press Box' };
+      const iu = Math.round(bet(Math.round(0.6 * N1))), du = dk.d0(iu) + dk.dU(iu) * 0.6;
+      const uf = fr(iu, du, dk.h0(iu) + 0.56 * dk.dU(iu) * 0.6 + 4.5);
+      views.upper = { pos: [uf.x, uf.y, uf.z], look: [0, 0, -150], label: 'Upper Deck' };
+    }
     { const d = NU(-1000, -450); views.district = { pos: [d[0], 780, d[1]], look: [0, 0, -120], label: 'Neighborhood', orbit: true }; }
     { const a = POL(8, 150), b = POL(31, 360); views.rf = { pos: [a[0], 30, a[1]], look: [b[0], 22, b[1]], label: 'Right Field Notch' }; }
 

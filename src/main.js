@@ -7,6 +7,7 @@ import { STATES, NEIGHBORS } from './geo.js';
 import { STADIUMS } from './data.js';
 import { fieldDiagramSVG } from './field.js';
 import { ParkView } from './park.js';
+import { localParts, compassWord, clockLabel, sunTimes } from './sun.js';
 import { DETAILS } from './details/index.js';
 import { HISTORY } from './history-data.js';
 import { createHistory, curve, GROUPS, GROUP_BY_KEY, LEAGUE_ORDER, LEAGUE_NAMES } from './history.js';
@@ -626,7 +627,7 @@ function renderStintCard(st) {
   $('#card-x').onclick = () => closeCard({ restore: true });
   const en = $('#enter');
   if (en) {
-    parkSpec = { id: 'H-' + p.id, stadium: p.name, team: st.name, city: p.city, colors: [c1, c2], capacity: p.capacity ?? 20000,
+    parkSpec = { id: 'H-' + p.id, stadium: p.name, team: st.name, city: p.city, state: p.state, country: p.country, lat: p.lat, lon: p.lon, colors: [c1, c2], capacity: p.capacity ?? 20000,
       opened: p.opened, roof: p.roof, surface: p.surface, dimensions_ft: p.dimensions_ft, wall_ft: p.wall_ft };
     en.onclick = () => openPark(parkSpec, en);
   }
@@ -691,7 +692,7 @@ function openPark(s, opener) {
         console.error(err); $('#park-title').textContent = 'The 3D view did not start on this device.'; parkLoading.hidden = true; return;
       }
       $('#views').innerHTML = Object.entries(park.views).map(([k, v]) => `<button type="button" data-v="${k}" aria-pressed="false">${v.label}</button>`).join('') + (park.roof ? '<button type="button" id="roof" aria-pressed="false">Close the roof</button>' : '');
-      setViewUI('aerial'); park.start();
+      setViewUI('aerial'); sunOnLoad(); park.start();
       parkLoading.hidden = true;
       parkTrace.push({ e: 'build-end', t: performance.now() });
     }, window.__show ? window.__show.loadDelay || 0 : 0);
@@ -711,6 +712,7 @@ $('#views').addEventListener('click', (e) => {
 });
 function closePark() {
   if (parkEl.hidden) return;
+  stopDayPlay();
   loadTok++; if (park) park.stop(); parkEl.hidden = true; parkLoading.hidden = true; document.body.classList.remove('park-open'); setInertOthers(false);
   let el = parkOpener && document.contains(parkOpener) && parkOpener.getClientRects().length ? parkOpener : (selKey ? keyEl(selKey) : null);
   parkOpener = null;
@@ -719,6 +721,68 @@ function closePark() {
   queueSync();
 }
 $('#park-x').onclick = closePark;
+
+// ---------- time of day and lights (3D view)
+const sunBtn = $('#sun-btn'), sunbox = $('#sunbox'), sunDate = $('#sun-date'), sunFree = $('#sun-free'), sunTime = $('#sun-time'), sunPlay = $('#sun-play');
+let pendingTime = null, playT = 0, northDeg = null;
+const sunPhrase = (t) => t.alt > 0.5 ? `Sun ${Math.round(t.alt)}° up, ${compassWord(t.az)}` : t.alt > -6 ? 'Sun is down (twilight)' : 'Sun is down';
+function setSunOpen(open) {
+  sunbox.hidden = !open; sunBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) measurePb();
+}
+function measurePb() { const b = $('#park-bar'); if (b && b.offsetHeight) parkEl.style.setProperty('--pb', b.offsetHeight + 'px'); }
+sunBtn.onclick = () => setSunOpen(sunbox.hidden);
+// reflect the park's time in the control
+function sunUI() {
+  if (!park || !park.time) return;
+  const t = park.getTime(), key = `${t.month}-${t.day}`;
+  const named = [...sunDate.options].some((o) => o.value === key);
+  if (sunDate.value !== 'free' || named) sunDate.value = named ? key : 'free';
+  $('#sun-free-row').hidden = sunDate.value !== 'free';
+  sunFree.value = `2026-${String(t.month).padStart(2, '0')}-${String(t.day).padStart(2, '0')}`;
+  const m = Math.min(1435, Math.round(t.hours * 12) * 5); if (+sunTime.value !== m) sunTime.value = m;
+  const say = sunPhrase(t) + (t.lights ? '. Lights on.' : '.');
+  $('#sun-clock').textContent = clockLabel(t.hours); sunTime.setAttribute('aria-valuetext', `${clockLabel(t.hours)}, ${sunPhrase(t).toLowerCase()}`);
+  $('#sun-say').textContent = say;
+  sunbox.querySelectorAll('.seg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.l === park.lightsMode ? 'true' : 'false'));
+}
+function setParkTime(mo, d, h) { if (!park) return; park.setTime(mo, d, h); sunUI(); queueSync(); }
+const curDate = () => { const t = park.getTime(); return [t.month, t.day]; };
+sunDate.onchange = () => {
+  if (sunDate.value === 'free') { $('#sun-free-row').hidden = false; sunFree.focus(); return; }
+  const [mo, d] = sunDate.value.split('-').map(Number); setParkTime(mo, d, park.getTime().hours);
+};
+sunFree.onchange = () => { const m = /^\d{4}-(\d\d)-(\d\d)$/.exec(sunFree.value); if (m) setParkTime(+m[1], +m[2], park.getTime().hours); };
+sunTime.oninput = () => { stopDayPlay(); setParkTime(...curDate(), +sunTime.value / 60); };   // the park redraws shadows at most once per frame
+sunbox.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || !park) return;
+  if (b.dataset.h) { stopDayPlay(); setParkTime(...curDate(), +b.dataset.h); }
+  else if (b.id === 'sun-now') { stopDayPlay(); const p = localParts(Date.now(), park.zone); setParkTime(p.month, p.day, p.hours); }
+  else if (b.dataset.l) { park.setLights(b.dataset.l); sunUI(); queueSync(); }
+  else if (b === sunPlay) { if (playT) stopDayPlay(); else startDayPlay(); }
+});
+// play the day: from just before sunrise to late evening, about 24 s, at most 10 updates per second. Off under reduced motion.
+function startDayPlay() {
+  if (RM.matches || !park) return;
+  const [mo, d] = curDate(), st = sunTimes(mo, d, park.geo.lat, park.geo.lon, park.zone);
+  let h = Math.max(0, (st.rise ?? 6) - 0.5); const end = 23;
+  sunPlay.setAttribute('aria-pressed', 'true'); sunPlay.textContent = 'Stop';
+  const step = () => { setParkTime(mo, d, h); h += (end - (st.rise ?? 6)) / 240; if (h > end || parkEl.hidden) { stopDayPlay(); return; } playT = setTimeout(step, 100); };
+  playT = setTimeout(step, 0);
+}
+function stopDayPlay() { clearTimeout(playT); playT = 0; sunPlay.setAttribute('aria-pressed', 'false'); sunPlay.textContent = 'Play the day'; }
+const playVis = () => { sunPlay.hidden = RM.matches; if (RM.matches) stopDayPlay(); };
+playVis(); RM.addEventListener('change', playVis);
+// north arrow: turns with the camera
+function northTick() {
+  const a = park.northAngle(); if (northDeg !== null && Math.abs(a - northDeg) < 0.5) return;
+  northDeg = a; $('#north-g').setAttribute('transform', `rotate(${a.toFixed(1)} 20 20)`);
+}
+function sunOnLoad() {
+  stopDayPlay(); northDeg = null; park.onFrame = northTick;
+  if (pendingTime) { const p = pendingTime; pendingTime = null; if (p.lights) park.setLights(p.lights); park.setTime(p.month, p.day, p.hours); }
+  setSunOpen(!isPhone()); sunUI();
+}
 parkEl.addEventListener('keydown', (e) => trapTab(parkEl, e));
 
 // ---------- keyboard
@@ -877,6 +941,11 @@ function queryFromState() {
   const lay = []; if (showReloc) lay.push('reloc'); if (showParks) lay.push('parks'); if (lay.length) q.set('l', lay.join(','));
   const off = GROUPS.filter((g) => !leagueOn[g.key]).map((g) => g.key); if (off.length) q.set('off', off.join(','));
   if (!parkEl.hidden) q.set('v', '3d');
+  if (!parkEl.hidden && park && park.time) {
+    const t = park.getTime();
+    if (t.month !== 7 || t.day !== 4 || Math.abs(t.hours - 17) > 0.01) q.set('t', `${t.month}-${t.day}-${+t.hours.toFixed(3)}`);
+    if (park.lightsMode !== park.lightsDefault) q.set('lt', park.lightsMode);
+  }
   return q;
 }
 let booted = false;
@@ -915,7 +984,11 @@ function restore() {
     if (q.has('c')) restoreSelection('c', q.get('c'));
     else if (q.has('h')) { const [f, s] = q.get('h').split(':'); restoreSelection('h', null, f, s, y); }
     else if (q.has('p')) restoreSelection('p', q.get('p'));
-    if (q.get('v') === '3d' && parkSpec) openPark(parkSpec, null);
+    if (q.get('v') === '3d' && parkSpec) {
+      const m = /^(\d{1,2})-(\d{1,2})-([\d.]+)$/.exec(q.get('t') || ''), lt = q.get('lt');
+      if (m || lt) pendingTime = { month: m ? +m[1] : 7, day: m ? +m[2] : 4, hours: m ? +m[3] : 17, lights: ['auto', 'on', 'off'].includes(lt) ? lt : null };
+      openPark(parkSpec, null);
+    }
     return true;
   }
   const lay = store.get('layers'), yr = store.get('year'), sv = store.get('sel'), vw = store.get('view');

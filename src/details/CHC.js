@@ -22,6 +22,11 @@
 //     fascias; ivy wall base brick/concrete; tier skirts concrete; all instanced parts (beams, lamp racks, pilasters, scoreboard, boards)
 //     and merged prisms go through ctx.mat('steel' | 'concrete' | 'glass') tinted per instance (window openings are glass). Seats keep the seat-row texture.
 //
+// LEVEL 6: lamp faces (field-face lamp boxes, scoreboard and board service lights) use the glowing 'lamp' kind; the three-flats, Clark Street
+//  frontage and the named big buildings take shared styles (apartment, hotel, retail, civic, garage, warehouse; the rooftop rows use
+//  brickWindows); rooftop bleachers are taller (tiers from 4.6 ft, guard above the parapet) so they show over the roofs; Addison Red Line
+//  station (platform, canopy, stair house) added; parking lots get cars, Addison/Waveland/Clark light traffic; 'street' view moved; views
+//  'mound' and 'center' removed (12 views). Still estimated: building heights, styles of individual buildings, station size, bleacher size.
 // MEASURED FROM THE SATELLITE SHEET (survey.png, 1.1 px/ft; home plate = origin; field axis ~37 deg east of north):
 //  - Outfield wall line (last warning-track pixel on rays every 3 deg, +2 ft): LF pole 355, ~350 at -27 deg (the left-center "well"),
 //    364 at -15, 377 at -9, 401 at 0, ~404 at +5 (deepest point right of center), 392 at +15, 372 at +21, 357 at +27, ~347 at +33..+42;
@@ -124,7 +129,7 @@ export default {
     // material kind of a part from its colour: pale parts are concrete / precast, dark window colours are glass, the rest painted steel
     const CONC = new Set(['#dccfae', '#d6c9a6', '#cdc7b0', '#dcd6c2', '#d9d4c4', '#ddd8c6', '#b9b39f', '#a7a698', '#8d8c80', '#76796c', '#ece6d2', '#cfcab6', '#e8dcbc']);
     const GLASSC = new Set(['#2d3d35', '#232d2a', '#2a3633', '#2b3633', '#1d2a27', '#18211e']);
-    const kindOf = (c) => (CONC.has(c) ? 'concrete' : GLASSC.has(c) ? 'glass' : 'steel');
+    const kindOf = (c) => (c === COL.lamp ? 'lamp' : CONC.has(c) ? 'concrete' : GLASSC.has(c) ? 'glass' : 'steel');   // lamp faces use the glowing 'lamp' kind
     const box = (x, y, z, sx, sy, sz, ry, color) => BOXES.push([mat4(x, y, z, sx, sy, sz, ry), color, kindOf(color)]);
     const beam = (a, b, th, color) => {              // thin box from a to b ([x,y,z])
       const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
@@ -141,7 +146,7 @@ export default {
     const flush = () => {
       // one InstancedMesh per material kind (instance colours tint the library texture)
       const make = (geo, list) => {
-        for (const kind of ['steel', 'concrete', 'glass']) {
+        for (const kind of ['steel', 'concrete', 'glass', 'lamp']) {
           const L = list.filter((q) => q[2] === kind); if (!L.length) continue;
           const m = new THREE.InstancedMesh(geo, ctx.mat(kind, '#ffffff'), L.length);
           const c = new THREE.Color();
@@ -150,7 +155,7 @@ export default {
         }
       };
       make(new THREE.BoxGeometry(1, 1, 1), BOXES);
-      for (const kind of ['steel', 'concrete', 'glass']) {
+      for (const kind of ['steel', 'concrete', 'glass', 'lamp']) {
         const L = PR.filter((q) => q[2] === kind); if (!L.length) continue;
         const pos = [], nor = [], col = [], c = new THREE.Color();
         for (const [geo, color] of L) {
@@ -548,6 +553,7 @@ export default {
       MASK.push(FAC.map(([x, z]) => { const l = Math.hypot(x - center[0], z - center[1]); return [x + ((x - center[0]) / l) * 8, z + ((z - center[1]) / l) * 8]; }));   // the ballpark itself
 
       E.ground(2500);
+      E.config({ cars: 0.3, traffic: 0.1 });
       // the shared generator lays a round sidewalk apron (y = -1.5) under every park; it would hide the streets, so take it out
       const apr = G.children.find((o) => o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && Math.abs(o.position.y + 1.5) < 1e-3);
       if (apr) ctx.remove(apr);
@@ -563,7 +569,7 @@ export default {
         if (low && !major) continue;
         let a = EMIN, b = EMAX;
         if (n === -70) { road([[EMIN, n], [-590, n]], 32); road([[330, n], [EMAX, n]], 32); continue; }
-        road([[a, n], [b, n]], wEW(n), { y: major ? -1.9 : -2 });
+        road([[a, n], [b, n]], wEW(n), { y: major ? -1.9 : -2, traffic: major ? 0.22 : 0.08 });
       }
       for (const e of NS) {
         if (low && e !== 266) continue;
@@ -576,13 +582,22 @@ export default {
       }
       // Clark Street: the diagonal on the west of the park, four lanes plus parking, 66 ft
       const CLARK = [[-1420, 1470], [-1371, 1400], [-1221, 1193], [-1086, 993], [-1000, 843], [-871, 657], [-757, 486], [-657, 314], [-586, 171], [-529, 43], [-470, -100], [-410, -260], [-320, -390], [-220, -560], [-100, -760], [20, -990], [200, -1300], [310, -1500], [400, -1650]];
-      for (const [a, b] of [[0, 5], [4, 9], [8, 13], [12, 18]]) road(CLARK.slice(a, b + 1), 66, { y: -1.2, lanes: 4 });
+      for (const [a, b] of [[0, 5], [4, 9], [8, 13], [12, 18]]) road(CLARK.slice(a, b + 1), 66, { y: -1.2, lanes: 4, traffic: 0.22 });
       // diagonal avenue in the north-east corner of the sheet
       road([[1560, 1060], [1700, 700], [1890, 330]], 50, { y: -1.9 });
 
       // Red Line (Addison station area): four tracks on a steel viaduct 18 ft up, running north-south east of Sheffield
       ROADS.push({ pts: PP([[486, -1900], [486, 1900]]), hw: 44 });
       E.rail(PP([[486, -1900], [486, 1900]]), { tracks: 4, elevated: 18, color: '#4a4e4a' });
+
+      {   // Addison station: platform canopy and stair house on the viaduct (n = -390 is Addison; the platforms lie north of it)
+        const c = P([486, -250]), ry = Math.atan2(-SN, -CS), steelM = ctx.mat('steel', '#5b625b'), concM = ctx.mat('concrete', '#9a978a');
+        const mk = (w, y, d, h, cy, m, e, n) => { const q = P([e, n]); const o = ctx.add(new THREE.BoxGeometry(w, h, d), m, parts.surroundings); o.position.set(q[0], cy, q[1]); o.rotation.y = ry; return o; };
+        mk(15, 18.6, 230, 0.9, 18.5, concM, 486, -250);                     // platform deck
+        mk(13, 11.6, 190, 0.8, 30.4, steelM, 486, -250);                    // canopy roof
+        for (let k = -4; k <= 4; k++) mk(0.8, 11.6, 0.8, 11.6, 24, steelM, 486 + (k % 2 ? 4.5 : -4.5), -250 + k * 22);
+        mk(14, 10, 22, 12, 6, concM, 486, -325);                       // stair house under the line
+      }
 
       // ---------- ground surfaces around the park
       {   // brick plaza ring in front of the facade, and the plaza west of the park next to Clark Street
@@ -598,32 +613,32 @@ export default {
         MASK.push(oval);
         MASK.push(UU([[500, 730], [575, 700], [578, 922], [540, 928], [505, 830]]));
       }
-      E.area(PP(rect(-993, 1070, -607, 1420)), 'parking');               // the big lot north-west of the park
+      E.area(PP(rect(-993, 1070, -607, 1420)), 'parking', { cars: 0.6 });               // the big lot north-west of the park
       MASK.push(PP(rect(-993, 1070, -607, 1420)));
-      E.area(PP(rect(325, 322, 440, 372)), 'parking'); MASK.push(PP(rect(325, 322, 440, 372)));   // small lot beside the L, north of Waveland
+      E.area(PP(rect(325, 322, 440, 372)), 'parking', { cars: 0.7 }); MASK.push(PP(rect(325, 322, 440, 372)));   // small lot beside the L, north of Waveland
       E.area(PP(rect(1790, 610, 1920, 740)), 'lawn'); E.area(PP(rect(1300, 1240, 1390, 1320)), 'gravel');   // playing field and ball diamond (far north-east)
       MASK.push(PP(rect(1780, 600, 1930, 750)), PP(rect(1290, 1230, 1400, 1330)));
 
       // ---------- named large buildings (footprints traced from the sheet; heights from floor counts and shadows)
       const BIG = [];
       const big = (poly, h, o = {}) => { BIG.push([poly, h, o]); MASK.push(poly); };
-      big(UU([[452, 612], [568, 606], [568, 700], [500, 702], [470, 668]]), 84, { color: '#a99d87', base: { mat: 'stone', height: 16, color: '#b5a88c' } });                 // hotel on Waveland (west)
-      big(UU([[430, 770], [462, 750], [536, 905], [500, 920]]), 78, { color: '#b7ad98', base: { mat: 'stone', height: 16, color: '#a99d87' } });                                // long retail / office block on Clark
-      big(UU([[748, 955], [838, 955], [838, 1005], [800, 1005], [800, 1048], [748, 1048]]), 66, { color: '#cfc7b4', base: { mat: 'precast', height: 14 } });                 // hotel / office at Sheffield and Addison
-      big(UU([[800, 1058], [880, 1058], [880, 1112], [800, 1112]]), 52, { color: '#c8bfae' });
-      big(UU([[838, 958], [880, 958], [880, 1003], [838, 1003]]), 40, { mat: 'concrete', color: '#c9c3b3', roofColor: '#5d7a4a' });                                             // green-roofed podium
-      big(UU([[752, 1050], [800, 1050], [800, 1112], [752, 1112]]), 30, { mat: 'concrete', color: '#c9c3b3', roofColor: '#5d7a4a' });
-      big(UU([[1258, 660], [1347, 660], [1347, 775], [1290, 775], [1290, 806], [1256, 806]]), 58, { color: '#cbc2ad', base: { mat: 'precast', height: 14 } });                // school-scale block east of the L
-      big(UU([[1388, 642], [1500, 642], [1500, 795], [1388, 795]]), 46, { mat: 'brick', color: '#9a5f4a' });                                                                  // brick townhouse court
-      big(UU([[1243, 882], [1388, 882], [1388, 930], [1243, 930]]), 28, { mat: 'concrete', color: '#bfb9a8', roofColor: '#5d7a4a' });
-      big(UU([[348, 1035], [460, 1035], [460, 1097], [348, 1097]]), 24, { mat: 'metalRoof', color: '#8f958c' });                                                              // low shed / garage (south-west)
-      big(UU([[440, 955], [510, 955], [510, 1010], [440, 1010]]), 58, { color: '#cdc4b0', base: { mat: 'precast', height: 14 } });
+      big(UU([[452, 612], [568, 606], [568, 700], [500, 702], [470, 668]]), 84, { style: 'hotel', color: '#a99d87' });                 // hotel on Waveland (west)
+      big(UU([[430, 770], [462, 750], [536, 905], [500, 920]]), 78, { style: 'apartment', color: '#b7ad98', base: { mat: 'storefront', height: 16 } });                                // long retail / office block on Clark
+      big(UU([[748, 955], [838, 955], [838, 1005], [800, 1005], [800, 1048], [748, 1048]]), 66, { style: 'hotel', color: '#cfc7b4' });                 // hotel / office at Sheffield and Addison
+      big(UU([[800, 1058], [880, 1058], [880, 1112], [800, 1112]]), 52, { style: 'apartment', color: '#c8bfae' });
+      big(UU([[838, 958], [880, 958], [880, 1003], [838, 1003]]), 40, { style: 'office', color: '#c9c3b3', roofColor: '#5d7a4a' });                                             // green-roofed podium
+      big(UU([[752, 1050], [800, 1050], [800, 1112], [752, 1112]]), 30, { style: 'retail', color: '#c9c3b3', roofColor: '#5d7a4a' });
+      big(UU([[1258, 660], [1347, 660], [1347, 775], [1290, 775], [1290, 806], [1256, 806]]), 58, { style: 'civic', color: '#cbc2ad' });                // school-scale block east of the L
+      big(UU([[1388, 642], [1500, 642], [1500, 795], [1388, 795]]), 46, { style: 'apartment', color: '#9a5f4a' });                                                                  // brick townhouse court
+      big(UU([[1243, 882], [1388, 882], [1388, 930], [1243, 930]]), 28, { style: 'retail', color: '#bfb9a8', roofColor: '#5d7a4a' });
+      big(UU([[348, 1035], [460, 1035], [460, 1097], [348, 1097]]), 24, { style: 'garage' });                                                              // low shed / garage (south-west)
+      big(UU([[440, 955], [510, 955], [510, 1010], [440, 1010]]), 58, { style: 'apartment', color: '#cdc4b0' });
       // far north-east: tall apartment slabs and an 8-storey block
-      big(PP(rect(1400, 1075, 1585, 1135)), 176, { color: '#b9bcb4', floor: 11 });
-      big(PP(rect(1500, 700, 1585, 880)), 150, { color: '#c3c0b2', floor: 11 });
-      big(PP(rect(1320, 660, 1500, 880)), 92, { color: '#b9ad98', floor: 11 });
-      big(PP(rect(1245, 830, 1440, 985)), 70, { color: '#cfc7b4', base: { mat: 'precast', height: 14 } });
-      big(PP(rect(1700, 770, 1770, 990)), 20, { mat: 'concrete', color: '#85857d' });
+      big(PP(rect(1400, 1075, 1585, 1135)), 176, { style: 'apartment', color: '#b9bcb4' });
+      big(PP(rect(1500, 700, 1585, 880)), 150, { style: 'apartment', color: '#c3c0b2' });
+      big(PP(rect(1320, 660, 1500, 880)), 92, { style: 'apartment', color: '#b9ad98' });
+      big(PP(rect(1245, 830, 1440, 985)), 70, { style: 'apartment', color: '#cfc7b4' });
+      big(PP(rect(1700, 770, 1770, 990)), 20, { style: 'warehouse', color: '#85857d' });
       E.buildings(BIG.map(([poly, height, o]) => ({ poly, height, ...o })));
 
       // ---------- Clark Street frontage: mixed-use buildings on both sides, 40 ft along the street, 60 ft deep
@@ -637,7 +652,7 @@ export default {
           if (Math.hypot(poly[0][0], poly[0][1]) > 1900 || (low && Math.hypot(poly[0][0], poly[0][1]) > 900)) continue;
           if (blocked(poly)) continue;
           const tall = R() < 0.25;
-          list.push({ poly, height: tall ? 52 + R() * 12 : 30 + R() * 14, color: pick(R() < 0.5 ? STONE : BR), mat: R() < 0.55 ? 'brick' : 'windows', base: R() < 0.4 ? { mat: 'stone', height: 13 } : undefined });
+          list.push({ poly, height: tall ? 52 + R() * 12 : 30 + R() * 14, color: pick(R() < 0.5 ? STONE : BR), style: tall ? 'apartment' : R() < 0.35 ? 'retail' : 'apartment', base: tall || R() < 0.5 ? { mat: 'storefront', height: 16 } : null });
         }
         E.buildings(list);
       }
@@ -650,11 +665,12 @@ export default {
         const bleacher = (f, t, o, w, roofY) => {
           const q = (a, b) => [f[0] + t[0] * a + o[0] * b, f[1] + t[1] * a + o[1] * b];
           for (let k = 0; k < 3; k++) {
-            const b0 = 2 + k * 5, b1 = b0 + 5, top = roofY + 2.6 * (k + 1);
+            const b0 = 1.8 + k * 5, b1 = b0 + 5, top = roofY + 4.6 + 3.4 * k;
             prismTo(SP, [q(-w / 2, b0), q(w / 2, b0), q(w / 2, b1), q(-w / 2, b1)], roofY, top, '#566277');
             prismTo(SP2, [q(-w / 2 + 0.5, b0 + 0.4), q(w / 2 - 0.5, b0 + 0.4), q(w / 2 - 0.5, b1 - 0.4), q(-w / 2 + 0.5, b1 - 0.4)], top, top + 0.35, '#3f5a82');   // seat deck
           }
-          prismTo(SP, [q(-w / 2, 0.6), q(w / 2, 0.6), q(w / 2, 1.2), q(-w / 2, 1.2)], roofY, roofY + 3.4, '#cfcab6');   // front guard
+          prismTo(SP, [q(-w / 2, 0.5), q(w / 2, 0.5), q(w / 2, 0.9), q(-w / 2, 0.9)], roofY + 4.6, roofY + 7.4, '#cfcab6');   // front guard, above the parapet
+          prismTo(SP, [q(-w / 2, 0.5), q(w / 2, 0.5), q(w / 2, 1.8), q(-w / 2, 1.8)], roofY, roofY + 4.6, '#566277');      // base under the first tier
         };
         const rowList = [];
         // Waveland: lots north of the street, fronts to the south; field is toward -n
@@ -663,7 +679,7 @@ export default {
         for (let e = -290; e < 255; e += lotW) northRow.push(e);
         for (const e of northRow) {
           const poly = PP(rect(e, nw0, e + lotW - 3, nw0 + 80)), h = 37 + (R() < 0.3 ? 3 : 0);
-          rowList.push({ poly, height: h, mat: 'windows', floor: 12, color: pick(BR), seed: Math.floor(R() * 999) }); MASK.push(poly);
+          rowList.push({ poly, height: h, mat: 'brickWindows', color: pick(BR), seed: Math.floor(R() * 999) }); MASK.push(poly);
           const f = P([e + (lotW - 3) / 2, nw0]), t = [CS, -SN], o = [-SN, -CS];   // along +e / away from the field (north)
           bleacher(f, t, o, lotW - 8, h + 0.1);
         }
@@ -671,7 +687,7 @@ export default {
         const es0 = 300;
         for (let n = -335; n < 255; n += lotW) {
           const poly = PP(rect(es0, n, es0 + 78, n + lotW - 3)), h = 36 + (R() < 0.3 ? 3 : 0);
-          rowList.push({ poly, height: h, mat: 'windows', floor: 12, color: pick(BR), seed: Math.floor(R() * 999) }); MASK.push(poly);
+          rowList.push({ poly, height: h, mat: 'brickWindows', color: pick(BR), seed: Math.floor(R() * 999) }); MASK.push(poly);
           const f = P([es0, n + (lotW - 3) / 2]), t = [-SN, -CS], o = [CS, -SN];   // along +n / away from the field (east)
           bleacher(f, t, o, lotW - 8, h + 0.1);
         }
@@ -704,7 +720,7 @@ export default {
           if (Math.hypot(poly[0][0], poly[0][1]) > 2300 || blocked(poly)) return;
           const r = R(), h = r < 0.7 ? 36 + R() * 5 : r < 0.9 ? 29 + R() * 4 : 45 + R() * 10;
           const brick = R() < 0.82;
-          list.push({ poly, height: h, mat: 'windows', floor: 12, color: pick(brick ? BR : STONE), seed: Math.floor(R() * 999) });
+          list.push({ poly, height: h, color: pick(brick ? BR : STONE), seed: Math.floor(R() * 999) });
         };
         const eSegs = [];
         for (let i = 0; i < NS.length - 1; i++) {
@@ -756,7 +772,9 @@ export default {
       const th = 41.4 * D2R;
       var P2 = ([e, n], y) => [e * Math.cos(th) - n * Math.sin(th), y, -e * Math.sin(th) - n * Math.cos(th) - 200];
     }
-    views.street = { pos: P2([268, 292], 12), look: P2([-200, 335], 38), label: 'Waveland' };
+    views.street = { pos: P2([300, 296], 11), look: P2([-20, 372], 46), label: 'Waveland' };
+    views.upper.look = [views.upper.look[0], views.upper.look[1] - 14, views.upper.look[2]]; views.upper.dir = new THREE.Vector3(...views.upper.look).sub(new THREE.Vector3(...views.upper.pos)).normalize();
+    delete views.mound; delete views.center;
     views.roof = { pos: [-430, 170, 150], look: [-230, 70, -120], label: 'Roof' };
     views.ivy = { pos: [150, 9, -170], look: [-110, 11, -350], walk: false, label: 'Ivy Wall' };
     views.scoreboard = { pos: [20, 40, -230], look: [48, 66, -505], label: 'Scoreboard' };

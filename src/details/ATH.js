@@ -46,6 +46,10 @@
 //  membrane (flat roofs), metalRoof (green pavilion roof, clock cap, 1B roof, canopy), glass (windows, arches), steel (towers, trusses, boards), grass (berm).
 //  STILL ESTIMATED (level 5): I Street Bridge location, the skyline (towers beyond the sheet edge), all building heights except shadows-calibrated ones,
 //  Ziggurat step layout, the east-bank freeway viaduct, house shapes in the south-west clusters, tree positions, street widths and lane counts.
+// LEVEL 6: lamp faces (light towers) use the `lamp` kind; clock faces and flags no longer glow (were basic materials); explicit `mat`
+//  on ordinary buildings replaced by styles (apartment, office, hotel, civic, retail, warehouse, industrial, rowhouse, house, garage);
+//  game-day cars on lots (era 2026), light traffic on roads; downtown infill on the east bank (estimated); one tree cluster in front of
+//  the home gate removed; generic CF view removed (mostly grass) to stay at 12 views. Still estimated: style assignments, infill, I Street Bridge.
 const D2R = Math.PI / 180;
 
 // outfield wall, LF pole -> RF pole [x, z]
@@ -308,7 +312,7 @@ export default {
         for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) ctx.add(bg(1, 14.4, 1), mSteel, t).position.set(sx * 5.5, 52.8, sz * 5.5);
         for (const y of [52.5, 59.5]) { ctx.add(bg(12, 0.8, 12), mSteel, t).position.y = y; }
         const cap = ctx.add(new THREE.ConeGeometry(8.6, 8, 4), ctx.mat('metalRoof', patina), t); cap.position.y = 64.4; cap.rotation.y = Math.PI / 4;
-        const face = new THREE.CircleGeometry(3.4, 20), hand = bg(0.4, 2.8, 0.2), mC = new THREE.MeshBasicMaterial({ color: '#efe7cf', side: THREE.DoubleSide });
+        const face = new THREE.CircleGeometry(3.4, 20), hand = bg(0.4, 2.8, 0.2), mC = ctx.mat('precast', '#efe7cf');
         for (const [fx, fz, ry] of [[0, 6.1, 0], [6.1, 0, Math.PI / 2], [0, -6.1, Math.PI], [-6.1, 0, -Math.PI / 2]]) {
           const c = ctx.add(face, mC, t); c.position.set(fx, 37, fz); c.rotation.y = ry;
           const h1 = ctx.add(hand, mSteel, t); h1.position.set(fx, 37.8, fz); h1.rotation.y = ry; h1.translateZ(0.2);
@@ -346,7 +350,7 @@ export default {
           lamps.push(mat4(x + Math.sin(ry) * 2, y, z + Math.cos(ry) * 2, 15, 4, 1.4, ry));
         }
       }
-      inst(BOX, mSteel, legs); inst(BOX, mSteel, rings); inst(BOX, new THREE.MeshBasicMaterial({ color: '#e9e3c4' }), lamps);
+      inst(BOX, mSteel, legs); inst(BOX, mSteel, rings); inst(BOX, ctx.mat('lamp', '#e9e3c4'), lamps);
     }
 
     // ---- scoreboards, flagpoles, berm, outfield buildings
@@ -420,7 +424,7 @@ export default {
         };
         for (const deg of [24, 30, 36]) { const p = at(deg, 52, 12); pole(p.x, p.z, 40, Math.atan2(-p.x, -p.z)); }
         pole(110, 214, 64, 0);
-        inst(BOX, ctx.mat('steel', '#d9d2bc'), poles); inst(BOX, new THREE.MeshBasicMaterial({ color: '#8e3b34' }), flags);
+        inst(BOX, ctx.mat('steel', '#d9d2bc'), poles); inst(BOX, ctx.lam('#8e3b34'), flags);
       }
 
       // Toyota-hill style grass berm behind the right-field wall
@@ -439,6 +443,7 @@ export default {
     // ================= LEVEL 5: SURROUNDINGS (wide sheet, 0.5 px/ft, traced from /refs/ATH/wide_plain.png) =================
     {
       const E = tools.env, S = (E.ground(2500), ctx.parts.surroundings);
+      E.config({ era: 2026, cars: 0.55, traffic: 0.12 });
       // the generic round paved apron (r ~ 530 ft) would hide the real streets: replace it with a plaza ring that follows the park
       for (const o of [...G.children]) if (o.isMesh && o.geometry && o.geometry.type === 'CircleGeometry' && Math.abs(o.position.y + 1.5) < 0.01) ctx.remove(o);
       E.area(Array.from({ length: 32 }, (_, i) => { const a = i / 32 * Math.PI * 2; return [Math.sin(a) * 300, -130 - Math.cos(a) * 330]; }), 'plaza', { y: -2.4 });
@@ -538,19 +543,19 @@ export default {
       const add = (poly, height, o = {}) => blds.push({ poly, height, ...o });
       // apartment complex south-east of the Gateway (L/U shape, pool court, pale stucco, flat roofs)
       const APT = [seg([660, -470], [775, -715], 62), seg([660, -460], [740, -205], 58), seg([730, -200], [905, -200], 44), seg([775, -715], [895, -500], 52), seg([895, -500], [910, -195], 50), seg([905, -205], [1040, -135], 52)];
-      for (const poly of APT) add(poly, 74, { color: W, floor: 11 });
-      add([[760, -480], [800, -560], [860, -500], [850, -330], [790, -280], [760, -330]], 38, { color: '#a8a79d', mat: 'concrete' });
+      for (const poly of APT) add(poly, 74, { style: 'apartment', color: W });
+      add([[760, -480], [800, -560], [860, -500], [850, -330], [790, -280], [760, -330]], 38, { style: 'garage' });
       E.area([[790, -610], [830, -640], [850, -600], [815, -575]], 'water', { y: -2.2 });
       // West Sacramento office block and apartment blocks north-west of the park
-      add(P('nw', [520, 20], [600, 10], [630, 45], [550, 125], [490, 85]), 66, { color: W, floor: 12 });
-      add(P('nw', [405, 510], [445, 545], [440, 590], [325, 665], [285, 605]), 58, { color: W, floor: 12 });
-      add(P('nw', [335, 125], [360, 140], [300, 205], [265, 210]), 40, { color: '#d9d4c4' });
-      add(P('w', [290, 15], [380, 20], [380, 70], [290, 75]), 30, { mat: 'concrete', color: '#c8c2b0' });
-      add([...seg(P('w', [455, 205])[0], P('w', [410, 335])[0], 56)], 56, { color: W, floor: 11 });
-      add([...seg(P('w', [395, 350])[0], P('w', [370, 380])[0], 56)], 56, { color: W, floor: 11 });
-      add(P('w', [335, 402], [425, 400], [450, 468], [440, 520], [398, 545], [385, 610], [300, 585], [322, 520], [325, 450]), 56, { color: W, floor: 11 });
+      add(P('nw', [520, 20], [600, 10], [630, 45], [550, 125], [490, 85]), 66, { style: 'office' });
+      add(P('nw', [405, 510], [445, 545], [440, 590], [325, 665], [285, 605]), 58, { style: 'apartment', color: W });
+      add(P('nw', [335, 125], [360, 140], [300, 205], [265, 210]), 40, { style: 'office' });
+      add(P('w', [290, 15], [380, 20], [380, 70], [290, 75]), 30, { style: 'retail' });
+      add([...seg(P('w', [455, 205])[0], P('w', [410, 335])[0], 56)], 56, { style: 'apartment', color: W });
+      add([...seg(P('w', [395, 350])[0], P('w', [370, 380])[0], 56)], 56, { style: 'apartment', color: W });
+      add(P('w', [335, 402], [425, 400], [450, 468], [440, 520], [398, 545], [385, 610], [300, 585], [322, 520], [325, 450]), 56, { style: 'apartment', color: W });
       // state office building (flat roof, 4 floors) and the stepped Ziggurat office building (west bank, 1,600 ft north of home)
-      add([[-185, -1954], [-92, -1823], [-69, -1738], [-269, -1561], [-431, -1792]], 58, { color: '#c9c2ae', floor: 13 });
+      add([[-185, -1954], [-92, -1823], [-69, -1738], [-269, -1561], [-431, -1792]], 58, { style: 'office' });
       {
         const cx = 172, cz = -1596, tiers = 6, th = 19;
         for (let k = 0; k < tiers; k++) {
@@ -561,30 +566,32 @@ export default {
         add([[cx + 9 * 6 - 18, cz - 72 - 18], [cx + 54 + 18, cz - 72], [cx + 54, cz - 72 + 18], [cx + 36, cz - 72]], 14, { y: -3 + 6 * th, color: '#a49c8b', mat: 'concrete' });
       }
       // long open shed and small sheds near the park, depot sheds south
-      add(seg([330, -205], [420, -332], 34), 22, { mat: 'metalRoof', color: '#d8d6cc' });
-      add(P('a', [530, 28], [585, 22], [590, 70], [532, 75]), 18, { mat: 'metalRoof', color: '#b8c0c4' });
-      add(P('s', [250, 775], [215, 720], [300, 610], [365, 670], [340, 720]), 36, { mat: 'concrete', color: '#cfc9b8', roofMat: 'membrane' });
-      add(P('s', [310, 600], [430, 590], [440, 650], [350, 690]), 30, { mat: 'concrete', color: '#d6d0c0' });
-      add(P('s', [280, 590], [360, 500], [405, 530], [410, 570], [330, 610]), 42, { mat: 'concrete', color: '#c4bfae', roofColor: '#6f8478', roofMat: 'metalRoof' });
-      add(P('s', [290, 415], [330, 405], [335, 445], [295, 450]), 24, { mat: 'concrete', color: '#d8d2c2' });
-      add(P('s', [70, 235], [105, 235], [105, 270], [70, 270]), 24, { mat: 'concrete', color: '#d8d2c2' });
-      add(P('s', [135, 275], [165, 275], [165, 315], [135, 315]), 20, { mat: 'concrete', color: '#bdb7a4' });
+      add(seg([330, -205], [420, -332], 34), 22, { style: 'industrial' });
+      add(P('a', [530, 28], [585, 22], [590, 70], [532, 75]), 18, { style: 'industrial' });
+      add(P('s', [250, 775], [215, 720], [300, 610], [365, 670], [340, 720]), 36, { style: 'warehouse' });
+      add(P('s', [310, 600], [430, 590], [440, 650], [350, 690]), 30, { style: 'warehouse' });
+      add(P('s', [280, 590], [360, 500], [405, 530], [410, 570], [330, 610]), 42, { style: 'warehouse', roofColor: '#6f8478' });
+      add(P('s', [290, 415], [330, 405], [335, 445], [295, 450]), 24, { style: 'industrial' });
+      add(P('s', [70, 235], [105, 235], [105, 270], [70, 270]), 24, { style: 'industrial' });
+      add(P('s', [135, 275], [165, 275], [165, 315], [135, 315]), 20, { style: 'industrial' });
       // town-house rows north-west (3 floors, stucco, grey gable roofs)
       const ROWS = [[[-523, -1246], 270, -30], [[-485, -1176], 270, -30], [[-430, -1110], 260, -30], [[-380, -1040], 150, -30], [[-738, -885], 262, -32], [[-677, -808], 262, -32], [[-646, -754], 262, -32], [[-585, -700], 262, -32]];
-      for (const [[x, z], len, deg] of ROWS) { const a = deg * D2R; add(seg([x, z], [x + len * Math.cos(a), z + len * Math.sin(a) * -1 * -1], 58), 36, { mat: 'stucco', color: '#c7bfae', roof: 'gable', roofMat: 'tile', roofColor: '#7c8082', pitch: 0.35 }); }
+      for (const [[x, z], len, deg] of ROWS) { const a = deg * D2R; add(seg([x, z], [x + len * Math.cos(a), z + len * Math.sin(a) * -1 * -1], 58), 36, { style: 'rowhouse' }); }
       // house clusters south-west (2 floors, gable roofs); skipped on phones
       if (!low) {
-        const rowsPx = (rows, color, roofC) => rows.forEach(([x1, y1, x2, y2]) => { const [a, b] = P('sw', [x1, y1], [x2, y2]); const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 34)); for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 0.86) / n; add(seg([a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0], [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1], 30), 25, { mat: 'stucco', color, roof: 'gable', roofMat: 'tile', roofColor: roofC, pitch: 0.5 }); } });
+        const rowsPx = (rows, color, roofC) => rows.forEach(([x1, y1, x2, y2]) => { const [a, b] = P('sw', [x1, y1], [x2, y2]); const n = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 34)); for (let k = 0; k < n; k++) { const f0 = k / n, f1 = (k + 0.86) / n; add(seg([a[0] + (b[0] - a[0]) * f0, a[1] + (b[1] - a[1]) * f0], [a[0] + (b[0] - a[0]) * f1, a[1] + (b[1] - a[1]) * f1], 30), 25, { style: 'house', color, roofColor: roofC }); } });
         rowsPx([[225, 95, 300, 95], [225, 130, 300, 130], [230, 170, 300, 170], [222, 205, 290, 205], [215, 250, 285, 250], [215, 285, 280, 285], [205, 350, 275, 355], [205, 385, 275, 390], [190, 430, 260, 430], [185, 462, 250, 465], [175, 500, 225, 500], [165, 540, 225, 540], [155, 580, 215, 580]], '#d3cbb8', '#d6d3ca');
         rowsPx([[310, 215, 385, 215], [310, 250, 385, 255], [310, 285, 405, 290], [310, 315, 410, 320], [290, 365, 360, 372], [290, 405, 350, 420], [380, 420, 440, 440], [360, 455, 430, 470], [450, 430, 510, 455], [350, 500, 420, 520], [340, 545, 420, 570], [330, 590, 400, 610]], '#b8a58f', '#6e5a4a');
         rowsPx([[400, 170, 440, 190], [445, 235, 470, 250], [460, 265, 540, 275], [470, 310, 520, 330], [490, 365, 540, 380], [520, 400, 590, 420], [540, 425, 580, 440], [480, 460, 520, 470]], '#cfc7b4', '#7b7f81');
       }
       // downtown Sacramento across the river (stylised: positions beyond the sheet edge are estimates)
       const SKY = [[[1470, -1400], 55, 90], [[1580, -1290], 60, 110], [[1700, -1450], 50, 190], [[1800, -1280], 55, 330], [[1900, -1130], 50, 240], [[1990, -1000], 50, 280], [[2100, -880], 45, 170], [[2000, -1450], 55, 230], [[2150, -1250], 60, 360], [[2230, -1040], 50, 260], [[1700, -1130], 45, 130], [[1820, -960], 45, 160], [[1930, -840], 45, 110]];
-      for (const [[x, z], w, h] of SKY) { const r = 0.5; add([[x - w, z - w * r], [x + w * r, z - w], [x + w, z + w * r], [x - w * r, z + w]], h, { color: h > 300 ? '#9fb0b4' : '#d2c8b0', floor: 13, base: h > 200 ? { mat: 'stone', height: 24, color: '#b7ab93' } : undefined }); }
-      add([[1040, -1760], [1120, -1790], [1180, -1650], [1100, -1610]], 70, { color: '#e5e1d6', roofMat: 'metalRoof' });
+      for (const [[x, z], w, h] of SKY) { const r = 0.5; add([[x - w, z - w * r], [x + w * r, z - w], [x + w, z + w * r], [x - w * r, z + w]], h, { style: h > 150 ? 'office' : 'hotel' }); }
+      add([[1040, -1760], [1120, -1790], [1180, -1650], [1100, -1610]], 70, { style: 'civic' });
       const bigOnly = (b) => !low || b.height >= 56 || (b.poly && b.poly.length > 3 && b.height >= 40);
       E.buildings(blds.filter(bigOnly));
+      // downtown Sacramento fabric on the east bank behind the skyline (estimated; keeps clear of the drawn buildings)
+      if (!low) E.infill([[1900, -1250], [2350, -1100], [2350, -300], [2150, -200]], { type: 'downtown', seed: 4, era: 2026, trees: false });
 
       // ---- trees (deciduous; nothing on phones): river bank, streets, parks, plaza
       const banks = (pts, off) => pts.map(([x, z]) => [x - off, z]);
@@ -600,13 +607,12 @@ export default {
       E.trees(scatter(P('w', [0, 560], [120, 620], [200, 780], [0, 780]), 18), { seed: 15 });
       E.trees(scatter(P('n', [0, 360], [130, 470], [70, 600], [0, 520]), 12), { seed: 16 });
       E.trees(scatter([[1000, -200], [1280, -100], [1400, 400], [1250, 450], [1000, 300]], 16), { seed: 17 });
-      E.trees(scatter([[-120, 255], [-10, 262], [-10, 400], [-110, 380]], 10), { seed: 18 });
       E.trees(scatter([[-640, 520], [-440, 560], [-420, 760], [-640, 740]], 10), { seed: 19 });
       E.lamps(P('b', [230, 420], [90, 330]), { height: 24 });
     }
 
     // ---- camera stops
-    ctx.views.gate = { pos: [10, 16, 440], look: [0, 24, 150], label: 'Home Gate' };
+    ctx.views.gate = { pos: [60, 8, 520], look: [30, 26, 150], label: 'Home Gate' };
     {
       const i = Math.round(0.7 * N), d = dA.dL(i) * 0.8, y = 3.5 + dims.sL * d + 5.5, q = tools.foulAt(0.7, d, y);
       ctx.views.upper = { pos: [q.x, q.y, q.z], look: [0, 0, -150], label: 'Third-Base Seats' };
@@ -615,6 +621,7 @@ export default {
     ctx.views.bridge = { pos: [420, 46, -860], look: [1060, 80, -1300], label: 'Tower Bridge' };
     ctx.views.roof = { pos: [-420, 150, 90], look: [-120, 20, -20], label: 'Roof Deck' };
     ctx.views.hill = { pos: [330, 90, -130], look: [150, 10, -300], label: 'Home Run Hill' };
+    delete ctx.views.center;
     ctx.views.board = { pos: [40, 24, -150], look: [132, 40, -384], label: 'Scoreboard' };
   },
 };

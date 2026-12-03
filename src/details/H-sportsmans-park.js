@@ -20,6 +20,9 @@
 // ESTIMATED: all heights except the walls (deck and roof heights, facade 40-70 ft, tower and board sizes), brick colour and facade rhythm,
 //    pavilion depth (about 30 ft, forced by the block), wall heights (11.5 ft everywhere), the exact chamfer of the far corner, the house rows,
 //    side-street widths, Grand Blvd drawn 3 ft wider than the sheet suggests, the lower-deck depth at the ends of the grandstand.
+// LEVEL 6: era 1966 set; row houses use style 'rowhouse' (rows kept as traced), landmarks use church/apartment/civic styles; grass
+//    blocks under the house rows; light traffic on the avenues; tower lamp faces use the 'lamp' material; the gate view is now at street
+//    level. Still estimated: all building footprints/heights, church and apartment positions, street widths, no parking lots drawn.
 const D2R = Math.PI / 180;
 // street axes: p runs along Dodier St (toward Grand Blvd), q along Spring Ave (toward Sullivan Ave). Rotation of the field axis ~ 46 deg.
 const XA = [0.688, -0.725], AA = [-0.725, -0.688];
@@ -90,7 +93,7 @@ export default {
     const COL = { steel: '#4d5a52', cream: '#d9cdae', dark: '#232a27', lamp: '#efe6c4', brick: '#7c4a3a', ad: '#cfc6a6', ad2: '#b9b497', ad3: '#a9a58a', rail: '#6d7468' };
 
     // ---------------- instanced box collector (one mesh, per-instance colours)
-    const tmp = new THREE.Object3D(), BOXES = [];
+    const tmp = new THREE.Object3D(), BOXES = [], LAMPS = [];
     const mat4 = (x, y, z, sx, sy, sz, ry = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(0, ry, 0); tmp.scale.set(sx, sy, sz); tmp.updateMatrix(); return tmp.matrix.clone(); };
     const box = (x, y, z, sx, sy, sz, ry, color) => BOXES.push([mat4(x, y, z, sx, sy, sz, ry), color]);
     const beam = (a, b, th, color) => {
@@ -115,6 +118,10 @@ export default {
       return out;
     };
     const flush = () => {
+      if (LAMPS.length) {
+        const lm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#efe6c4'), LAMPS.length);
+        LAMPS.forEach((mx, i) => lm.setMatrixAt(i, mx)); lm.instanceMatrix.needsUpdate = true; G.add(lm);
+      }
       if (!BOXES.length) return;
       const m = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.8, metalness: 0.1 }), BOXES.length);
       const c = new THREE.Color();
@@ -257,7 +264,7 @@ export default {
       box(x, H + 11, z, 30, 2, 5, ry, COL.steel);
       const rows = low ? 2 : 4, cols = low ? 4 : 7;
       box(px, H + 9 + rows * 2.2, pz, cols * 4.4 + 1, rows * 4.4 + 1, 1.2, ry, COL.dark);
-      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const [lx, lz] = loc((c - (cols - 1) / 2) * 4.4, w1 + 2.2); box(lx, H + 9 + 2.2 + r * 4.4, lz, 3.2, 3.2, 0.8, ry, COL.lamp); }
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const [lx, lz] = loc((c - (cols - 1) / 2) * 4.4, w1 + 2.2); LAMPS.push(mat4(lx, H + 9 + 2.2 + r * 4.4, lz, 3.2, 3.2, 0.8, ry)); }
     };
     tower(52, 408, 104); tower(238, 408, 104);
     tower(336, 60, 86); tower(336, 230, 86);
@@ -269,11 +276,13 @@ export default {
       let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
       const R = low ? 1050 : 1900;
       E.ground(2500, { color: '#7a7767' });
+      E.config({ era: 1966, cars: 0.3 });
       const AV = [-1700, -1180, -660, STREET.spring, STREET.grand, 908, 1428, 1948], QS = [-2080, -1450, -820, STREET.dodier, STREET.sullivan, 1070, 1700, 2330];
       const aw = (p) => (p === STREET.grand ? 70 : 38), cw = (q) => (q === STREET.dodier || q === STREET.sullivan ? 40 : 36);
       const lim = 2400;
-      for (const p of AV) E.road([PQ(p, -lim), PQ(p, lim)], aw(p), { sidewalk: 10, lanes: p === STREET.grand ? 4 : 2 });
-      for (const q of QS) E.road([PQ(-1800, q), PQ(2300, q)], cw(q), { sidewalk: 10, lanes: 2 });
+      for (const p of AV) E.road([PQ(p, -lim), PQ(p, lim)], aw(p), { sidewalk: 10, lanes: p === STREET.grand ? 4 : 2, traffic: p === STREET.grand ? 0.12 : 0.04 });
+      for (const q of QS) E.road([PQ(-1800, q), PQ(2300, q)], cw(q), { sidewalk: 10, lanes: 2, traffic: 0.04 });
+      const blockPoly = (pa, pb, qa, qb) => { const ia = aw(pa) / 2 + 10, ib = aw(pb) / 2 + 10, ja = cw(qa) / 2 + 10, jb = cw(qb) / 2 + 10; return [PQ(pa + ia, qa + ja), PQ(pb - ib, qa + ja), PQ(pb - ib, qb - jb), PQ(pa + ia, qb - jb)]; };
       const palette = ['#8d5a46', '#7d4f3f', '#9a6350', '#6f4a3c', '#a06b52', '#8a6a50', '#76503f', '#94705a'];
       const list = [], poly = (p0, q0, p1, q1) => [PQ(p0, q0), PQ(p1, q0), PQ(p1, q1), PQ(p0, q1)];
       const row = (pa, qa, pb, qb, seg) => {                         // a row of attached houses cut into segments with gangways between
@@ -282,7 +291,7 @@ export default {
           const f0 = (k * sl + 6) / L, f1 = ((k + 1) * sl - 6) / L;
           const P0 = pa + (pb - pa) * f0, Q0 = qa + (qb - qa) * f0, P1 = pa + (pb - pa) * f1, Q1 = qa + (qb - qa) * f1;
           const pl = along_p ? poly(P0, qa, P1, qb) : poly(pa, Q0, pb, Q1);
-          list.push({ poly: pl, height: 28 + Math.floor(rnd() * 3) * 4, mat: 'brick', color: palette[Math.floor(rnd() * palette.length)], roof: (!along_p && rnd() < 0.25) ? 'gable' : 'flat', pitch: 0.35, roofColor: '#5d4a42', base: { mat: 'stone', height: 4, color: '#b3a88f' }, seed: Math.floor(rnd() * 999) });
+          list.push({ poly: pl, height: 28 + Math.floor(rnd() * 3) * 4, style: 'rowhouse', seed: Math.floor(rnd() * 999) });
         }
       };
       for (let i = 0; i < AV.length - 1; i++) for (let j = 0; j < QS.length - 1; j++) {
@@ -290,6 +299,7 @@ export default {
         if (pa === STREET.spring && qa === STREET.dodier) continue;                                // the ballpark block
         const cx = (pa + pb) / 2, cq = (qa + qb) / 2, c = PQ(cx, cq);
         if (Math.hypot(c[0], c[1]) > R) continue;
+        E.block(blockPoly(pa, pb, qa, qb), { surface: 'grass', sidewalk: 3, color: '#8a8a6c' });
         const ia = (pa === STREET.grand ? 50 : 32), ib = (pb === STREET.grand ? 50 : 32), ja = 32, jb = 32, dpt = 46;
         const rowSeg = low ? 210 : 130;
         row(pa + ia, qa + ja, pa + ia + dpt, qb - jb, rowSeg);                                      // along the west avenue (rows face the avenue)
@@ -298,14 +308,12 @@ export default {
         row(pa + ia + dpt + 16, qb - jb - dpt, pb - ib - dpt - 16, qb - jb, rowSeg * 1.1);          // along the north cross street
       }
       // landmarks and larger buildings (flats on Grand and Dodier, two churches, a corporate-style block)
-      const big = (p0, q0, p1, q1, h, color, extra = {}) => list.push({ poly: poly(p0, q0, p1, q1), height: h, color, ...extra });
-      big(445, -150, 520, 10, 46, '#9b7d62', { floor: 11, base: { mat: 'stone', height: 14, color: '#c4b496' } });
-      big(445, 60, 520, 190, 44, '#8d6c55', { floor: 11 });
-      big(-300, 80, -200, 200, 40, '#7c5f4d', { roof: 'gable', pitch: 0.7 });                          // church nave
-      big(-260, 50, -236, 74, 96, '#7c5f4d', { roof: 'hip', pitch: 1.6 });                             // church tower
-      big(1000, 120, 1100, 230, 48, '#8f7a63', { roof: 'gable', pitch: 0.7 });
-      big(1040, 90, 1066, 116, 100, '#8f7a63', { roof: 'hip', pitch: 1.6 });
-      big(-180, -520, 120, -420, 52, '#9a8d78', { floor: 12, base: { mat: 'stone', height: 16 } });    // school/club block on Dodier south side
+      const big = (p0, q0, p1, q1, h, color, extra = {}) => list.push({ poly: poly(p0, q0, p1, q1), height: h, ...(color ? { color } : {}), ...extra });
+      big(445, -150, 520, 10, 46, null, { style: 'apartment' });
+      big(445, 60, 520, 190, 44, null, { style: 'apartment' });
+      big(-285, 85, -225, 195, 34, null, { style: 'church' });                                         // 60 x 110 ft (a 100 ft wide nave made a huge dark roof)
+      big(1015, 125, 1075, 230, 38, null, { style: 'church' });
+      big(-180, -520, 120, -420, 52, null, { style: 'civic' });                                        // school block on Dodier south side
       E.buildings(list);
       // trees along the avenues
       if (!low) {
@@ -322,8 +330,8 @@ export default {
     // 5. views
     // ======================================================================================================
     {
-      const g = gates[0], P = [g.x + g.nx * 140, 66, g.z + g.nz * 140];
-      views.gate = { pos: P, look: [g.x, 24, g.z], label: 'Gate' };
+      const g = gates[0], P = [g.x + g.nx * 42 - g.nz * 130, 6, g.z + g.nz * 42 + g.nx * 130];   // from the far sidewalk, 130 ft down the street, at eye height
+      views.gate = { pos: P, look: [g.x, 32, g.z], label: 'Gate' };
       views.district = { pos: [-780, 760, 1240], look: [40, 0, -120], label: 'Neighborhood', orbit: true };
       views.screen = { pos: [-120, 34, -190], look: [190, 22, -290], label: 'Right-Field Screen' };
       views.board = { pos: [60, 12, -110], look: [-195, 52, -381], label: 'Scoreboard' };

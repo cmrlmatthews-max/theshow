@@ -65,6 +65,10 @@
 //  STILL ESTIMATED (level 5): all building heights except the arena, tower and garage checks above; footprints beyond 1,000 ft; the position of the
 //   tall tower base (lean); minor streets (only the visible arteries and the streets beside the big blocks are drawn, the rest of the ground is asphalt);
 //   skyline towers and heights at the sheet edge; the garage skyway and footbridge routes; tree positions; cars and the train are placeholders.
+// LEVEL 6: lamp faces (canopy banks, board truss) use the lamp material; own parked cars removed (shared car option, lots 70 %, light traffic);
+//  neighborhood buildings use styles (office, hotel, warehouse, garage, industrial) instead of plain materials; garage 1 lowered to 60 ft
+//  (the 30 ft shadow suggests lower, real ramps are 5-6 levels); views: removed Mound, Center, Under Canopy (ground/roof only), added Street Level.
+//  Bearing stays 91.5 (not re-measured). STILL ESTIMATED: styles per building (from satellite colour/roof only), garage 1 height, street view place.
 const D2R = Math.PI / 180;
 const LIME = '#d0bd8e', LIME_DK = '#a98d63', GLASS = '#3b5360', STEEL = '#4a5258', ROOFC = '#aeb8bb';
 
@@ -291,7 +295,7 @@ export default {
         if (!low) lamps.push(mat4(inS[i][0] - nIn[i][0] * 1.2, yFs[i] - 8.5, inS[i][1] - nIn[i][1] * 1.2, 5, 2.2, 1, ry));
       }
       inst(box, steelM, steel);
-      inst(box, new THREE.MeshBasicMaterial({ color: '#f6ecc0' }), lamps);
+      inst(box, ctx.mat('lamp', '#f6ecc0'), lamps);
     }
 
     // ---------- 2. Limestone facade 30 ft behind the roof edge, from the left-field end around home to the right-field side
@@ -379,7 +383,7 @@ export default {
       g.fillStyle = '#4b5258'; g.fillRect(0, 0, W, H); g.fillStyle = '#f4ecc4';
       for (let y = 4; y < H; y += 12) for (let x = 4; x < W; x += 12) g.fillRect(x, y, 8, 8);
     }, 512, 64);
-    const lampMat = new THREE.MeshBasicMaterial({ map: lampTex, side: THREE.DoubleSide });
+    const lampMat = ctx.mat('lamp', '#f4ecc4');
     // local frame: origin (cx, cz), n = outward normal of the board face, u = along the face, y = height
     const facing = (cx, cz, nx, nz) => {
       const yaw = Math.atan2(nx, nz), ux = Math.cos(yaw), uz = -Math.sin(yaw);
@@ -564,6 +568,7 @@ export default {
     {
       const E = tools.env, S = () => parts.surroundings;
       E.ground(2500);
+      E.config({ era: 2026, cars: 0.5, traffic: 0.12 });
       // the generic build's 535 ft concrete apron would hide the streets near the park: drop it and pave a hull around the park instead
       { const ap = G.children.find((m) => m.geometry && m.geometry.type === 'CircleGeometry' && m.geometry.parameters.radius < 2000); if (ap) ctx.remove(ap); }
       const area2 = (p) => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]); return Math.abs(a / 2); };
@@ -597,7 +602,7 @@ export default {
       }
       E.area(SPLAZA, 'plaza', { y: -2.35, color: '#c0b39b' });
       E.area(SSTN, 'pavers', { y: -2.33, color: '#c3b08e' });
-      for (const lot of [SPARK, SPARK2, SPARK3]) E.area(lot, 'parking');
+      for (const lot of [SPARK, SPARK2, SPARK3]) E.area(lot, 'parking', { cars: 0.7 });
       E.area([[-500, -65], [-410, -65], [-410, 45], [-500, 45]], 'lawn');
       E.area([[-205, 205], [-95, 205], [-95, 270], [-205, 270]], 'lawn');
       // streets, viaducts and the sunken freeway
@@ -627,14 +632,17 @@ export default {
       E.bridge([[-688, 16], [-600, 185]], { type: 'beam', width: 14, height: 24, color: '#7e9190', deckColor: '#8fa3a2', spacing: 300 });
       E.bridge([[412, -632], [722, -308]], { type: 'beam', width: 22, height: 40, color: '#59636a', deckColor: '#6a747a', spacing: 420 });
       // buildings
-      const KIND = { W: 'windows', B: 'brick', P: 'precast', C: 'concrete', S: 'stone' };
+      const STYLE = { W: 'office', B: 'warehouse', P: 'garage', C: 'industrial' };
       const list = [];
       for (const [k, poly, h, col, ex] of SB) {
         if (low && h < 100 && area2(poly) < 26000) continue;                  // phones: the largest and tallest only
-        const o = { mat: KIND[k], color: col, roofColor: k === 'W' ? '#8f8a7e' : k === 'P' ? '#bdb7a6' : '#9a958a', ...(ex || {}) };
-        if (k === 'B' && !ex) o.roofColor = '#8a857a';
-        if (k === 'W') { o.floor = 12; if (h >= 90) o.base = { mat: 'stone', height: 18, color: '#b9ac92' }; }
-        list.push([poly, h, o]);
+        if (k === 'S') { list.push([poly, h, { mat: 'stone', color: col, roofColor: '#9a958a' }]); continue; }
+        let style = STYLE[k];
+        if (k === 'B' && ex) style = 'hotel';                                  // brown hip-roof hotel blocks
+        if (k === 'C' && h >= 60 && area2(poly) < 30000) style = 'warehouse';
+        const o = { style, color: col, ...(ex || {}) };
+        if (k === 'P') { o.color = '#cfc6b0'; if (h === 70 && poly.length === 6 && poly[0][0] === -57) o.height = 60; }
+        list.push([poly, k === 'P' && o.height ? o.height : h, o]);
       }
       E.buildings(list);
       // the arena's green roof
@@ -645,23 +653,7 @@ export default {
       E.trees([...scatter(-455, -10, 45, 10), ...scatter(-150, 238, 40, 8), ...scatter(630, 930, 70, 24), ...scatter(320, 690, 50, 12), ...scatter(-460, 560, 100, 20), ...scatter(-660, 380, 50, 12), ...scatter(120, 880, 60, 10)], { seed: 11 });
       E.lamps(along(blv, 120, 54), { seed: 2 }); E.lamps(along(blv, 120, -54), { seed: 4 });
       for (const n of ['ST1', 'ST3', 'ST4', 'ST6', 'ST7']) { const r = SROADS.find((q) => q[0] === n); for (const sgn of [1, -1]) E.treeRow(r[1], 70, { offset: sgn * (r[2] / 2 + 12), size: 26, seed: 20 + sgn }); }
-      // parked cars in the three lots (one instanced mesh), light-rail cars on the south viaduct
-      if (!low) {
-        const palette = ['#7a7f86', '#2f3b47', '#8b8b84', '#4a4f4a', '#6d3e36', '#c7c3b8', '#35424f', '#9a9d9e'], cars = [], cols = [];
-        for (const poly of [SPARK, SPARK2, SPARK3]) {
-          let best = 0, ux = 1, uz = 0;
-          for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > best) { best = L; ux = (b[0] - a[0]) / L; uz = (b[1] - a[1]) / L; } }
-          const vx = -uz, vz = ux; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-          for (const [x, z] of poly) { const u = x * ux + z * uz, v = x * vx + z * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-          for (let vb = v0 + 6; vb + 60 <= v1 + 1; vb += 60) for (const va of [vb, vb + 42]) for (let u = u0 + 6; u <= u1 - 15; u += 9) {
-            const u_ = u + 4.5, v_ = va + 9, x = u_ * ux + v_ * vx, z = u_ * uz + v_ * vz;
-            if (rn() < 0.45 || !tools.insidePoly(poly, x, z) || !tools.insidePoly(poly, x + vx * 9, z + vz * 9) || !tools.insidePoly(poly, x - vx * 9, z - vz * 9)) continue;
-            cars.push(mat4(x, -3 + 2.6, z, 6.2, 4.8, 14.5, Math.atan2(vx, vz))); cols.push(palette[Math.floor(rn() * palette.length)]);
-          }
-        }
-        const cm = new THREE.InstancedMesh(box, mt('steel', '#ffffff'), cars.length);
-        cars.forEach((m, i) => { cm.setMatrixAt(i, m); cm.setColorAt(i, new THREE.Color(cols[i])); }); cm.instanceMatrix.needsUpdate = true; cm.instanceColor.needsUpdate = true; S().add(cm);
-      }
+      // light-rail cars on the south viaduct (parked cars come from the shared option)
       { // light-rail train: four cars at the platform on the south viaduct (rail top at y 18)
         const tr = []; for (let k = 0; k < 4; k++) { const x = 92 + k * 66; tr.push(mat4(x, 24.5, 1182 - 22 * (x + 400) / 820 + 6.5, 64, 11, 10.5, 0.027)); }
         ctx.add(mergeBoxes(tr), mt('steel', '#8d5a4a'), S());
@@ -669,12 +661,12 @@ export default {
     }
 
     // ---------- 6. Extra views
+    delete views.center; delete views.mound; delete views.roof;
+    views.street = { pos: [-340, 7, 930], look: [-40, 40, 300], label: 'Street Level' };
     views.gate = { pos: [-40, 52, 420], look: [10, 45, 150], label: 'Home Gate' };
     // Neighborhood: from the southwest, high, looking toward downtown beyond right field (arena, garages, freeway, skyline)
     views.district = { pos: [-1250, 1150, 1500], look: [350, 0, -450], orbit: true, label: 'Neighborhood' };
     views.station = { pos: [620, 16, -285], look: [420, 22, -480], label: 'Station' };
-    const rA = tools.foulAt(0.3, dEnd - 10, hTop + 6), rB = tools.foulAt(0.62, dEnd - 10, hTop + 18);
-    views.roof = { pos: [rA.x, rA.y, rA.z], look: [rB.x, rB.y, rB.z], label: 'Under Canopy' };
     const sA = tools.foulAt(0.16, dL - 10, lowTop + 4);
     views.lfboard = { pos: [79, 21, 32], look: [-120, 62, -470], label: 'Left Field Board' };
     views.rfboard = { pos: [-150, 30, -100], look: [275, 72, -420], label: 'Right Field Board' };

@@ -193,6 +193,34 @@ html.touch .src a{display:inline-block;padding:10px 0}
   #park-head h2{font-size:15px}
   #park-x{right:calc(8px + var(--sar));top:calc(8px + var(--sat));padding:7px 9px;letter-spacing:.08em}
 }
+/* time and light control (top right, under the back button); closed by default on phones */
+#sun-top{position:absolute;z-index:2;right:calc(18px + var(--sar));top:calc(18px + var(--sat) + var(--tap) + 12px);display:flex;gap:8px;align-items:center}
+#sun-top .hud{position:static}
+#north{width:var(--tap);height:var(--tap);border-radius:50%;display:grid;place-items:center;color:var(--red);padding:0}
+#north svg{width:34px;height:34px;overflow:visible}
+#north text{fill:var(--ink);font-family:var(--slab);font-weight:700}
+#sun-btn{padding:6px 12px;min-height:var(--tap);font-family:var(--slab);font-size:var(--t12);letter-spacing:.12em;text-transform:uppercase}
+#sun-btn:hover{background:#fff7df}
+#sun-btn[aria-expanded=true] .car{display:inline-block;transform:rotate(180deg)}
+#sunbox{right:calc(18px + var(--sar));top:calc(18px + var(--sat) + 2 * var(--tap) + 22px);width:300px;padding:8px 12px 10px;max-height:calc(100% - 2 * var(--tap) - 60px - var(--pb,90px) - var(--sat) - var(--sab));overflow:auto;font-size:13px}
+#sun-say{margin:0 0 6px;font-family:var(--slab);font-size:13px;letter-spacing:.04em;color:var(--ink)}
+.sb-row{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.sb-row label,.sb-row .lbl{font-family:var(--slab);font-size:var(--t12);letter-spacing:.12em;text-transform:uppercase;color:var(--sepia);min-width:44px}
+#sunbox select,#sunbox input[type=date]{flex:1;min-width:0;min-height:var(--tap);font:inherit;font-size:13px;color:var(--ink);background:var(--paper);border:1.5px solid var(--ink);border-radius:2px;padding:2px 6px}
+.sb-time output{margin-left:auto;font-family:var(--slab);font-size:14px}
+#sun-time{flex:1 0 100%;width:100%;min-height:var(--tap);margin:0;accent-color:var(--red)}
+.sb-btns{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+#sunbox button{border:1.5px solid var(--ink);background:var(--paper);padding:4px 9px;min-height:var(--tap);font-family:var(--slab);font-size:var(--t12);letter-spacing:.06em;text-transform:uppercase;border-radius:2px}
+#sunbox button:hover{background:#fff7df}
+#sunbox button[aria-pressed=true]{background:var(--red);color:#fbf3dc}
+.seg{display:inline-flex;gap:0}.seg button{min-width:44px}.seg button+button{margin-left:-1.5px}
+#sunbox{z-index:3}
+@media (max-width:700px){
+  #sun-top{right:calc(8px + var(--sar));top:calc(8px + var(--sat) + var(--tap) + 8px)}
+  #sunbox{left:calc(8px + var(--sal));right:calc(8px + var(--sar));top:auto;bottom:calc(var(--pb,84px) + 16px + var(--sab));width:auto;max-height:calc(100% - var(--pb,84px) - 2 * var(--tap) - 40px - var(--sat) - var(--sab))}
+}
+html.land #sunbox{top:calc(8px + var(--sat) + var(--tap) + 8px);bottom:auto;left:auto;right:calc(8px + var(--sar) + var(--tap) + 8px);width:300px;max-height:calc(100% - var(--tap) - 24px - var(--sat) - var(--sab))}
+html.land #sun-top{top:calc(8px + var(--sat) + var(--tap) + 8px);flex-direction:column}
 /* the model note stays on screen on a phone: short text, under the title */
 html.phone #park-tag{position:static;max-width:none;margin:5px 0 0;padding:0;border:0;box-shadow:none;background:none;font-size:var(--t12)}
 html.phone #park-tag .more{display:none}
@@ -434,6 +462,21 @@ html.phone #scrim.open{opacity:1;visibility:visible;transition:opacity var(--dur
   <div id="park-canvas" role="img" aria-label="3D model of the ballpark"></div>
   <div class="hud" id="park-head"><h2 id="park-title" tabindex="-1"></h2><p id="park-sub"></p><p id="park-tag"></p></div>
   <button class="hud" id="park-x" type="button">Back to the map</button>
+  <div id="sun-top">
+    <div class="hud" id="north" role="img" aria-label="North arrow"><svg viewBox="0 0 40 40" aria-hidden="true"><g id="north-g"><path d="M20 5 L26 24 L20 20 L14 24 Z" fill="currentColor"/><path d="M20 35 L26 24 L20 20 L14 24 Z" fill="none" stroke="currentColor" stroke-width="1.4"/><text x="20" y="4.6" text-anchor="middle" font-size="7" dominant-baseline="hanging" transform="translate(0,-4)">N</text></g></svg></div>
+    <button class="hud" id="sun-btn" type="button" aria-expanded="false" aria-controls="sunbox"><span id="sun-btn-t">Time &amp; Light</span> <span aria-hidden="true" class="car">▾</span></button>
+  </div>
+  <section class="hud" id="sunbox" aria-label="Date, time of day and park lights" hidden>
+    <p id="sun-say">Sun 39° up, west</p>
+    <div class="sb-row"><label for="sun-date">Date</label>
+      <select id="sun-date"><option value="3-26">Opening Day (Mar 26)</option><option value="6-21">Longest day (Jun 21)</option><option value="7-4">July 4</option><option value="9-25">Late September (Sep 25)</option><option value="10-28">World Series (Oct 28)</option><option value="free">Other date…</option></select></div>
+    <div class="sb-row" id="sun-free-row" hidden><label for="sun-free">Other date</label><input id="sun-free" type="date" min="2026-01-01" max="2026-12-31" value="2026-07-04"></div>
+    <div class="sb-row sb-time"><label for="sun-time">Time</label><output id="sun-clock" for="sun-time">5:00 pm</output>
+      <input id="sun-time" type="range" min="0" max="1435" step="5" value="1020" aria-valuetext="5:00 pm"></div>
+    <div class="sb-btns" role="group" aria-label="Quick times"><button type="button" data-h="13.0833">Day game</button><button type="button" data-h="19.0833">Night game</button><button type="button" id="sun-now">Now</button><button type="button" id="sun-play" aria-pressed="false">Play the day</button></div>
+    <div class="sb-row" role="group" aria-labelledby="sun-lt-l"><span id="sun-lt-l" class="lbl">Lights</span>
+      <span class="seg"><button type="button" data-l="auto" aria-pressed="true">Auto</button><button type="button" data-l="on" aria-pressed="false">On</button><button type="button" data-l="off" aria-pressed="false">Off</button></span></div>
+  </section>
   <div class="hud" id="park-bar"><div id="views" role="group" aria-label="Camera views"></div><p id="hint"></p></div>
   <div id="park-loading" role="status" hidden><div class="hud"><span class="spin" aria-hidden="true"></span>Building the ballpark</div></div>
 </div>

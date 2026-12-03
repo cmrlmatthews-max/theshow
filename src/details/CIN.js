@@ -31,6 +31,7 @@
 //  (21 ft), tower footprints, deck depth between table rows, facade level heights (photo-1 proportion), RF corner structures
 //  (right-field board at deg 37 is a guess from photos 2 and 7; the open river-side stands of photo 7 are not modeled), colours.
 // ---------------------------------------------------------------------------------------------------------------
+// LEVEL 6: lamp faces use the lamp kind; neighborhood buildings use styles (office/hotel/apartment/garage/civic/retail/warehouse) instead of plain mats; cars on lots, light traffic; views: bleachers and pressbox removed (inside stands / mostly wall), gate moved back, street-level view added. Kentucky bank is still seeded filler; Beard Bridge still not built.
 // LEVEL 5 (surroundings + real materials)
 // A. SURROUNDINGS (everything in ctx.parts.surroundings via ctx.tools.env). MEASURED from wide.png (1.64 ft/px; home plate and second
 //  base located on the infield, wide_survey.png checked against a plan render): the city grid is rotated 39.7 deg from the model axes, so
@@ -182,7 +183,7 @@ export default {
         const m = new THREE.Mesh(g, mat); G.add(m); return m;
       }
     }
-    const S = new Acc(), U = new Acc();
+    const S = new Acc(), U = new Acc(), LP = new Acc();
     const GL = new Acc(), ST = new Acc(), RF = new Acc(), CN = new Acc(), BR = new Acc();   // glass, stone, metal roof, concrete, brick                         // S: lit steel/stone/glass, U: unlit lamps and blank panels
     // sweepSolid with colour per edge (edge colours are indices into a local palette)
     const sweepC = (pts, nrm, polyFn, edgeCols, capCol, target = S) => {
@@ -349,7 +350,7 @@ export default {
         const rows = low ? 6 : 12, cols = low ? 3 : 5;
         for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
           const lx = (c - (cols - 1) / 2) * (bankW / cols), ly = cy + (r - (rows - 1) / 2) * (bankH / rows);
-          U.box(x + Math.cos(yaw) * lx + fx * 1.6, ly, z - Math.sin(yaw) * lx + fz * 1.6, bankW / cols * 0.8, bankH / rows * 0.72, 0.4, yaw, cream);
+          LP.box(x + Math.cos(yaw) * lx + fx * 1.6, ly, z - Math.sin(yaw) * lx + fz * 1.6, bankW / cols * 0.8, bankH / rows * 0.72, 0.4, yaw, cream);
         }
       });
     }
@@ -478,7 +479,7 @@ export default {
     // library materials, tinted by vertex colours (world-mapped textures, so no UVs needed)
     const vc = (kind, o = {}) => ctx.mat(kind, '#ffffff', { vertexColors: true, ...o });
     S.mesh(vc('steel')); GL.mesh(vc('glass')); ST.mesh(vc('stone')); RF.mesh(vc('metalRoof', { scale: 1.4 }));
-    CN.mesh(vc('concrete')); BR.mesh(vc('brick')); U.mesh(mUnlit);
+    CN.mesh(vc('concrete')); BR.mesh(vc('brick')); U.mesh(mUnlit); LP.mesh(ctx.mat('lamp', '#ffffff', { vertexColors: true }));
 
     // ---------- A. SURROUNDINGS (level 5): traced from wide.png in a street-grid frame (a along the streets, b across) ----------
     {
@@ -490,6 +491,7 @@ export default {
       const RR = (a0, b0, a1, b1, r) => FP([[a0 + r, b0], [a1 - r, b0], [a1, b0 + r], [a1, b1 - r], [a1 - r, b1], [a0 + r, b1], [a0, b1 - r], [a0, b0 + r]]);
       let sd = 7; const rnd = () => { sd = (sd + 0x6D2B79F5) | 0; let t = Math.imul(sd ^ (sd >>> 15), 1 | sd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       E.ground(2500);
+      E.config({ cars: 0.6, traffic: 0.12 });
 
       // --- Ohio River (water edge traced from the sheet) and the Kentucky bank ---
       const SHORE = [[-300, -2000], [139, -1388], [330, -1000], [380, -850], [420, -720], [450, -600], [480, -500], [500, -420], [520, -300], [560, -200], [590, -100], [620, 0], [660, 100],
@@ -571,10 +573,17 @@ export default {
         for (let k = 0; k < 2; k++) { const w = 110 + rnd() * 90, d = 100 + rnd() * 60, a = a0 + k * 250; if (Math.hypot(...F(a, b)) > 2450) continue;
           BL.push([a, a + w, b, b + d, 30 + rnd() * 90, rnd() < 0.5 ? 'brick' : 'windows', ['#a99d87', '#b4a68c', '#c3b79f'][Math.floor(rnd() * 3)]]); }
       }
-      const list = BL.filter((q) => !low || q[7]).map(([a0, a1, b0, b1, h, m, c]) => ({ poly: R(a0, b0, a1, b1), height: h, mat: m, color: c, floor: 12, base: h > 90 && m === 'windows' ? { mat: 'stone', height: 16, color: '#b5ae9c' } : undefined }));
+      const STY = { windows: 'office', brick: 'apartment', precast: 'garage', concrete: 'warehouse', stucco: 'retail' };
+      const list = BL.filter((q) => !low || q[7]).map(([a0, a1, b0, b1, h, m, c], i) => {
+        let style = STY[m] || 'office';
+        if (m === 'windows' && h < 100) style = i % 3 === 0 ? 'hotel' : 'apartment';
+        if (m === 'precast' && h > 60) style = 'civic';
+        if (m === 'concrete' && h < 25) style = 'retail';
+        return { poly: R(a0, b0, a1, b1), height: h, style, color: c };
+      });
       E.buildings(list);
       // parking lots and the small kids' field area
-      E.area(R(-850, 100, -740, 260), 'parking'); E.area(R(-840, 1300, -690, 1430), 'parking'); E.area(R(70, 1240, 250, 1360), 'pavers');
+      E.area(R(-850, 100, -740, 260), 'parking', { cars: 0.7 }); E.area(R(-840, 1300, -690, 1430), 'parking', { cars: 0.5 }); E.area(R(70, 1240, 250, 1360), 'pavers');
       E.area(R(0, 200, 420, 400), 'plaza', { y: -2.35, color: '#cdc7b8' });
 
       // --- lawns and riverfront parks (Smale-style promenade) ---
@@ -598,7 +607,9 @@ export default {
     // ---------- views ----------
     const g1 = gateInfo[0];
     const gth = 39.7 * D2R, gp = [-250 * Math.cos(gth) + 372 * Math.sin(gth), 372 * Math.cos(gth) + 250 * Math.sin(gth)];    // plaza in front of the gate, street frame (-250, 372)
-    ctx.views.gate = { pos: [gp[0], 38, gp[1]], look: [g1.q[0], 48, g1.q[1]], label: 'Main Gate' };
+    ctx.views.gate = { pos: [g1.q[0] + g1.n[0] * 150 + g1.n[1] * 90, 12, g1.q[1] + g1.n[1] * 150 - g1.n[0] * 90], look: [g1.q[0], 42, g1.q[1]], label: 'Main Gate' };   // beside the apartment block, which hid the gate from straight ahead
+    delete ctx.views.bleachers; delete ctx.views.pressbox;
+    ctx.views.street = { pos: [g1.q[0] + g1.n[0] * 120 + g1.n[1] * 160, 6, g1.q[1] + g1.n[1] * 120 - g1.n[0] * 160], look: [g1.q[0] + 20, 30, g1.q[1] + 10], label: 'Street Level' };
     ctx.views.district = { pos: [1150, 980, -1250], look: [-250, 20, 150], orbit: true, label: 'Neighborhood' };     // over the river: park, Paycor, bridges, skyline
     ctx.views.riverwalk = { pos: [655, 10, -215], look: [120, 46, 20], label: 'Riverfront' };
     ctx.views.roof = { pos: [430, 150, 180], look: [-40, 60, 120], label: 'Roof Edge' };

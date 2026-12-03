@@ -18,6 +18,11 @@
 //  (60), drum positions (diagonals), gate canopies, deck depths (checked against the shell, not measured), seat colours, corner
 //  board size, all buildings except the Astrohall footprint, parking-lot outlines, apartment blocks, ride shapes (generic),
 //  field bearing (CF 'E' per Clem's table, taken as 90 deg).
+// LEVEL 6: lights default 'on' (fixed dome); interior lamp banks use the 'lamp' kind; gate canopy columns and back glass now meet
+//  the stair/canopy exactly; era 1999 with game-day car fill (0.5-0.8 near the dome, light outer lots), traffic on Fannin, Kirby and
+//  I-610; apartments north of Fannin use style 'apartment' (hip roofs) with tree groves; Astrohall roof recoloured dark grey as in
+//  the satellite image; extra outer lots west and south of Kirby (ESTIMATED outlines and fill); new street-level 'Astrohall' view,
+//  district view lowered, bleachers view moved off the corner board frame. Still estimated: Astrohall massing, ride shapes, lots.
 const D2R = Math.PI / 180;
 const C0 = { x: 0, z: -176 };         // dome hub in model coordinates
 const R_DOME = 352;                    // roof springing radius
@@ -38,7 +43,7 @@ export default {
     const LD = [[0, 70], [0.12, 88], [0.25, 96], [0.4, 84], [0.5, 78], [0.6, 84], [0.75, 96], [0.88, 88], [1, 70]];
     const UD = [[0, 30], [0.12, 48], [0.25, 54], [0.4, 40], [0.5, 36], [0.6, 40], [0.75, 54], [0.88, 48], [1, 30]];
     return {
-      wall, foulScale: 0.85, backstop: 52,
+      wall, foulScale: 0.85, backstop: 52, lights: 'on',   // fixed dome: park lights always on
       lower: { depth: LD, slope: 0.4, extent: [0, 1] },
       hasUpper: true,
       upper: { overhang: 12, rise: 12, depth: UD, slope: 0.55, extent: [0.02, 0.98] },
@@ -146,9 +151,9 @@ export default {
         const a = a0 * D2R, [x, z] = polar(R_DOME + 14, a), w = kind ? 78 : 44, h = kind ? 17 : 13;
         const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = Math.PI - a; G.add(g);
         const canopy = new THREE.Mesh(bg(w, 2.5, 26), mat('concrete', '#bdb5a2')); canopy.position.set(0, h, 6); g.add(canopy);
-        const back = new THREE.Mesh(bg(w - 6, h - 1, 3), mat('glass')); back.position.set(0, (h - 1) / 2 - 3 + 1, -4); g.add(back);
+        const back = new THREE.Mesh(bg(w - 6, h + 1.75, 3), mat('glass')); back.position.set(0, (h - 4.25) / 2, -4); g.add(back);
         const stair = new THREE.Mesh(bg(w + 14, 4, 30), mat('concrete', '#b1a995')); stair.position.set(0, -1, 14); g.add(stair);
-        for (const sx of [-1, 1]) { const col = new THREE.Mesh(bg(2.5, h, 2.5), mat('concrete', '#ddd7c6')); col.position.set(sx * (w / 2 - 2), h / 2 - 3, 17); g.add(col); }
+        for (const sx of [-1, 1]) { const col = new THREE.Mesh(bg(2.5, h + 2.5, 2.5), mat('concrete', '#ddd7c6')); col.position.set(sx * (w / 2 - 2), (h - 3.5) / 2, 17); g.add(col); }
         if (kind === 'main') {
           const tex = tools.textTexture((g2, ww, hh) => { g2.fillStyle = '#2d3b36'; g2.fillRect(0, 0, ww, hh); g2.fillStyle = '#e6dcc0'; g2.font = 'bold 46px serif'; g2.textAlign = 'center'; g2.textBaseline = 'middle'; g2.fillText('ASTRODOME', ww / 2, hh / 2 + 2); }, 512, 64);
           const sign = new THREE.Mesh(new THREE.PlaneGeometry(56, 7), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide })); sign.position.set(0, h + 6, 19.5); g.add(sign);
@@ -164,7 +169,7 @@ export default {
         const a = (k + 0.5) / n * Math.PI * 2, [x, z] = polar(r, a), y = yRoof(r);
         lamps.push(M4(x, y - 9, z, 16, 2, 5, -a)); posts.push(M4(x, y - 5, z, 1.5, 10, 1.5));
       }
-      inst(bg(1, 1, 1), basic('#e4e0cf'), lamps);
+      inst(bg(1, 1, 1), mat('lamp', '#e4e0cf'), lamps);   // lamp faces glow with the park lights
       inst(bg(1, 1, 1), mat('steel', '#4b4d4a'), posts);
       // catwalk ring under the roof: one thin torus
       const cw = ctx.add(new THREE.TorusGeometry(230, 1.2, 4, 96), mat('steel', '#4b4d4a')); cw.rotation.x = Math.PI / 2; cw.position.set(C0.x, yRoof(230) - 3, C0.z); cw.userData.noCast = true;
@@ -181,40 +186,45 @@ export default {
     // ---- surroundings, 1999
     if (E) {
       E.ground(2500, { color: '#bdb59f' });
+      E.config({ era: 1999, cars: 0.5, maxCars: 4500 });
       const ringPoly = (r, n = 64) => Array.from({ length: n }, (_, i) => polar(r, i / n * Math.PI * 2));
       // lawns and plaza around the dome
       E.area(ringPoly(470), 'lawn', { y: -2.5 });
       E.area(ringPoly(392), 'plaza', { y: -2.3 });
       // parking lots (rectangles around the circle)
       const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
-      E.area(rect(-560, 560, -1480, -715), 'parking');
-      E.area(rect(640, 1860, -1480, 1360), 'parking');
-      E.area(rect(-560, 560, 440, 1360), 'parking');
-      E.area(rect(-1500, -610, 260, 1360), 'parking');
+      E.area(rect(-560, 560, -1480, -715), 'parking', { cars: 0.75 });
+      E.area(rect(640, 1860, -1480, 1360), 'parking', { cars: 0.6 });
+      E.area(rect(-560, 560, 440, 1360), 'parking', { cars: 0.8 });
+      E.area(rect(-1500, -610, 260, 1360), 'parking', { cars: 0.5 });
+      E.area(rect(-1950, -1385, -1380, 250), 'parking', { cars: 0.15 });
+      E.area(rect(-1950, -1505, 250, 1380), 'parking', { cars: 0.15 });
+      E.area(rect(-1400, 1800, 1445, 2300), 'parking', { cars: 0.1 });
       E.area(rect(-1500, -720, -1500, -1380), 'parking');
       E.area(rect(560, 640, -715, 440), 'parking', { stripes: false });
       // ring drive and approach roads
       E.road(ringPoly(520, 96).concat([ringPoly(520, 96)[0]]), 34, { sidewalk: 6, lanes: 2, oneWay: true });
-      E.road([[-2000, -1540], [2000, -1540]], 64, { lanes: 4 });       // Fannin Street
-      E.road([[-1500, 1395], [2000, 1395]], 70, { lanes: 4 });         // Kirby Drive
+      E.road([[-2000, -1540], [2000, -1540]], 64, { lanes: 4, traffic: 0.25 });       // Fannin Street
+      E.road([[-1500, 1395], [2000, 1395]], 70, { lanes: 4, traffic: 0.25 });         // Kirby Drive
       E.road([[-1500, 404], [1800, 404]], 40, { lanes: 2 });
       E.road([[-570, -1540], [-570, 1395]], 36, { lanes: 2 });
       E.road([[610, -1540], [610, 1395]], 36, { lanes: 2 });
       E.road([[1050, -1540], [1050, 1395]], 30, { lanes: 2 });
       // I-610 Loop: main lanes and frontage roads, 1,970 ft south of the dome
-      E.road([[1985, -2300], [1985, 2300]], 110, { lanes: 8, sidewalk: 0 });
-      E.road([[1895, -2300], [1895, 2300]], 36, { lanes: 2, sidewalk: 4, oneWay: true });
-      E.road([[2075, -2300], [2075, 2300]], 36, { lanes: 2, sidewalk: 4, oneWay: true });
+      E.road([[1985, -2300], [1985, 2300]], 110, { lanes: 8, sidewalk: 0, traffic: 0.4 });
+      E.road([[1895, -2300], [1895, 2300]], 36, { lanes: 2, sidewalk: 4, oneWay: true, traffic: 0.15 });
+      E.road([[2075, -2300], [2075, 2300]], 36, { lanes: 2, sidewalk: 4, oneWay: true, traffic: 0.15 });
       // Astrohall (north of the dome): long exhibit hall, curved face toward the dome
       E.building([[-1377, -1356], [-735, -1356], [-690, -1000], [-662, -642], [-672, -497], [-690, -200], [-714, 62], [-730, 186], [-1377, 186]], 52,
-        { mat: 'precast', color: '#cbc6b4', roofColor: '#aaa89d', roof: 'flat' });
+        { mat: 'precast', color: '#cbc6b4', roofColor: '#72746e', roof: 'flat' });
       // apartment blocks beyond Fannin
       const apt = [];
       for (let i = 0; i < 22; i++) {
         const x = -1450 + (i % 11) * 270, z = -1720 - Math.floor(i / 11) * 260 - ((i * 37) % 60);
-        apt.push({ poly: rect(x, x + 150, z, z + 70), height: 30, roof: 'gable', color: '#b8a98a', roofColor: '#7a6a58', roofMat: 'tile' });
+        apt.push({ poly: rect(x, x + 150, z, z + 70), height: 30, style: 'apartment', roof: 'hip', pitch: 0.35, roofMat: 'shingle', roofColor: '#6f655a' });
       }
       E.buildings(apt);
+      for (let i = 0; i < 22; i++) { const x = -1450 + (i % 11) * 270, z = -1720 - Math.floor(i / 11) * 260 - ((i * 37) % 60); E.trees([[x - 40, z + 30], [x + 190, z + 40], [x + 80, z - 25], [x + 60, z + 100]], { kind: 'deciduous', seed: 20 + i }); }
       // generic amusement park across I-610: lot, wheel, drop tower, coaster frame, big tent
       E.area(rect(2180, 2490, -1000, 1000), 'plaza');
       const wheel = new THREE.Group(); wheel.position.set(2330, 0, -300); G.add(wheel);
@@ -248,7 +258,9 @@ export default {
 
     // ---- views
     views.gate = { pos: [0, 16, 640], look: [0, 55, 180], label: 'Main Gate' };
-    views.district = { pos: [-1450, 1150, 1350], look: [0, 0, -300], orbit: true, label: 'Neighborhood' };
+    views.district = { pos: [-1050, 700, 1050], look: [0, 20, -250], orbit: true, label: 'Neighborhood' };
+    views.hall = { pos: [-575, 7, 760], look: [-640, 22, -700], label: 'Astrohall' };
+    { const wp = tools.wallAt(-26, 55, 42); views.bleachers = { pos: [wp.x, wp.y, wp.z], look: [0, 0, -40], label: 'Bleachers' }; }
     views.dome = { pos: [0, 62, 120], look: [0, 125, -330], label: 'Under the Dome' };
     views.ramps = { pos: [820, 170, 560], look: [0, 60, -176], orbit: true, label: 'Ramps' };
   },

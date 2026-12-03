@@ -59,6 +59,11 @@
 //   scoreboard = steel, roof deck = metalRoof, roof soffit = concrete, bullpen = grass. Plinth now reaches the street (y -3).
 //  STILL ESTIMATED (level 5): viaduct heights (28-38 ft), ramp elevations, which small buildings are brick or stucco, arena height (108 ft),
 //   filler building heights, tree positions, skyline tower footprints.
+// LEVEL 6 (sun, night, neighborhood). Skyline towers (Terminal Tower and two others) moved from 2,900-3,300 ft onto the modeled ground at
+//  2,000-2,300 ft on nearly the same bearing (positions estimated, not measured). Lamp faces of the light banks use the lamp kind; the
+//  flag panels are matte instead of unlit. Traced buildings and the downtown filler use styles (garage, warehouse, apartment, house, retail,
+//  civic, office, hotel) instead of plain materials; shared cars on the lots and light traffic on Carnegie and Ontario. Bearing 0.0 kept.
+//  Still estimated: tower footprints and positions, building styles (not read from photographs), traffic levels.
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 const D2R = Math.PI / 180;
 
@@ -329,7 +334,7 @@ export default {
       }
       inst(new THREE.CylinderGeometry(1.5, 2.3, 1, 8), steelMat, masts);
       inst(new THREE.BoxGeometry(12, 30, 1.6), mt('steel', '#8f918b'), banks);
-      inst(new THREE.CircleGeometry(1.25, 7), basic('#fff7d8'), lamps);
+      inst(new THREE.CircleGeometry(1.25, 7), mt('lamp', '#fff7d8'), lamps);
     };
     {
       const flat = secs.flat();
@@ -377,7 +382,7 @@ export default {
       makeTowers([-62, 0, 62].map((lx) => { const w = wp(lx); return [w.x, w.z, y0 + bh]; }));
       for (const sx of [-1, 1]) {
         mk(new THREE.CylinderGeometry(0.5, 0.7, 34, 6), steel, sx * (bw / 2 - 6), bh / 2 + 17, -4);
-        mk(new THREE.PlaneGeometry(12, 7), new THREE.MeshBasicMaterial({ color: '#d9d2bc', side: THREE.DoubleSide }), sx * (bw / 2 - 6) + (sx > 0 ? -6.5 : 6.5), bh / 2 + 30, -4);
+        mk(new THREE.PlaneGeometry(12, 7), ctx.lam('#d9d2bc'), sx * (bw / 2 - 6) + (sx > 0 ? -6.5 : 6.5), bh / 2 + 30, -4);
       }
       // top sign frame: blank backing panel on a truss (no marks)
       mk(new THREE.BoxGeometry(84, 16, 3), white, 0, bh / 2 + 12, -1); mk(new THREE.PlaneGeometry(78, 11), new THREE.MeshBasicMaterial({ color: '#2d3436' }), 0, bh / 2 + 12, 0.7);
@@ -492,6 +497,7 @@ export default {
       const distTo = (pts, x, z) => { let best = 1e9; for (let i = 0; i < pts.length - 1; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], dx = x1 - x0, dz = z1 - z0, t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1), 0, 1); best = Math.min(best, Math.hypot(x - x0 - dx * t, z - z0 - dz * t)); } return best; };
 
       E.ground(2500, { color: '#9b988e' });
+      E.config({ cars: 0.55, traffic: 0.18 });
 
       // ---- water: the Cuyahoga basin in the south-west corner of the sheet (continues off the sheet)
       E.area([[-2450, -1], [-1505, -1], [-1399, 199], [-1399, 266], [-1452, 466], [-1505, 573], [-1572, 626], [-1772, 799], [-1825, 866], [-1772, 999], [-1839, 1133], [-1972, 1266], [-2450, 1266]], 'water');
@@ -540,9 +546,9 @@ export default {
       const CARN_E = [[-19, 373], [47, 346], [314, 199], [447, 106], [705, -45], [763, -119], [1163, -386], [1563, -613], [1737, -733], [1900, -820]];
       const ONT_N = [[-500, -1820], [-86, -1253], [127, -919], [221, -813], [447, -519], [621, -253], [705, -45]];
       const ONT_S = [[705, -45], [750, -14], [923, 173], [1083, 359], [1137, 519], [1190, 626], [1217, 773], [1217, 933], [1217, 1266]];
-      E.road(sm(CARN_W, 4), 92, { lanes: 6, sidewalk: 12 });                                                   // Carnegie Avenue, west of the intersection
-      E.road(CARN_E, 80, { lanes: 6, sidewalk: 12 });                                                          // Carnegie Avenue, east
-      E.road(sm(ONT_N, 3), 62, { lanes: 4, sidewalk: 12 });                                                    // Ontario Street
+      E.road(sm(CARN_W, 4), 92, { lanes: 6, sidewalk: 12, traffic: 0.25 });                                                   // Carnegie Avenue, west of the intersection
+      E.road(CARN_E, 80, { lanes: 6, sidewalk: 12, traffic: 0.25 });                                                          // Carnegie Avenue, east
+      E.road(sm(ONT_N, 3), 62, { lanes: 4, sidewalk: 12, traffic: 0.2 });                                                    // Ontario Street
       E.road(sm(ONT_S, 3), 52, { lanes: 4, sidewalk: 8 });
       E.road([[-2000, -373], [-1530, -420]], 50, { lanes: 4 });
       E.road([[1130, -1700], [1217, -1559], [1697, -786], [1737, -733]], 62, { lanes: 4, sidewalk: 12 });      // diagonal avenue north-east of the lawn
@@ -579,62 +585,62 @@ export default {
       // Gateway arena (simple massing): rounded south end, flat roof, about 110 ft
       BLD(K('NW', [[890, 665], [1070, 925], [1050, 985], [960, 1070], [880, 1085], [790, 1050], [715, 985], [700, 900], [710, 810], [770, 770], [850, 740]]), 108, { mat: 'precast', color: '#cfc8b6', roofColor: '#dedbd0', roofMat: 'membrane', base: { mat: 'stone', height: 24, color: '#b8ae98' } });
       // garages and low blocks beside it
-      BLD(K('C', [[150, 215], [255, 150], [440, 380], [440, 425], [400, 500], [330, 480], [250, 400]]), 55, { mat: 'concrete', color: '#cdbd9d' });
-      BLD(K('C', [[447, 412], [670, 320], [690, 375], [630, 420], [520, 470], [458, 458]]), 42, { mat: 'concrete', color: '#cdbd9d' });
-      BLD(K('NW', [[300, 690], [550, 655], [555, 740], [310, 770]]), 36, { mat: 'concrete', color: '#cdbd9d' });
+      BLD(K('C', [[150, 215], [255, 150], [440, 380], [440, 425], [400, 500], [330, 480], [250, 400]]), 55, { style: 'garage' });
+      BLD(K('C', [[447, 412], [670, 320], [690, 375], [630, 420], [520, 470], [458, 458]]), 42, { style: 'garage' });
+      BLD(K('NW', [[300, 690], [550, 655], [555, 740], [310, 770]]), 36, { style: 'garage' });
       BLD(K('C', [[470, 215], [535, 205], [575, 300], [520, 320]]), 70, { color: '#d9d4c4' });
-      BLD(K('C', [[300, 170], [420, 110], [460, 200], [440, 300], [330, 280]]), 130, { color: '#8b8e8c' });
+      BLD(K('C', [[300, 170], [420, 110], [460, 200], [440, 300], [330, 280]]), 130, { style: 'office', color: '#8b8e8c' });
       BLD(K('C', [[870, 440], [930, 460], [965, 520], [945, 545], [890, 510]]), 70, { color: '#e2ddd0' });
-      BLD(K('S', [[300, 245], [345, 235], [437, 300], [425, 345]]), 90, { color: '#dcd7ca' });
-      BLD(K('S', [[960, 400], [1030, 370], [1075, 430], [1005, 475]]), 36, { mat: 'brick', color: '#7d6a5c', roof: 'gable' });
-      BLD(K('S', [[255, 885], [335, 850], [320, 950], [285, 940]]), 30, { mat: 'stucco', color: '#e6e0d0' });
+      BLD(K('S', [[300, 245], [345, 235], [437, 300], [425, 345]]), 90, { style: 'office', color: '#dcd7ca' });
+      BLD(K('S', [[960, 400], [1030, 370], [1075, 430], [1005, 475]]), 36, { style: 'house', color: '#7d6a5c' });
+      BLD(K('S', [[255, 885], [335, 850], [320, 950], [285, 940]]), 30, { style: 'retail' });
       // north of the park, around Ontario
-      BLD(K('N', [[462, 70], [560, 60], [590, 150], [580, 205], [500, 150]]), 130, { color: '#d5d0c3' });
-      BLD(K('N', [[400, 380], [490, 365], [590, 450], [570, 540], [480, 560], [420, 470]]), 150, { color: '#6d706f' });
-      BLD(K('N', [[340, 550], [400, 520], [450, 600], [380, 640]]), 120, { color: '#a9a392' });
+      BLD(K('N', [[462, 70], [560, 60], [590, 150], [580, 205], [500, 150]]), 130, { style: 'office', color: '#d5d0c3' });
+      BLD(K('N', [[400, 380], [490, 365], [590, 450], [570, 540], [480, 560], [420, 470]]), 150, { style: 'office', color: '#6d706f' });
+      BLD(K('N', [[340, 550], [400, 520], [450, 600], [380, 640]]), 120, { style: 'office', color: '#a9a392' });
       BLD(K('N', [[520, 350], [560, 335], [590, 380], [545, 400]]), 60, { color: '#e0dccf' });
-      BLD(K('N', [[670, 285], [755, 240], [850, 400], [780, 440], [700, 380]]), 60, { mat: 'concrete', color: '#c9b894' });
-      BLD(K('N', [[860, 250], [990, 210], [1030, 350], [940, 420], [900, 340]]), 100, { color: '#ddd9cc' });
-      BLD(K('N', [[840, 540], [1000, 450], [1090, 520], [950, 610], [850, 610]]), 55, { mat: 'concrete', color: '#6f6e69' });
+      BLD(K('N', [[670, 285], [755, 240], [850, 400], [780, 440], [700, 380]]), 60, { style: 'warehouse', color: '#c9b894' });
+      BLD(K('N', [[860, 250], [990, 210], [1030, 350], [940, 420], [900, 340]]), 100, { style: 'office', color: '#ddd9cc' });
+      BLD(K('N', [[840, 540], [1000, 450], [1090, 520], [950, 610], [850, 610]]), 55, { style: 'garage' });
       // north-east: block beside the lawn, east of Ontario
-      BLD(K('NE', [[245, 395], [390, 305], [470, 420], [300, 520]]), 100, { color: '#dedad0' });
-      BLD(K('NE', [[0, 520], [140, 470], [240, 520], [140, 600], [40, 590]]), 45, { mat: 'concrete', color: '#6f6e69' });
-      BLD(K('NE', [[735, 595], [790, 575], [810, 640], [760, 665]]), 30, { mat: 'brick', color: '#8d5a47', roof: 'gable' });
-      BLD(K('NE', [[860, 500], [900, 490], [925, 540], [885, 580]]), 45, { mat: 'stucco', color: '#e3ddcc' });
-      BLD(K('NE', [[780, 720], [900, 640], [960, 690], [850, 790]]), 55, { mat: 'concrete', color: '#6f6e69' });
-      BLD(K('NE', [[700, 750], [780, 770], [820, 830], [730, 860], [680, 820]]), 35, { mat: 'brick', color: '#a8896c' });
-      BLD(K('NE', [[705, 935], [850, 870], [890, 900], [760, 1010]]), 40, { mat: 'precast', color: '#e5dcc8' });
-      BLD(K('NE', [[570, 1090], [640, 1010], [700, 1030], [660, 1110], [600, 1130]]), 60, { mat: 'brick', color: '#b89080' });
-      BLD(K('NE', [[560, 930], [620, 880], [640, 950], [590, 980]]), 40, { mat: 'concrete', color: '#6f6e69' });
-      BLD(K('NE', [[1000, 360], [1090, 330], [1120, 420], [1030, 450]]), 80, { color: '#5e605f' });
+      BLD(K('NE', [[245, 395], [390, 305], [470, 420], [300, 520]]), 100, { style: 'office', color: '#dedad0' });
+      BLD(K('NE', [[0, 520], [140, 470], [240, 520], [140, 600], [40, 590]]), 45, { style: 'garage' });
+      BLD(K('NE', [[735, 595], [790, 575], [810, 640], [760, 665]]), 30, { style: 'house', color: '#8d5a47' });
+      BLD(K('NE', [[860, 500], [900, 490], [925, 540], [885, 580]]), 45, { style: 'retail' });
+      BLD(K('NE', [[780, 720], [900, 640], [960, 690], [850, 790]]), 55, { style: 'garage' });
+      BLD(K('NE', [[700, 750], [780, 770], [820, 830], [730, 860], [680, 820]]), 35, { style: 'apartment', color: '#a8896c' });
+      BLD(K('NE', [[705, 935], [850, 870], [890, 900], [760, 1010]]), 40, { style: 'civic' });
+      BLD(K('NE', [[570, 1090], [640, 1010], [700, 1030], [660, 1110], [600, 1130]]), 60, { style: 'apartment', color: '#b89080' });
+      BLD(K('NE', [[560, 930], [620, 880], [640, 950], [590, 980]]), 40, { style: 'garage' });
+      BLD(K('NE', [[1000, 360], [1090, 330], [1120, 420], [1030, 450]]), 80, { style: 'office', color: '#5e605f' });
       BLD(K('NE', [[1130, 175], [1190, 170], [1200, 300], [1140, 310]]), 70, { color: '#e0dccf' });
-      BLD(K('NE', [[1075, 470], [1160, 460], [1185, 560], [1120, 580]]), 50, { mat: 'concrete', color: '#6f6e69' });
-      BLD(K('NE', [[1030, 720], [1090, 700], [1090, 790], [1040, 790]]), 30, { mat: 'concrete', color: '#c9b894' });
+      BLD(K('NE', [[1075, 470], [1160, 460], [1185, 560], [1120, 580]]), 50, { style: 'garage' });
+      BLD(K('NE', [[1030, 720], [1090, 700], [1090, 790], [1040, 790]]), 30, { style: 'warehouse', color: '#c9b894' });
       // south-east, south-west
-      BLD(K('SE', [[570, 120], [650, 60], [695, 60], [700, 100], [640, 150], [600, 150]]), 55, { mat: 'brick', color: '#b89080' });
-      BLD(K('SE', [[450, 230], [540, 225], [550, 270], [460, 300]]), 50, { mat: 'concrete', color: '#6b6a66' });
-      BLD(K('SE', [[480, 290], [530, 290], [530, 340], [490, 340]]), 35, { mat: 'concrete', color: '#cdbd9d' });
-      BLD(K('SE', [[320, 990], [410, 970], [460, 1030], [350, 1090]]), 45, { mat: 'concrete', color: '#cfc3ad' });
-      BLD(K('SE', [[380, 1020], [460, 1000], [460, 1070], [400, 1085]]), 45, { mat: 'concrete', color: '#5f5e5a' });
+      BLD(K('SE', [[570, 120], [650, 60], [695, 60], [700, 100], [640, 150], [600, 150]]), 55, { style: 'apartment', color: '#b89080' });
+      BLD(K('SE', [[450, 230], [540, 225], [550, 270], [460, 300]]), 50, { style: 'garage' });
+      BLD(K('SE', [[480, 290], [530, 290], [530, 340], [490, 340]]), 35, { style: 'garage' });
+      BLD(K('SE', [[320, 990], [410, 970], [460, 1030], [350, 1090]]), 45, { style: 'warehouse' });
+      BLD(K('SE', [[380, 1020], [460, 1000], [460, 1070], [400, 1085]]), 45, { style: 'garage' });
       BLD(K('SW', [[680, 720], [750, 710], [760, 800], [690, 800]]), 70, { color: '#e2ddd0' });
-      BLD(K('SW', [[690, 800], [780, 880], [770, 935], [700, 900]]), 45, { mat: 'concrete', color: '#5f5e5a' });
-      BLD(K('SW', [[740, 930], [820, 925], [820, 990], [750, 990]]), 40, { mat: 'concrete', color: '#5f5e5a' });
-      BLD(K('SW', [[810, 690], [860, 680], [860, 790], [820, 790]]), 40, { mat: 'concrete', color: '#4e4d4a' });
-      BLD(K('SW', [[880, 660], [925, 655], [925, 740], [890, 740]]), 40, { mat: 'concrete', color: '#4e4d4a' });
+      BLD(K('SW', [[690, 800], [780, 880], [770, 935], [700, 900]]), 45, { style: 'garage' });
+      BLD(K('SW', [[740, 930], [820, 925], [820, 990], [750, 990]]), 40, { style: 'garage' });
+      BLD(K('SW', [[810, 690], [860, 680], [860, 790], [820, 790]]), 40, { style: 'garage' });
+      BLD(K('SW', [[880, 660], [925, 655], [925, 740], [890, 740]]), 40, { style: 'garage' });
       BLD(K('SW', [[790, 430], [850, 420], [870, 480], [810, 500]]), 25, { mat: 'stucco', color: '#d8d0b8', roof: 'hip', roofMat: 'metalRoof', roofColor: '#6a9a86' });
       // downtown west of the arena (tall dark blocks, hotel, offices)
-      BLD(K('NW', [[70, 740], [150, 740], [160, 870], [60, 870]]), 200, { color: '#4f5557' });
-      BLD(K('NW', [[0, 820], [70, 830], [60, 900], [0, 900]]), 150, { color: '#5e6465' });
-      BLD(K('NW', [[0, 540], [100, 560], [130, 640], [0, 640]]), 130, { color: '#6d6f6c' });
+      BLD(K('NW', [[70, 740], [150, 740], [160, 870], [60, 870]]), 200, { style: 'office', color: '#4f5557' });
+      BLD(K('NW', [[0, 820], [70, 830], [60, 900], [0, 900]]), 150, { style: 'office', color: '#5e6465' });
+      BLD(K('NW', [[0, 540], [100, 560], [130, 640], [0, 640]]), 130, { style: 'office', color: '#6d6f6c' });
       BLD(K('NW', [[355, 500], [480, 495], [480, 590], [360, 590]]), 70, { color: '#4f5557' });
       BLD(K('NW', [[360, 600], [480, 610], [470, 650], [360, 655]]), 50, { color: '#c5c0b0' });
       BLD(K('NW', [[500, 545], [550, 550], [545, 610], [500, 610]]), 45, { color: '#e0dccf' });
-      BLD(K('NW', [[820, 430], [900, 410], [910, 470], [830, 490]]), 90, { color: '#8b8e8c' });
-      BLD(K('NW', [[1060, 360], [1160, 350], [1175, 430], [1075, 445]]), 150, { color: '#5e6465' });
+      BLD(K('NW', [[820, 430], [900, 410], [910, 470], [830, 490]]), 90, { style: 'office', color: '#8b8e8c' });
+      BLD(K('NW', [[1060, 360], [1160, 350], [1175, 430], [1075, 445]]), 150, { style: 'office', color: '#5e6465' });
 
       // downtown filler: block grid aligned with Ontario Street (blocks 330 ft, streets 60 ft), heights rising toward Public Square
       const UX = 0.588, UZ = 0.809, VX = 0.809, VZ = -0.588;
-      const towers = [[-1160, -2680], [-1560, -2790], [-1380, -2950]];
+      const towers = [[-850, -2020], [-1190, -1950], [-1450, -1790]];
       const skipBlock = (x, z) => ins(LAWN.map(([a, b]) => [a, b]), x, z) || distTo(ONT_N, x, z) < 60 || distTo([[1130, -1700], [1217, -1559], [1697, -786]], x, z) < 60 || Math.hypot(x, z) > 2350
         || towers.some(([a, b]) => Math.hypot(x - a, z - b) < 190) || (z > -1000) || (z > -1300 && x > -900);
       if (!low) {
@@ -648,7 +654,7 @@ export default {
             if (rnd() < 0.12) continue;
             const q = [[a0, b0], [a1, b0], [a1, b1], [a0, b1]].map(([s, t]) => [s * UX + t * VX, s * UZ + t * VZ]);
             const h = 45 + rnd() * 70 + near * rnd() * rnd() * 330;
-            const o = h < 95 ? { mat: rnd() < 0.6 ? 'brick' : 'concrete', color: ['#9c7358', '#a8896c', '#7d6a5c', '#b8a98c', '#8a8b86'][Math.floor(rnd() * 5)] } : { color: ['#c9c4b6', '#9fa3a0', '#6d7273', '#d8d3c4'][Math.floor(rnd() * 4)] };
+            const r1 = rnd(), o = h < 95 ? { style: r1 < 0.5 ? 'apartment' : r1 < 0.75 ? 'warehouse' : 'garage' } : { style: r1 < 0.6 ? 'office' : 'hotel' };
             list.push({ poly: q, height: h, ...o });
           }
         }
@@ -694,7 +700,7 @@ export default {
       views.roof = { pos: [-120, 150, -230], look: [60, hTop + 25, 150], label: 'Roof' };
       const gg = Math.round(0.66 * N1), da = dims.deckAt, t = at(gg, da.d0(gg) + da.dU(gg) * 0.5, da.h0(gg) + dims.sU * da.dU(gg) * 0.5 + 5);
       views.district = { pos: [1100, 950, 1700], look: [-250, 40, -650], orbit: true, label: 'Neighborhood' };
-      views.ontario = { pos: [672, 28, -120], look: [-1160, 330, -2680], label: 'Ontario Street' };
+      views.ontario = { pos: [672, 28, -120], look: [-850, 330, -2020], label: 'Ontario Street' };
       views.stands = { pos: [t.x, t.y, t.z], look: [60, 20, -120], label: 'Stands' };
     }
   },

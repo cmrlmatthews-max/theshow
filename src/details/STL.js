@@ -1,3 +1,5 @@
+// LEVEL 6: lamp faces use the 'lamp' kind; buildings use styles (office/apartment/garage/industrial/civic); cars and traffic on; downtown infill
+//  (generic, estimated) on bare ground on desktop; views 'center' and 'stands' removed (12 left). Infill type and lot sizes are estimated.
 // LEVEL 5 (surroundings + materials). Surroundings come from the wide sheet (wide_plain.png, 1.64 ft/px), re-sampled with the street grid
 //  rotated 45 degrees so that streets are axis-aligned: grid frame (s, t) -> x = (s - t)/sqrt2, z = (s + t)/sqrt2 (helper P in build()).
 //  MEASURED: street centre lines and widths, ~55 building footprints (rectangles, +/- 15 ft), parking lots, the elevated expressway beside the
@@ -156,7 +158,7 @@ export default {
       brick: mm('brick', brickCol), pier: mm('brick', '#b2624a'), cream: mm('precast', creamCol), steel: mm('steel', steelCol),
       roof: mm('metalRoof', roofCol, { scale: 1.5 }), fascia: mm('steel', fasciaCol),
       dark: mm('glass', '#2a3238'), back: mm('steel', '#37424a'), panel: mm('brick', '#6b3b2e'),
-      lampFrame: mm('steel', '#454e53'), lamp: new THREE.MeshBasicMaterial({ color: '#f1e9c8' }), concrete: mm('concrete', '#a89f8a'),
+      lampFrame: mm('steel', '#454e53'), lamp: mm('lamp', '#f1e9c8'), concrete: mm('concrete', '#a89f8a'),
       flagA: lam('#c9bb92'), flagB: lam('#b2503f'), pole: lam('#d8d2c0'), grate: mm('steel', '#2f383d'),
     };
     // ---- merged-geometry builder: every box/shape of one material becomes one draw call
@@ -517,6 +519,7 @@ export default {
     const PL = (a) => a.map((q) => P(q[0], q[1]));
     const RC = (s0, t0, s1, t1) => PL([[s0, t0], [s1, t0], [s1, t1], [s0, t1]]);
     E.ground(2500);
+    E.config({ cars: 0.55, traffic: 0.12 });
     // lawns and parks first (flat areas)
     E.area(PL([[-1300, -1900], [900, -1900], [900, -1530], [-1300, -1530]]), 'lawn', { color: '#6d7d55' });         // Arch grounds
     E.area([[631, -1800], [700, -1844], [712, -1800], [800, -1825], [875, -1775], [925, -1675], [1037, -1575], [1087, -1500], [1150, -1412], [1087, -1362], [1000, -1387], [962, -1475], [912, -1550], [825, -1637], [750, -1700], [662, -1712]], 'water', { y: -2.2 });
@@ -560,8 +563,8 @@ export default {
     E.rail(PL([[970, 900], [930, 1100], [860, 1280], [800, 1420]]), { tracks: 2 });
     // buildings: [s0, t0, s1, t1, height, kind]. kinds: g glass/office, d dark glass, b brick, c concrete garage, w warehouse/shed
     const KIND = {
-      g: { mat: 'windows', color: '#b9b2a2' }, d: { mat: 'windows', color: '#6f777c' }, b: { mat: 'brick', color: '#9a5f4a' },
-      c: { mat: 'concrete', color: '#a79e8d' }, w: { mat: 'metalRoof', color: '#8d9187' },
+      g: { style: 'office' }, d: { style: 'office', color: '#6f777c' }, b: { style: 'apartment' },
+      c: { style: 'garage' }, w: { style: 'industrial' },
     };
     const BLD = [
       [-2, -1122, 213, -1038, 200, 'g'], [-80, -1200, 175, -1108, 35, 'c'], [-365, -905, -140, -640, 45, 'g'],
@@ -578,15 +581,15 @@ export default {
       [-1095, 1220, -970, 1395, 110, 'g'], [-860, 1170, -700, 1380, 330, 'd'],
       [-1135, 420, -965, 590, 250, 'd'],
     ];
-    E.buildings(BLD.map(([s0, t0, s1, t1, h, k]) => ({ poly: RC(s0, t0, s1, t1), height: h, mat: KIND[k].mat, color: KIND[k].color, floor: k === 'c' ? 10 : 12 })));
+    E.buildings(BLD.map(([s0, t0, s1, t1, h, k]) => ({ poly: RC(s0, t0, s1, t1), height: h, ...KIND[k] })));
     // round tower (revolving-restaurant hotel) and the domed hall
     {
       const circ = (cs, ct, r, n = 20) => Array.from({ length: n }, (_, i) => P(cs + r * Math.cos(i * 2 * Math.PI / n), ct + r * Math.sin(i * 2 * Math.PI / n)));
       E.building(circ(-565, -1165, 50), 260, { mat: 'windows', color: '#aaa294' });
       E.building(circ(-608, 1262, 90, 24), 120, { mat: 'windows', color: '#8a9298' });
       // Old Courthouse: cross-shaped stone hall with a cast-iron dome
-      E.building(RC(-1503, -897, -1444, -659), 75, { mat: 'stone', color: '#b9b09c', roof: 'flat' });
-      E.building(RC(-1594, -825, -1362, -703), 75, { mat: 'stone', color: '#b9b09c', roof: 'flat' });
+      E.building(RC(-1503, -897, -1444, -659), 75, { style: 'civic', color: '#b9b09c', roof: 'flat' });
+      E.building(RC(-1594, -825, -1362, -703), 75, { style: 'civic', color: '#b9b09c', roof: 'flat' });
     }
     // trees along main streets
     for (const [a, b] of [[[-1008, -1300], [-1008, 1500]], [[-1450, -950], [1100, -900]], [[-1450, -585], [1300, -585]]]) {
@@ -621,6 +624,7 @@ export default {
       const arch = ctx.add(g, mm('steel', '#c9cdcd', { flat: true, metalness: 0.7, roughness: 0.3 }));
       arch.position.set(ax, -3, az); arch.rotation.y = -Math.PI / 4; arch.userData.noFit = true; arch.userData.noCast = true;
     }
+    delete views.center; delete views.stands;
     views.arch = { pos: [60, 230, -150], look: [415, 280, -2370], label: 'Arch' };
     { const q = P(-300, 322); views.street = { pos: [q[0], 10, q[1]], look: [-231, 40, 97], label: 'Street' }; }
 
@@ -635,10 +639,15 @@ export default {
       ctx.add(g, matOf[k] || mats.steel);
     }
 
+    // LEVEL 6: generic downtown fabric on bare ground (not on phones); bowl and plazas avoided
+    if (!low) {
+      const bowl = Array.from({ length: 24 }, (_, i) => [780 * Math.cos(i * Math.PI / 12), 20 + 780 * Math.sin(i * Math.PI / 12)]);
+      E.infill(RC(-900, -800, 700, 900), { type: 'downtown', seed: 6, avoid: [bowl], era: 2026, trees: true });
+    }
+
     // ---- views
     const g3 = gateFrames.find((o) => o.g.name === 'third');
-    views.gate = { pos: [g3.mx + g3.nx * 175, 26, g3.mz + g3.nz * 175], look: [g3.mx, 42, g3.mz], label: 'Gate 3' };
+    views.gate = { pos: [g3.mx + g3.nx * 150, 62, g3.mz + g3.nz * 150], look: [g3.mx, 42, g3.mz], label: 'Gate 3' };
     views.roof = { pos: [330, 300, 330], look: [60, 70, 60], label: 'Roof' };
-    views.stands = { pos: tools.foulAt(0.2, dims.d0 + dims.dU * 0.5, dims.h0 + dims.sU * dims.dU * 0.5 + 5).toArray(), look: [-40, 0, -170], label: 'Stands' };
   },
 };

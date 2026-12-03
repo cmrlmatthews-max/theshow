@@ -21,6 +21,11 @@
 //     boulders), concrete (plaza slab, retaining wall, concourse, Rockpile steps), pavers (plaza top), steel (columns, rafters, scoreboard
 //     housings, lettering plates), metalRoof (the roof ribbon, the terrace roofs, the clock-tower cap), precast (roof fascia), glass (facade
 //     windows), grass (batter's eye, evergreens). The seat-row texture stays on the purple row. Roof is a closed 3 ft slab (no light leaks).
+// LEVEL 6: sun/night and neighborhood. Lamp faces (right-field portal, scoreboard lamp tower) use the 'lamp' kind; unlit basic materials
+//  (clock face, flagpoles) are lit matte now (boards and the name letters stay basic). Buildings use styles (warehouse for the LoDo brick,
+//  garage, retail, office, apartment/hotel, civic for the Union Station terminal, office for the skyline) instead of plain windows; parking
+//  lots get game-day cars, main streets light traffic; industrial infill on the empty west side (estimated type, not traced). Street view and
+//  gate view moved (the old ones sat under street level and inside a tree). Views cut to 12. Still estimated: infill, terminal, skyline.
 //
 // MEASURED FROM THE SATELLITE SHEET (survey.png, 1.1 px/ft; home (800,752) and second base (810,612) in mosaic.png):
 //  - Outfield wall: left pole (-245,-246) -> corner (-107,-412) -> flat center wall z=-413..-415 -> corner (50,-415)
@@ -126,7 +131,7 @@ export default {
     const { bPts, bN, wallDeg } = paths;
     const spec = ctx.spec, lam = ctx.lam;
     const low = ctx.lod === 'low';
-    const basic = (c, extra = {}) => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, ...extra });
+    const basic = (c) => lam(c);                          // level 6: lit matte (no unlit glow at night)
     let seed = 11; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     const tmp = new THREE.Object3D();
     const mat4 = (x, y, z, sx, sy, sz, ry = 0, rx = 0) => { tmp.position.set(x, y, z); tmp.rotation.order = 'YXZ'; tmp.rotation.set(rx, ry, 0); tmp.scale.set(sx, sy, sz); tmp.updateMatrix(); return tmp.matrix.clone(); };
@@ -420,7 +425,7 @@ export default {
       }, 128, 64);
       for (const x of [-28, 0, 28]) {
         const back = ctx.add(ng(new THREE.BoxGeometry(26, 11, 1.6)), mSteel, g); back.position.set(x, lampY + 3, 0);
-        const face = ctx.add(new THREE.PlaneGeometry(24.4, 9.4), new THREE.MeshBasicMaterial({ map: lampTex, side: THREE.DoubleSide }), g); face.position.set(x, lampY + 3, 0.9);
+        const face = ctx.add(new THREE.PlaneGeometry(24.4, 9.4), ctx.mat('lamp', '#f2ecc8'), g); face.position.set(x, lampY + 3, 0.9);
       }
       // catwalk along the beam
       const cw = ctx.add(ng(new THREE.BoxGeometry(90, 0.5, 3)), mSteel, g); cw.position.set(0, top - 4.5, 1.2);
@@ -552,7 +557,7 @@ export default {
       // lamp tower behind the left half of the board, lamp bank on top
       addMast(g, -30, -14, 8, CONC, 138);
       const lb = ctx.add(ng(new THREE.BoxGeometry(28, 13, 2)), mSteel, g); lb.position.set(-30, 141, -14);
-      const lf = ctx.add(new THREE.PlaneGeometry(26, 11), new THREE.MeshBasicMaterial({ color: '#efe8c6', side: THREE.DoubleSide }), g); lf.position.set(-30, 141, -12.9);
+      const lf = ctx.add(new THREE.PlaneGeometry(26, 11), ctx.mat('lamp', '#efe8c6'), g); lf.position.set(-30, 141, -12.9);
     }
 
     // =====================================================================================
@@ -574,6 +579,7 @@ export default {
       const E = tools.env, S0 = STREET, C45 = Math.SQRT1_2;
       if (!parts.surroundings) { parts.surroundings = new THREE.Group(); parts.surroundings.name = 'surroundings'; G.add(parts.surroundings); }
       const SG = parts.surroundings;
+      E.config({ cars: 0.7, traffic: 0 });
       const uv = (p) => [(p[0] - p[1]) * C45, (p[0] + p[1]) * C45];           // street-grid frame (rotated 45 deg) -> model x, z
       const UVs = (a) => a.map(uv);
       const rectP = (u0, v0, u1, v1) => UVs([[u0, v0], [u1, v0], [u1, v1], [u0, v1]]);
@@ -634,7 +640,7 @@ export default {
       };
       sts.forEach((s) => {
         if (low && !IMPORTANT.includes(s.name)) return;
-        runsOf(s).forEach((run) => E.road(run, s.w, { sidewalk: s.sw, y: S0, lanes: s.w >= 80 ? 8 : s.w >= 50 ? 4 : s.w >= 36 ? 4 : 3 }));
+        runsOf(s).forEach((run) => E.road(run, s.w, { sidewalk: s.sw, y: S0, traffic: IMPORTANT.includes(s.name) ? 0.15 : 0.05, lanes: s.w >= 80 ? 8 : s.w >= 50 ? 4 : s.w >= 36 ? 4 : 3 }));
       });
       for (let i = 0; i < sts.length; i++) for (let j = i + 1; j < sts.length; j++) {
         if (low && (!IMPORTANT.includes(sts[i].name) || !IMPORTANT.includes(sts[j].name))) continue;
@@ -649,7 +655,7 @@ export default {
       SAR.forEach(([k, poly], i) => {
         if (low && poly.length === 4 && Math.abs((poly[1][0] - poly[0][0]) * (poly[2][1] - poly[1][1])) < 9000) return;
         const col = k === 'gravel' ? '#a69c88' : k === 'plaza' ? '#c4b49a' : k === 'pavers' ? '#a8644c' : null;
-        E.area(UVs(poly), k, { y: k === 'pavers' ? S0 - 0.05 : S0 - 0.3, ...(col ? { color: col } : {}) });
+        E.area(UVs(poly), k, { ...(k === 'parking' ? { cars: 0.75 } : {}), y: k === 'pavers' ? S0 - 0.05 : S0 - 0.3, ...(col ? { color: col } : {}) });
       });
 
       // ---- rail yard on the west side (two bundles), the light-rail corridor along the boulevard; ramps as viaducts
@@ -670,11 +676,11 @@ export default {
         if (low && (u1 - u0) * (v1 - v0) < 9000 && h < 70) return;
         const kind = 'MDRCW'[k], lodo = v0 > 380 && u0 > -700 && u1 < 1100, r = hashN(u0, v0);
         let o;
-        if (kind === 'R' || ((kind === 'M' || kind === 'W') && lodo && h <= 70)) { const bc = pickBy(r, BR); o = r > 0.45 ? { mat: 'windows', color: bc, floor: 14, base: { mat: 'brick', height: 14, color: bc }, roofColor: '#8c7a68' } : { mat: 'brick', color: bc, roofColor: '#8c7a68' }; }
-        else if (kind === 'C') o = { mat: 'concrete', color: pickBy(r, CN), roofColor: '#9b968a' };
-        else if (kind === 'W') o = { mat: 'stucco', color: pickBy(r, WT), roofColor: '#b5a98e' };
-        else if (kind === 'D') o = { mat: 'windows', color: pickBy(r, DK), roofColor: '#56544f', floor: 12 };
-        else o = { mat: 'windows', color: pickBy(r, MD), roofColor: '#d6d2c6', floor: 12 };
+        if (kind === 'R' || ((kind === 'M' || kind === 'W') && lodo && h <= 70)) { const bc = pickBy(r, BR); o = { style: 'warehouse', color: bc, roofColor: '#8c7a68' }; }
+        else if (kind === 'C') o = { style: 'garage', color: pickBy(r, CN) };
+        else if (kind === 'W') o = { style: 'retail', color: pickBy(r, WT), roofColor: '#b5a98e' };
+        else if (kind === 'D') o = { style: 'office', color: pickBy(r, DK) };
+        else o = { style: h >= 110 ? 'office' : r > 0.5 ? 'apartment' : 'hotel', color: pickBy(r, MD) };
         blist.push({ poly: rectP(u0, v0, u1, v1), height: h, y: S0 - 3, seed: i + 7, ...o });
       });
       E.buildings(blist);
@@ -696,10 +702,10 @@ export default {
         for (let k = 0; k < 7; k++) { tmp.position.set(0, 0, -L / 2 + 10 + k * ((L - 20) / 6)); tmp.rotation.set(0, 0, 0); tmp.scale.set(W + 0.5, Hh + 0.5, 4); tmp.updateMatrix(); rib.setMatrixAt(k, tmp.matrix); }
         rib.userData.noCast = true; sh.add(rib);
         const term = [
-          { poly: rectP(-880, 1950, -440, 2030), height: 56, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.3, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
-          { poly: rectP(-690, 1940, -630, 2040), height: 112, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.9, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
-          { poly: rectP(-880, 1945, -840, 2035), height: 72, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.5, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
-          { poly: rectP(-480, 1945, -440, 2035), height: 72, mat: 'windows', color: '#d0c8b4', floor: 22, roof: 'hip', pitch: 0.5, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-880, 1950, -440, 2030), height: 56, style: 'civic', color: '#d0c8b4', roof: 'hip', pitch: 0.3, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-690, 1940, -630, 2040), height: 112, style: 'civic', color: '#d0c8b4', roof: 'hip', pitch: 0.9, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-880, 1945, -840, 2035), height: 72, style: 'civic', color: '#d0c8b4', roof: 'hip', pitch: 0.5, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
+          { poly: rectP(-480, 1945, -440, 2035), height: 72, style: 'civic', color: '#d0c8b4', roof: 'hip', pitch: 0.5, roofMat: 'metalRoof', roofColor: '#7d867f', y: S0 - 3 },
         ];
         E.buildings(term);
       }
@@ -710,17 +716,25 @@ export default {
           [560, 2200, 95, 90, 210], [720, 2120, 110, 100, 300], [880, 2020, 100, 95, 170], [1050, 1960, 95, 95, 230], [1220, 1880, 100, 90, 150], [1380, 1790, 90, 90, 190], [-560, 2080, 90, 90, 140], [1460, 1680, 90, 80, 120],
           [-340, 2090, 120, 70, 110], [-160, 2160, 90, 110, 130], [140, 2180, 130, 80, 150], [300, 2130, 80, 110, 120], [470, 2090, 110, 80, 110], [650, 1960, 120, 80, 100], [800, 1880, 100, 90, 120], [960, 1800, 90, 90, 100]];
         const cols = ['#8e9ba0', '#a9a496', '#7f8c92', '#b3aa98', '#97a2a4'];
-        E.buildings(TW.map(([u, v, w, d, h], i) => ({ poly: rectP(u - w / 2, v - d / 2, u + w / 2, v + d / 2), height: h, mat: 'windows', color: cols[i % cols.length], floor: 13, y: S0 - 3,
+        E.buildings(TW.map(([u, v, w, d, h], i) => ({ poly: rectP(u - w / 2, v - d / 2, u + w / 2, v + d / 2), height: h, style: 'office', color: cols[i % cols.length], y: S0 - 3,
           roof: i === 3 || i === 5 || i === 1 ? 'hip' : 'flat', pitch: 0.7, roofMat: 'metalRoof', roofColor: '#8c928a', roofColorFlat: '#a09c90', seed: 90 + i })));
       }
     }
 
-    // views
-    views.gate = { pos: [110, 34, 430], look: [0, 62, 204], label: 'Home Gate' };
-    views.roof = { pos: [-150, 62, -10], look: [-300, 98, 60], label: 'Roof' };
+    // level 6: infill on the bare ground west of the boulevard (rail-yard side), high detail only
+    if (!low) {
+      const E = tools.env, C45 = Math.SQRT1_2, uv2 = (p) => [(p[0] - p[1]) * C45, (p[0] + p[1]) * C45];
+      const R = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(uv2);
+      E.infill(R(-1300, 560, -1000, 1150), { type: 'industrial', seed: 5, avoid: [R(-1700, 450, -1000, 730)] });
+      E.infill(R(-1000, -1000, -880, -300), { type: 'industrial', seed: 8 });
+    }
+
+    // views (level 6: 12 in all; mound, center and roof views dropped)
+    delete views.mound; delete views.center;
+    views.gate = { pos: [40, 30, 340], look: [0, 55, 204], label: 'Home Gate' };
     views.rockpile = { pos: [10, 42, -300], look: [-58, 62, -560], label: 'Rockpile' };
     views.board = { pos: [-60, 36, -240], look: [-217, 85, -459], label: 'Scoreboard' };
-    views.street = { pos: [-150, 20, 380], look: [0, 60, 204], label: 'Street' };
+    views.street = { pos: [-60, 28, 330], look: [0, 60, 204], label: 'Street' };
     views.district = { pos: [450, 820, -1750], look: [-150, 20, 350], label: 'Neighborhood', orbit: true };       // from the north over the Rockpile: LoDo, the rail yard and the skyline behind
     views.union = { pos: [-980, 150, 120], look: [-1764, 30, 725], label: 'Union Station' };     // lookout over the west rail yard toward the train-shed tent
     views.blake = { pos: [-205, 30, 700], look: [283, 52, 141], label: 'Blake Street' };                           // street level at the corner of the boulevard, looking up Blake Street past the east facade

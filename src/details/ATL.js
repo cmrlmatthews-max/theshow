@@ -61,6 +61,12 @@
 //   boards, canopy, roof soffit/fascia, poles, posts), metalRoof (roof deck), glass (gate/tower/club/suite/press glazing, dark with
 //   reflection), concrete (aisles, dugouts, dividers), wood (dugout roofs, benches), gravel (mounds). Seats keep the seat texture.
 //  VIEWS: district (re-aimed at the Battery side), battery (street view behind home).
+// LEVEL 6: lamp faces (roof-edge lamps, light banks) use the 'lamp' kind; the lamp-dot frieze is now steel. Explicit wall
+//  materials of the neighborhood replaced by styles (decks = garage, towers = office, Battery blocks = apartment over a
+//  storefront base, boxes = retail, garden apartments = apartment with shingle gables); parking lots filled with cars
+//  (0.7 game-day lots, 0.55 others), light traffic on roads. View 'battery' re-aimed as a raised view of the Battery blocks;
+//  'center' view removed (mostly grass). STILL ESTIMATED: style choice per building, Battery block outlines (not overlaid
+//  precisely on the sheet), car shares.
 const D2R = Math.PI / 180;
 const LOWER_D = 100, UPPER_D = 92;
 // Roof outer and inner edge, from the survey sheet. Order: right-field end -> behind home -> left-field end. [x, z]
@@ -282,7 +288,7 @@ export default {
       add(strip(Atop, Btop, 24, wAvg / 24), ctx.mat('metalRoof', '#b2bfc7', { scale: 1.2 }));
       add(strip(Abot, Bbot, 24, wAvg / 24), ctx.mat('steel', '#5b6268'));
       add(strip(Abot, Atop, 40, 1), ctx.mat('steel', '#8d969b'));               // outer fascia
-      add(strip(Bfr, Btop, 16, 1), dbl(new THREE.MeshBasicMaterial({ map: lampTex })));   // inner frieze with lamps
+      add(strip(Bfr, Btop, 16, 1), ctx.mat('steel', '#4a5157'));   // inner frieze with lamps
       // end faces where the roof stops (right end is shorter than left end)
       for (const k of [0, roofSt.length - 1]) {
         add(strip([Abot[k], Bbot[k]], [Atop[k], Btop[k]], 40, 1), ctx.mat('steel', '#8d969b'));
@@ -748,10 +754,11 @@ export default {
       const B = [];                                                            // buildings
       const bl = (poly, h, o = {}) => B.push({ poly: lean(poly, h), height: h, ...o });
       E.ground(2500, { color: '#8d8b84' });
+      E.config({ cars: 0.55, traffic: 0.12 });
 
       // ---- ground surfaces
-      E.area([[-950, -560], [-900, -800], [-560, -1000], [-350, -960], [-350, -620], [-600, -560]], 'parking');          // west surface lot
-      E.area([[130, -1260], [500, -1280], [500, -1000], [300, -960], [130, -1000]], 'parking');                           // north lots
+      E.area([[-950, -560], [-900, -800], [-560, -1000], [-350, -960], [-350, -620], [-600, -560]], 'parking', { cars: 0.7 });          // west surface lot
+      E.area([[130, -1260], [500, -1280], [500, -1000], [300, -960], [130, -1000]], 'parking', { cars: 0.7 });                           // north lots
       E.area([[-1130, 80], [-1000, 90], [-950, 350], [-980, 460], [-1100, 470], [-1110, 300]], 'parking');               // lot west of the arterial
       E.area([[-560, 225], [-330, 225], [-330, 285], [-560, 285]], 'parking');
       E.area([[1250, -520], [1400, -520], [1400, -330], [1260, -330]], 'parking');
@@ -792,44 +799,44 @@ export default {
 
       // ---- Battery blocks, parking decks, towers (roof outlines; heights from shadows)
       // decks (concrete / precast)
-      bl([[519, -800], [987, -938], [1037, -763], [562, -631]], 78, { mat: 'precast', color: '#c9c4b6', base: { mat: 'precast', height: 78, color: '#c9c4b6' } });   // large deck north-east
-      bl([[-700, -137], [-512, -181], [-431, 125], [-612, 187]], 56, { mat: 'precast', color: '#bcb7a8', base: { mat: 'precast', height: 56, color: '#bcb7a8' } });   // deck west of the park
-      bl([[325, 235], [540, 110], [590, 190], [360, 325]], 52, { mat: 'precast', color: '#c3bdae', base: { mat: 'precast', height: 52, color: '#c3bdae' } });         // deck south-east
-      bl(rect(-400, 381, 350, 138, 0), 62, { mat: 'stucco', color: '#d6d1c4' });                // large flat-roof box south-west (retail/office)
-      bl(rect(-88, 398, 225, 88, 0), 46, { mat: 'stucco', color: '#c7bca6', base: { mat: 'brick', height: 14, color: '#946450' } });
-      bl(rect(1250, -330, 130, 160, 0), 60, { mat: 'precast', color: '#bdb8aa' });
-      bl(rect(1490, -490, 190, 200, -8), 55, { mat: 'precast', color: '#c0bbad' });
-      bl(rect(500, -990, 100, 100, 0), 34, { mat: 'precast', color: '#bcb7a8' });
+      bl([[519, -800], [987, -938], [1037, -763], [562, -631]], 78, { style: 'garage' });   // large deck north-east
+      bl([[-700, -137], [-512, -181], [-431, 125], [-612, 187]], 56, { style: 'garage' });   // deck west of the park
+      bl([[325, 235], [540, 110], [590, 190], [360, 325]], 52, { style: 'garage' });         // deck south-east
+      bl(rect(-400, 381, 350, 138, 0), 62, { style: 'retail', color: '#d6d1c4' });                // large flat-roof box south-west (retail/office)
+      bl(rect(-88, 398, 225, 88, 0), 46, { style: 'retail', color: '#c7bca6', base: { mat: 'brick', height: 14, color: '#946450' } });
+      bl(rect(1250, -330, 130, 160, 0), 60, { style: 'garage' });
+      bl(rect(1490, -490, 190, 200, -8), 55, { style: 'garage' });
+      bl(rect(500, -990, 100, 100, 0), 34, { style: 'garage' });
       // office towers (glass / windows)
-      bl(rect(-512, -750, 190, 175, -10), 190, { mat: 'windows', color: '#b8bcc0', floor: 13 });
-      bl(rect(570, -1190, 150, 240, -12), 190, { mat: 'windows', color: '#b9bcba', floor: 13 });
-      bl(rect(440, -590, 190, 190, 32), 150, { mat: 'windows', color: '#aeb4b6', floor: 13 });
-      bl(rect(195, -570, 190, 90, -20), 110, { mat: 'windows', color: '#c3bfb1', floor: 12 });
-      bl(rect(-70, -1000, 240, 130, -6), 70, { mat: 'precast', color: '#a9a69a' });                   // construction site (concrete frame)
+      bl(rect(-512, -750, 190, 175, -10), 190, { style: 'office' });
+      bl(rect(570, -1190, 150, 240, -12), 190, { style: 'office' });
+      bl(rect(440, -590, 190, 190, 32), 150, { style: 'office' });
+      bl(rect(195, -570, 190, 90, -20), 110, { style: 'office' });
+      bl(rect(-70, -1000, 240, 130, -6), 70, { style: 'garage' });                   // construction site (concrete frame)
       // Battery mixed-use blocks (brick base, stucco / window upper floors)
-      bl(rect(850, -650, 400, 130, -10), 100, { mat: 'windows', color: '#c9bda3', floor: 11, base: { mat: 'brick', height: 20, color: '#946450' } });
-      bl([[960, -330], [1010, -300], [1150, -480], [1130, -560], [1090, -540], [960, -380]], 92, { mat: 'windows', color: '#d1c6ac', floor: 11, base: { mat: 'brick', height: 20, color: '#946450' } });
-      bl(rect(815, -445, 200, 175, -15), 76, { mat: 'windows', color: '#b9b3a2', floor: 12 });
-      bl(rect(1350, -930, 440, 400, -8), 85, { mat: 'windows', color: '#c7bba0', floor: 11, base: { mat: 'brick', height: 20, color: '#946450' } });
-      bl(rect(1370, -660, 370, 70, -15), 70, { mat: 'windows', color: '#cfc3a8', floor: 11, base: { mat: 'brick', height: 18, color: '#946450' } });
-      bl(rect(1360, -350, 90, 180, 0), 60, { mat: 'stucco', color: '#d4cbb4' });
-      bl(rect(440, -170, 170, 130, -35), 60, { mat: 'windows', color: '#d7d0bd', floor: 11, base: { mat: 'brick', height: 16, color: '#946450' } });   // blocks beside right field
-      bl(rect(625, -330, 150, 150, -10), 90, { mat: 'windows', color: '#b6b09e', floor: 12 });
-      bl(rect(600, 90, 200, 160, -30), 55, { mat: 'stucco', color: '#d9d5c8' });
-      bl(rect(775, -100, 200, 170, -35), 66, { mat: 'windows', color: '#d8d3c4', floor: 11, base: { mat: 'brick', height: 14, color: '#946450' } });
-      bl(rect(640, 40, 140, 100, -35), 48, { mat: 'stucco', color: '#d2ccbc' });
-      bl(rect(1270, 130, 550, 270, 6), 72, { mat: 'windows', color: '#d3cdbc', floor: 11, base: { mat: 'brick', height: 18, color: '#946450' } });
-      bl(rect(-1100, 280, 150, 180, -4), 40, { mat: 'stucco', color: '#d8d6cf' });
+      bl(rect(850, -650, 400, 130, -10), 100, { style: 'apartment', color: '#c9bda3', base: { mat: 'storefront', height: 16 } });
+      bl([[960, -330], [1010, -300], [1150, -480], [1130, -560], [1090, -540], [960, -380]], 92, { style: 'apartment', color: '#d1c6ac', base: { mat: 'storefront', height: 16 } });
+      bl(rect(815, -445, 200, 175, -15), 76, { style: 'office' });
+      bl(rect(1350, -930, 440, 400, -8), 85, { style: 'apartment', color: '#c7bba0', base: { mat: 'storefront', height: 16 } });
+      bl(rect(1370, -660, 370, 70, -15), 70, { style: 'apartment', color: '#cfc3a8', base: { mat: 'storefront', height: 16 } });
+      bl(rect(1360, -350, 90, 180, 0), 60, { style: 'retail', color: '#d4cbb4' });
+      bl(rect(440, -170, 170, 130, -35), 60, { style: 'apartment', color: '#d7d0bd', base: { mat: 'storefront', height: 16 } });   // blocks beside right field
+      bl(rect(625, -330, 150, 150, -10), 90, { style: 'office' });
+      bl(rect(600, 90, 200, 160, -30), 55, { style: 'retail', color: '#d9d5c8' });
+      bl(rect(775, -100, 200, 170, -35), 66, { style: 'apartment', color: '#d8d3c4', base: { mat: 'storefront', height: 16 } });
+      bl(rect(640, 40, 140, 100, -35), 48, { style: 'retail', color: '#d2ccbc' });
+      bl(rect(1270, 130, 550, 270, 6), 72, { style: 'apartment', color: '#d3cdbc', base: { mat: 'storefront', height: 16 } });
+      bl(rect(-1100, 280, 150, 180, -4), 40, { style: 'retail', color: '#d8d6cf' });
       bl(rect(-1130, 410, 100, 70, 0), 24, { mat: 'stucco', color: '#c9bfa7', roof: 'hip', roofMat: 'metalRoof', roofColor: '#7d7d78' });
-      bl(rect(-130, 1050, 280, 120, -25), 62, { mat: 'stucco', color: '#d3cdbc', base: { mat: 'brick', height: 16, color: '#946450' } });
-      bl(rect(150, 1130, 300, 100, -35), 62, { mat: 'stucco', color: '#d3cdbc', base: { mat: 'brick', height: 16, color: '#946450' } });
+      bl(rect(-130, 1050, 280, 120, -25), 62, { style: 'retail', color: '#d3cdbc', base: { mat: 'brick', height: 16, color: '#946450' } });
+      bl(rect(150, 1130, 300, 100, -35), 62, { style: 'retail', color: '#d3cdbc', base: { mat: 'brick', height: 16, color: '#946450' } });
       // gabled garden apartments south-east (clapboard walls, dark shingle roofs)
       const apt = [[990, 275, -40], [1050, 400, -50], [890, 430, -40], [1290, 370, -20], [1080, 190, -30], [1190, 290, -25], [700, 740, -20], [760, 840, -30],
         [840, 950, -35], [930, 1060, -35], [1020, 1160, -38], [1110, 1260, -35], [1200, 1360, -35], [1280, 1450, -30], [1420, 1180, -10], [1350, 1010, -5],
         [1480, 1040, 0], [1560, 870, -5], [1620, 1010, 0], [1700, 1150, 0], [1450, 1330, -10], [1580, 1400, -10]];
-      apt.forEach(([x, z, a], i) => B.push({ poly: rect(x, z, 130 + (i % 3) * 20, 50, a), height: 30, mat: 'stucco', color: i % 2 ? '#8d8573' : '#7e7a6c', roof: 'gable', roofMat: 'metalRoof', roofColor: '#51565a', pitch: 0.45 }));
+      apt.forEach(([x, z, a], i) => B.push({ poly: rect(x, z, 130 + (i % 3) * 20, 50, a), height: 30, style: 'apartment', color: i % 2 ? '#8d8573' : '#7e7a6c', roof: 'gable', roofMat: 'shingle', roofColor: '#51565a', pitch: 0.45 }));
       // towns / blocks far north-west of the arterial (wide sheet edge)
-      bl(rect(-1135, 560, 60, 30, 0), 20, { mat: 'stucco', color: '#c9c2b0' });
+      bl(rect(-1135, 560, 60, 30, 0), 20, { style: 'retail', color: '#c9c2b0' });
       E.buildings(B);
 
       // ---- trees (woods and streets); phones skip them inside the env tools
@@ -1003,7 +1010,7 @@ export default {
             lamps.push(mat4(q.x, q.y, q.z, 1.5, 1.3, 0.5, ang));
           }
         }
-        inst(new THREE.BoxGeometry(1, 1, 1), basic('#fffbe6'), lamps);
+        inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#fffbe6'), lamps);
       }
     }
     {
@@ -1027,7 +1034,7 @@ export default {
     }
     // ---------- instanced steel frame, lamp banks
     inst(new THREE.BoxGeometry(1, 1, 1), mSteel, steelBoxes);
-    inst(new THREE.BoxGeometry(1, 1, 1), low ? basic('#fff1bd') : ctx.mat('steel', '#4a5157'), lightBoxes);
+    inst(new THREE.BoxGeometry(1, 1, 1), low ? ctx.mat('lamp', '#fff1bd') : ctx.mat('steel', '#4a5157'), lightBoxes);
 
     // ---------- camera stops
     {
@@ -1037,7 +1044,8 @@ export default {
       views.gate = { pos: [gp[0], 34, gp[1]], look: [gf.x, 62, gf.z], label: 'Home Gate' };
       views.lfgate = { pos: [lp[0] + 40, 30, lp[1]], look: [lf.x, 62, lf.z], label: 'Left Field Gate' };
       views.district = { pos: [-1150, 1050, 1250], look: [250, 0, -420], orbit: true, label: 'Neighborhood' };
-      views.battery = { pos: [70, 26, 440], look: [200, 70, 200], label: 'Behind Home' };
+      delete views.center;
+      views.battery = { pos: [250, 260, 120], look: [1000, 30, -560], label: 'The Battery' };
       views.canopy = { pos: [-150, 44, -120], look: [200, 118, 70], label: 'Canopy' };
     }
   },

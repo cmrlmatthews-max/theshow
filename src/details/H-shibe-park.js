@@ -19,6 +19,10 @@
 // ESTIMATED: LF/CF wall height (12 ft), where the 34 ft fence begins (about 10 deg right of center), deck depths and rake, roof height
 //  (74 ft), facade heights (mansard top 74 ft, tower 106 ft), bay rhythm, gate positions, pavilion roofs, light-tower positions,
 //  scoreboard size and panels, all neighbouring buildings (generic row houses, factories), rail position, tree and lawn layout.
+// LEVEL 6: round-headed windows, mullions and sills on the facade wings; light-tower lamp faces use the 'lamp' kind (glow at night);
+//  steel/slate kits no longer double-tint (columns were black); row houses use the shared 'rowhouse' style (era 1970), the factory
+//  uses 'warehouse'; light traffic on Lehigh Ave; street lamps and trees moved off the road; views: 'rooftops' (20th St stands) and
+//  'street' (eye height on Lehigh) added, generic 'center' removed. STILL ESTIMATED: row-house heights and splits, lamp positions, traffic.
 const D2R = Math.PI / 180;
 const A0 = [-9, 160], E1 = [0.73, -0.684], E2 = [-0.684, -0.73];        // block corner A and unit vectors along Lehigh and along 21st
 const P = (u, v) => [A0[0] + u * E1[0] + v * E2[0], A0[1] + u * E1[1] + v * E2[1]];
@@ -57,7 +61,8 @@ export default {
     const CEN = P(BW / 2, BL / 2);
     const BRICK = '#8c4f3d', CREAM = '#d8ccae', SLATE = '#56705f';
     const mBrick = mat('brick', BRICK), mCream = mat('precast', CREAM), mSlate = mat('metalRoof', SLATE, { scale: 1.2 });
-    const mSteel = ctx.lam('#3c4742'), mDark = new THREE.MeshBasicMaterial({ color: '#1f2624', side: THREE.DoubleSide });
+    const mSteelP = ctx.lam('#3c4742'), mDark = new THREE.MeshBasicMaterial({ color: '#1f2624', side: THREE.DoubleSide });
+    const mLamp = mat('lamp', '#ffffff');
     const tmp = new THREE.Object3D();
     const mat4 = (x, y, z, sx, sy, sz, ry = 0) => { tmp.position.set(x, y, z); tmp.rotation.set(0, ry, 0); tmp.scale.set(sx, sy, sz); tmp.updateMatrix(); return tmp.matrix.clone(); };
     const beam = (a, b, th) => {
@@ -68,8 +73,10 @@ export default {
     // instanced box kits (one draw call per kit, per-instance colours)
     const unit = new THREE.BoxGeometry(1, 1, 1);
     const kits = [];
-    const kit = (m) => { const k = { m, list: [], col: [] }; kits.push(k); return { add: (mx, c) => { k.list.push(mx); k.col.push(new THREE.Color(c)); } }; };
-    const kSteel = kit(mSteel), kCream = kit(mat('precast', '#ffffff')), kDark = kit(mDark), kSlate = kit(mSlate), kBrick = kit(mBrick);
+    const kit = (m, geo) => { const k = { m, geo, list: [], col: [] }; kits.push(k); return { add: (mx, c) => { k.list.push(mx); k.col.push(new THREE.Color(c)); } }; };
+    const kSteel = kit(ctx.lam('#ffffff')), kCream = kit(mat('precast', '#ffffff')), kDark = kit(mDark), kSlate = kit(mat('metalRoof', '#ffffff', { scale: 1.2 })), kBrick = kit(mat('brick', '#ffffff'));
+    const cyl = new THREE.CylinderGeometry(1, 1, 1, 14); cyl.rotateX(Math.PI / 2);
+    const kArch = kit(mDark, cyl), kLamp = kit(mLamp);
     // extruded prisms along a segment, merged per material
     const buckets = new Map();
     const frame = (a, b) => {
@@ -127,6 +134,9 @@ export default {
         const s = (k + 0.5) * st; if (gates.some((g) => Math.abs(s - g) < 24)) continue;
         box(kDark, f, s, 0.25, 7.5, 8.5, 12.5, 0.4, '#1f2624');                       // ground arch openings
         box(kDark, f, s, 0.25, 34, 7.2, 15, 0.4, '#232b28');                          // main-story windows
+        { const p = at(f, s, 0.25); kArch.add(mat4(p[0], 13.75, p[1], 4.25, 4.25, 0.46, f.ry), '#1f2624'); kArch.add(mat4(p[0], 41.5, p[1], 3.6, 3.6, 0.46, f.ry), '#232b28'); }   // round heads
+        box(kCream, f, s, 0.5, 34, 0.6, 18, 0.7, CREAM); box(kCream, f, s, 0.5, 36, 7.4, 0.6, 0.7, CREAM);   // mullion and transom
+        box(kCream, f, s, 1, 26.2, 9, 0.9, 1.4, CREAM);                                // sill
         if (!low && k % 2 === 0) box(kSlate, f, s, -4, 66, 5.5, 8, 5, '#56705f');     // dormers
       }
       gates.forEach((s) => {                                                         // entrance pavilions
@@ -170,7 +180,7 @@ export default {
       ctx.add(dome, mat('metalRoof', '#6f9a86', { scale: 1.2 }));
       const lan = new THREE.CylinderGeometry(2.6, 2.6, 10, 8); lan.translate(tx, 105, tz); ctx.add(lan, mCream);
       const cap = new THREE.ConeGeometry(3.4, 6, 8); cap.translate(tx, 113, tz); ctx.add(cap, mat('metalRoof', '#6f9a86'));
-      const fin = new THREE.CylinderGeometry(0.3, 0.3, 8, 4); fin.translate(tx, 120, tz); ctx.add(fin, mSteel);
+      const fin = new THREE.CylinderGeometry(0.3, 0.3, 8, 4); fin.translate(tx, 120, tz); ctx.add(fin, mSteelP);
     }
     // plain ballpark name on the Lehigh wing (real facade had the name)
     {
@@ -201,9 +211,9 @@ export default {
       add(new THREE.BoxGeometry(24, 28, 5), ctx.lam('#3f4a42'), 0, 94, -6);                // clock tower
       add(new THREE.CylinderGeometry(8, 8, 1, 20), new THREE.MeshBasicMaterial({ color: '#e4dcc4' }), 0, 96, -3.4).rotation.x = Math.PI / 2;
       add(new THREE.BoxGeometry(28, 3, 6), mCream, 0, 109.5, -6);
-      for (const sx of [-38, 38, -16, 16]) add(new THREE.BoxGeometry(2, 90, 2), mSteel, sx, 42, -9);
-      for (const y of [12, 36, 60]) add(new THREE.BoxGeometry(80, 1.2, 14), mSteel, 0, y, -12);
-      for (const sx of [-38, 38]) { const g = new THREE.BoxGeometry(2, 2, 24); add(g, mSteel, sx, 8, -22); }
+      for (const sx of [-38, 38, -16, 16]) add(new THREE.BoxGeometry(2, 90, 2), mSteelP, sx, 42, -9);
+      for (const y of [12, 36, 60]) add(new THREE.BoxGeometry(80, 1.2, 14), mSteelP, 0, y, -12);
+      for (const sx of [-38, 38]) { const g = new THREE.BoxGeometry(2, 2, 24); add(g, mSteelP, sx, 8, -22); }
     }
     // ---------------- LIGHT TOWERS (1939): two 147 ft freestanding, six on the pavilion roofs
     {
@@ -220,7 +230,7 @@ export default {
         const ry = Math.atan2(-x, -z);
         kSteel.add(mat4(x, h + 7, z, 34, 15, 3, ry + Math.PI), '#4b5650');
         const bx = x + Math.sin(ry) * 2.2, bz = z + Math.cos(ry) * 2.2;
-        kDark.add(mat4(bx, h + 7, bz, 31, 12, 0.5, ry), '#c9c3a0');
+        kLamp.add(mat4(bx, h + 7, bz, 31, 12, 0.6, ry), '#f0e8c0');
       };
       const tp = (t, d) => { const g = Math.round(t * N1); return [bp[g][0] + bn[g][0] * d, bp[g][1] + bn[g][1] * d]; };
       for (const t of [0.2, 0.8]) { const p = tp(t, DA.dEnd(Math.round(t * N1)) - 6); tower(p[0], p[1], 147, 22); }
@@ -236,7 +246,7 @@ export default {
     // ---------------- finish kits and merged prisms
     kits.forEach((k) => {
       if (!k.list.length) return;
-      const im = new THREE.InstancedMesh(unit, k.m, k.list.length);
+      const im = new THREE.InstancedMesh(k.geo || unit, k.m, k.list.length);
       k.list.forEach((mx, i) => { im.setMatrixAt(i, mx); im.setColorAt(i, k.col[i]); });
       im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; G.add(im);
     });
@@ -248,22 +258,24 @@ export default {
     {
       const hash = (a, b) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
       E.ground(2500, { color: '#6d6b66' });
+      E.config({ era: 1970, cars: 0.3 });
       const long = 3200;
       const uC = [-22 - 280 * 5, -22 - 280 * 4, -22 - 280 * 3, -22 - 280 * 2, -22 - 280, -22, 537, 817, 1097, 1377, 1657];
       const vSorted = [-30 - 280 * 5, -30 - 280 * 4, -30 - 280 * 3, -30 - 280 * 2, -30 - 280, -30, 570, 850, 1130, 1410, 1690];
       uC.forEach((u) => E.road([P(u, -long), P(u, long)], u === -22 || u === 537 ? 44 : 36, { sidewalk: 9 }));
-      vSorted.forEach((v) => E.road([P(-long, v), P(long, v)], v === -30 ? 60 : 38, { sidewalk: 9, lanes: v === -30 ? 4 : 2 }));
+      vSorted.forEach((v) => E.road([P(-long, v), P(long, v)], v === -30 ? 60 : 38, { sidewalk: 9, lanes: v === -30 ? 4 : 2, traffic: v === -30 ? 0.12 : 0.04 }));
       // rail corridor (two tracks), diagonal to the grid, ~800 ft east of home plate
       const rail = [[930, -1500], [877, -640], [820, -250], [777, 93], [744, 640], [700, 1400]];
       E.rail(rail, { tracks: 2 });
       E.rail(rail.map(([x, z]) => [x + 48, z + 2]), { tracks: 1 });
       E.area([[657, -393], [824, -393], [811, 0], [657, -6]].map(([x, z]) => [x, z]), 'gravel');
-      E.building([[664, -388], [820, -388], [806, -8], [664, -12]], 62, { color: '#6e4a3c', mat: 'brick', roof: 'flat', seed: 3 });
+      E.building([[664, -388], [820, -388], [806, -8], [664, -12]], 62, { style: 'warehouse', color: '#6e4a3c', roof: 'flat', seed: 3 });
       // lawn and trees south-east of Lehigh Ave
-      E.area([P(60, -62), P(BW, -62), P(BW, -430), P(60, -430)], 'lawn');
+      E.area([P(60, -72), P(BW, -72), P(BW, -430), P(60, -430)], 'lawn');
       if (!low) { E.trees([P(90, -90), P(180, -150), P(260, -110), P(330, -200), P(420, -140), P(150, -260), P(300, -300), P(440, -330), P(220, -380)], { kind: 'deciduous', size: 1.2, seed: 4 }); }
       // street trees and lamps along Lehigh
-      if (!low) E.treeRow([P(20, -50), P(500, -50)], 40, { size: 0.8 });
+      if (!low) E.treeRow([P(20, -76), P(500, -76)], 40, { size: 0.8 });
+      E.lamps([0, 80, 160, 240, 320, 400, 480].map((u) => P(u, -68)), { height: 26 });
       // row houses: two long rows per block cell
       const cells = [];
       for (let i = 0; i < uC.length - 1; i++) for (let j = 0; j < vSorted.length - 1; j++) {
@@ -285,7 +297,7 @@ export default {
         const rows = big ? [[u0, u1]] : near ? [0, 1, 2, 3].map((k) => [u0 + k * (w + 5), u0 + k * (w + 5) + w]) : [[u0, (u0 + u1) / 2 - 4], [(u0 + u1) / 2 + 4, u1]];
         rows.forEach(([a, b], ri) => {
           const h = big ? 52 : (uC[0] !== undefined && u0 === 561 && v0 === -6 && ri === 0) ? 33 : 29 + Math.floor(hash(ci, ri) * 2) * 4;
-          list.push({ poly: [P(a, v0), P(b, v0), P(b, v1), P(a, v1)], height: h, color: big ? '#6b5a4c' : palette[(ci + ri * 3) % palette.length], mat: big ? 'brick' : 'windows', floor: 10, seed: ci * 5 + ri, roof: 'flat' });
+          list.push({ poly: [P(a, v0), P(b, v0), P(b, v1), P(a, v1)], height: h, style: big ? 'warehouse' : 'rowhouse', seed: ci * 5 + ri, roof: 'flat' });
         });
       });
       E.area([P(0, 0), P(BW, 0), P(BW, BL), P(0, BL)], 'sidewalk');
@@ -300,5 +312,10 @@ export default {
     views.tower = { pos: [tp2[0], 55, tp2[1]], look: [tl[0], 62, tl[1]], label: 'Corner Tower' };
     const rp = P(330, 330), rl = P(568, 230);
     views.grandstand = { pos: [rp[0], 46, rp[1]], look: [0, 30, 60], label: 'Grandstand', orbit: true };
+    const sp = P(660, 10), sl = P(572, 230);
+    views.rooftops = { pos: [sp[0], 72, sp[1]], look: [sl[0], 36, sl[1]], label: 'Rooftop Stands', orbit: true };
+    const stp = P(520, -38), stl = P(-20, 10);
+    views.street = { pos: [stp[0], 6, stp[1]], look: [stl[0], 38, stl[1]], label: 'Lehigh Street' };
+    delete views.center;
   },
 };

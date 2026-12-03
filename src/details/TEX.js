@@ -72,6 +72,11 @@
 //    frames), glass (glazing, skylight), metalRoof (fixed roofs and the sloped roof wall), membrane (movable roof panel), concrete
 //    (tracks, plant boxes). Roof panel zones are now 1.6 ft thick boxes (no thin planes that leak sun). Facade plinths reach the ground
 //    (y = -3). The outfield curtain wall and the batter's eye keep their painted textures (no library kind matches them).
+// LEVEL 6: lamp faces (roof panel, fixed-roof strips) use the 'lamp' kind (glow with the park lights, no longer always on); the
+//  neighborhood buildings use styles instead of plain materials (office, hotel, civic, retail, house, warehouse, industrial,
+//  garage); game-day cars in the lots, light traffic on the arterial and the boulevard; phones merge the facade instance lists into
+//  fewer materials and drop arch rings, banners and plant boxes (fewer draw calls); North Arcade and East Street views re-aimed.
+//  Still estimated: all building styles and heights, car fill, traffic. The open-roof layout was not looked at (no tool option).
 const R2 = Math.SQRT1_2;
 const loc = (u, v) => [-v, -u];                                   // compass point -> F-local (x, z)
 const W = (u, v, y = 0) => [R2 * (u - v), y, -R2 * (u + v)];       // world position of compass point (u, v)
@@ -159,6 +164,7 @@ export default {
     const mBrick = ctx.mat('brick', '#8c4f3c'), mCream = ctx.mat('precast', '#e0d3b0'), mGran = ctx.mat('stone', '#554b44'), mTrav = ctx.mat('precast', '#d6c7a0'), mTrav2 = ctx.mat('precast', '#c4b48c');
     const mGlass = ctx.mat('glass', '#3d535f'), mSteel = ctx.mat('steel', '#6a717a'), mStone = ctx.mat('stone', '#b8a07a'), mDark = ctx.mat('steel', '#3c3936');
     const L = { brick: [], cream: [], gran: [], trav: [], trav2: [], glass: [], steel: [], track: [], stone: [], dark: [] };
+    if (low) { L.cream = L.trav2 = L.trav; L.gran = L.dark; }      // phones: fewer materials, fewer draw calls
 
     // ------------------------------------------------------------------ wall frames (local coords)
     // n = outward normal (local x,z); t = (nz, -nx); the origin O is the wall start; s runs along t.
@@ -262,12 +268,12 @@ export default {
       track(RAIL_N, -577, 310, 36); track(RAIL_S, -420, 480, 30);
       for (let u = -577; u < -240; u += 56.25) cols.push(mat4(-RAIL_N + 10, 62, -u, 5, 124, 5), mat4(-RAIL_N - 10, 62, -u, 5, 124, 5));
       for (let u = -420; u < -240; u += 56.25) cols.push(mat4(-RAIL_S, 62, -u, 6, 124, 6));
-      inst(F, unit, ctx.mat('steel', '#7b8087'), cols);
+      inst(F, unit, mSteel, cols);
     }
 
     // fixed roofs (outlines from the sheet). They rise from the facade ledge (104 ft) at about 0.62 ft per ft until they reach
     // the level of the panel track (136 ft west, 142 ft east), then run flat: the upper deck (top 108 ft) must clear the ceiling.
-    const mFix = ctx.mat('metalRoof', '#cfc9b8', { scale: 1.4 }), mFix2 = ctx.mat('metalRoof', '#d7d0bd', { scale: 1.4 });
+    const mFix = ctx.mat('metalRoof', '#cfc9b8', { scale: 1.4 }), mFix2 = low ? mFix : ctx.mat('metalRoof', '#d7d0bd', { scale: 1.4 });
     const Y_INW = 136, Y_INE = 142, RISE = 0.62;
     const roofY = (side, u, v) => Math.min(side === 'W' ? Y_INW : Y_INE, Y_FIX + RISE * Math.max(0, side === 'W' ? u - wo(v) : eo(v) - u));
     const outerU = (side, v) => (side === 'W' ? wo(v) : eo(v)), innerU = (side, v) => (side === 'W' ? pw(Math.max(v, PAN_V0)) : pe(Math.max(v, PAN_V0)));
@@ -301,9 +307,9 @@ export default {
           for (let s = 0; s < l; s += st) { const t = s / l, u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t; rung.push(mat4(-v, roofY('W', u, v) + 1.4, -u, 3, 2.4, 8)); }
         }
       }
-      inst(F, unit, ctx.mat('steel', '#7d7a70'), rung);
+      if (low) L.steel.push(...rung); else inst(F, unit, ctx.mat('steel', '#7d7a70'), rung);
       // rooftop plant boxes seen on the west roof
-      inst(F, unit, ctx.mat('concrete', '#8b877b'), [mat4(-198, roofY('W', -198, 118) + 4, 118, 9, 8, 14), mat4(-25, roofY('W', -25, 70) + 5, 70, 12, 9, 12), mat4(-120, roofY('W', -120, 255) + 4, 255, 10, 7, 12)]);
+      if (!low) inst(F, unit, ctx.mat('concrete', '#8b877b'), [mat4(-198, roofY('W', -198, 118) + 4, 118, 9, 8, 14), mat4(-25, roofY('W', -25, 70) + 5, 70, 12, 9, 12), mat4(-120, roofY('W', -120, 255) + 4, 255, 10, 7, 12)]);
     }
 
     // ------------------------------------------------------------------ the movable roof: one flat panel on the tracks, slides WEST
@@ -339,7 +345,7 @@ export default {
       const step = low ? 40 : 20;
       for (let z = -PLEN / 2 + 9; z < PLEN / 2; z += step) for (const sx of [-1, 1]) lamps.push(mat4(sx * (SPAN / 2 - 4), -3.4, z, 5, 2.4, 11));
       for (let x = -SPAN / 2 + 18; x < SPAN / 2 - 10; x += step * 1.5) for (const sz of [-1, 1]) lamps.push(mat4(x, -3.4, sz * (PLEN / 2 - 4), 11, 2.4, 5));
-      inst(panel, unit, mSteel, steel); inst(panel, unit, ctx.mat('metalRoof', '#b9bcb4'), fascia); inst(panel, unit, basic('#fff1c4'), lamps);
+      inst(panel, unit, mSteel, steel); inst(panel, unit, ctx.mat('metalRoof', '#b9bcb4'), fascia); inst(panel, unit, ctx.mat('lamp', '#fff1c4'), lamps);
     }
     // register the panel with the park so the Open/Close button keeps working (local z: 0 = closed, +PLEN = open to the west)
     {
@@ -356,7 +362,7 @@ export default {
     {
       const lamps = [], step = low ? 40 : 20;
       for (let v = 440; v > -190; v -= step) { lamps.push(mat4(-v, Y_INW - 11, -(pw(v) - 4), 5, 2.4, 11), mat4(-v, Y_INE - 11, -(pe(v) + 4), 5, 2.4, 11)); }
-      inst(F, unit, basic('#fff1c4'), lamps);
+      inst(F, unit, ctx.mat('lamp', '#fff1c4'), lamps);
     }
 
     // ------------------------------------------------------------------ sloped metal roof wall (photos 1 and 3)
@@ -391,8 +397,8 @@ export default {
     inst(F, unit, mBrick, L.brick); inst(F, unit, mCream, L.cream); inst(F, unit, mGran, L.gran);
     inst(F, unit, mTrav, L.trav); inst(F, unit, mTrav2, L.trav2); inst(F, unit, mGlass, L.glass);
     inst(F, unit, mSteel, L.steel); inst(F, unit, ctx.mat('concrete', '#a3a59f'), L.track); inst(F, unit, mStone, L.stone); inst(F, unit, mDark, L.dark);
-    inst(F, new THREE.CircleGeometry(1, low ? 10 : 16, 0, Math.PI), mGlass, arcDisc);
-    inst(F, new THREE.RingGeometry(0.89, 1, low ? 10 : 16, 1, 0, Math.PI), mCream, arcRing);
+    if (!low) { inst(F, new THREE.CircleGeometry(1, 16, 0, Math.PI), mGlass, arcDisc);
+    inst(F, new THREE.RingGeometry(0.89, 1, 16, 1, 0, Math.PI), mCream, arcRing); }
     // (the west parking lot under the parked roof is now part of the surroundings block below)
 
     // ------------------------------------------------------------------ batter's eye: 120 x 40 ft, vertical dark green
@@ -483,7 +489,7 @@ export default {
       ctx.add(sweepSolid(p, n, () => [[1.2, 0], [1.2, 22], [12, 22], [12, 38], [26, 38], [26, 52], [40, 52], [40, 0]],
         [MAT.FACADE, MAT.CREAM, MAT.FACADE, MAT.CREAM, MAT.FACADE, MAT.SHADE, MAT.FACADE, -1], MAT.FACADE), M);
       // banners hang from the roof truss near center field (photo 7): plain colour panels on short arms
-      {
+      if (!low) {
         const cols = ['#2f4b7c', '#e0d3b0', '#9b4a36'], fl = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), 3);
         [3.2, 6.9, 10.6].forEach((deg, i) => {
           const q = tools.wallAt(deg, 30, 138);
@@ -494,7 +500,7 @@ export default {
       }
       // foul poles: about 75 ft above the field (photos 4 and 7), the generic ones are 60 ft
       for (const pl of parts.poles) { pl.scale.y = 1.25; pl.position.y = 37.5; }
-      inst(G, unit, ctx.mat('steel', '#4a4f55'), steelB); inst(G, unit, ctx.mat('steel', '#33383d'), frameB);
+      if (low) { inst(G, unit, mDark, steelB.concat(frameB)); } else { inst(G, unit, ctx.mat('steel', '#4a4f55'), steelB); inst(G, unit, ctx.mat('steel', '#33383d'), frameB); }
     }
 
     // ------------------------------------------------------------------ outfield curtain wall (photos 6-8)
@@ -526,6 +532,7 @@ export default {
       const ribbonPoly = (pts, w) => { const L = [], R = [], n = pts.length; pts.forEach((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)]; let dx = b[0] - a[0], dz = b[1] - a[1]; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; L.push([p[0] - dz * w / 2, p[1] + dx * w / 2]); R.push([p[0] + dz * w / 2, p[1] - dx * w / 2]); }); return L.concat(R.reverse()); };
       const scatter = (poly, n, avoid = []) => { const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), out = []; for (let k = 0; k < n * 40 && out.length < n; k++) { const p = [x0 + rnd() * (x1 - x0), z0 + rnd() * (z1 - z0)]; if (pip(p, poly) && !avoid.some((a) => pip(p, a))) out.push(p); } return out; };
       E.ground(2500, { color: '#8e8b80' });
+      E.config({ era: 2026, cars: 0.55, traffic: 0.12 });
 
       // --- lawns and woods (flat colour areas under everything else)
       const lawnCreek = [[-1350, -300], [-950, -260], [-700, -150], [-500, 0], [-440, 250], [-300, 520], [-420, 760], [-640, 960], [-940, 1010], [-1120, 700], [-1260, 300], [-1340, 0]];
@@ -565,8 +572,8 @@ export default {
       const wRoad = [[-1960, 120], [-1780, 170], [-1600, 330], [-1380, 560], [-1220, 800], [-1000, 1050], [-860, 1220], [-800, 1480], [-740, 1760]];
       const sRoadA = [[-830, 1190], [-700, 1060], [-620, 960]], sRoadB = [[-250, 640], [-120, 520], [0, 420], [200, 240], [400, 160], [700, 100], [740, 100]];
       const northRd = [[40, -1600], [200, -1740], [380, -1850], [520, -1900], [900, -1850]];
-      E.road(arterial, 72, { sidewalk: 12, lanes: 6, y: -2 });
-      E.road(diag, 66, { sidewalk: 12, lanes: 6, y: -2 });
+      E.road(arterial, 72, { sidewalk: 12, lanes: 6, y: -2, traffic: 0.2 });
+      E.road(diag, 66, { sidewalk: 12, lanes: 6, y: -2, traffic: 0.15 });
       E.road(diagW, 66, { sidewalk: 12, lanes: 6, y: -2 });
       E.road(wRoad, 60, { sidewalk: 10, lanes: 4, y: -2 });
       E.road(northRd, 48, { sidewalk: 10, lanes: 4, y: -2 });
@@ -590,32 +597,32 @@ export default {
       E.area(rect(-620, -1560, 360, 170, 33), 'lawn', { y: -2.2, color: '#5d7a4b', stripes: false });
       add(rect(-460, -1690, 360, 90, 33), 58, { mat: 'precast', color: '#a9a291', roof: 'flat' });
       add(rect(-790, -1380, 340, 100, 33), 62, { mat: 'precast', color: '#a39c8c', roof: 'flat' });
-      add([[-840, -1230], [-690, -1164], [-500, -1180], [-460, -1210], [-560, -1080], [-630, -1040], [-730, -1110]], 105, { mat: 'windows', color: '#7f8d90', floor: 14 });
+      add([[-840, -1230], [-690, -1164], [-500, -1180], [-460, -1210], [-560, -1080], [-630, -1040], [-730, -1110]], 105, { style: 'office', color: '#8a9a9c' });
       // Texas Live! block, the hotel tower and the convention hall
-      add([[-1030, -1130], [-970, -1160], [-720, -860], [-770, -800]], 170, { mat: 'windows', color: '#8d9da1', floor: 11 });
-      add([[-1260, -900], [-1050, -970], [-940, -760], [-1130, -620]], 80, { mat: 'precast', color: '#c3bdae' });
-      add([[-1500, -720], [-1300, -810], [-1160, -600], [-1380, -460], [-1500, -500]], 56, { mat: 'precast', color: '#9fa5a4' });
-      add([[-810, -600], [-650, -700], [-520, -620], [-500, -500], [-660, -430], [-760, -460]], 72, { mat: 'windows', color: '#b9ad94', base: { mat: 'brick', height: 20, color: '#8c5a46' } });
-      add([[-580, -420], [-460, -470], [-400, -360], [-500, -320]], 88, { mat: 'windows', color: '#aab0a8' });
-      add([[-1240, -390], [-1020, -460], [-840, -330], [-1120, -260]], 38, { mat: 'precast', color: '#d3c9b0' });
-      add(rect(-1060, 900, 150, 48, -45), 20, { mat: 'stucco', color: '#c89a72' });                    // orange-roofed building by the west lot
+      add([[-1030, -1130], [-970, -1160], [-720, -860], [-770, -800]], 170, { style: 'hotel', color: '#b4aa94' });
+      add([[-1260, -900], [-1050, -970], [-940, -760], [-1130, -620]], 80, { style: 'retail', color: '#c3bdae' });
+      add([[-1500, -720], [-1300, -810], [-1160, -600], [-1380, -460], [-1500, -500]], 56, { style: 'civic', color: '#b7b09c' });
+      add([[-810, -600], [-650, -700], [-520, -620], [-500, -500], [-660, -430], [-760, -460]], 72, { style: 'hotel', color: '#9a6a52' });
+      add([[-580, -420], [-460, -470], [-400, -360], [-500, -320]], 88, { style: 'office', color: '#a7b0b0' });
+      add([[-1240, -390], [-1020, -460], [-840, -330], [-1120, -260]], 38, { style: 'retail', color: '#d3c9b0' });
+      add(rect(-1060, 900, 150, 48, -45), 20, { style: 'retail', color: '#c89a72' });                    // orange-roofed building by the west lot
       // east side: offices, houses, warehouses
-      add([[650, -910], [950, -980], [956, -860], [670, -820]], 36, { mat: 'stucco', color: '#b9b09a', roof: 'flat' });
-      add([[1010, -1056], [1124, -1040], [1070, -790], [710, -680], [690, -750], [990, -830], [1016, -960]], 38, { mat: 'stucco', color: '#b6ad98', roof: 'flat' });
-      for (const [x, z] of [[610, -1160], [760, -1190], [880, -1256], [1016, -1324]]) add(rect(x, z, 70, 70, 20), 26, { mat: 'brick', color: '#8c6a50', roof: 'hip', roofColor: '#6d5546', roofMat: 'tile', pitch: 0.5 });
-      add(rect(1140, -1160, 80, 50, 20), 18, { mat: 'stucco', color: '#c0b59b', roof: 'hip', roofColor: '#6d7a64', roofMat: 'tile' });
-      add([[920, -1800], [1000, -1804], [1100, -1440], [1020, -1416]], 22, { mat: 'stucco', color: '#c6bda7' });
-      add([[1160, -1840], [1220, -1844], [1300, -1590], [1240, -1570]], 22, { mat: 'stucco', color: '#c6bda7' });
-      add([[1290, -1460], [1420, -1570], [1490, -1510], [1340, -1390]], 22, { mat: 'stucco', color: '#c6bda7' });
-      add([[1136, -1400], [1240, -1456], [1324, -1320], [1240, -1276]], 22, { mat: 'stucco', color: '#c6bda7' });
-      add([[240, -1850], [350, -1890], [380, -1830], [280, -1800]], 60, { mat: 'windows', color: '#8f9aa0', roof: 'hip', roofColor: '#5f6f7c', roofMat: 'metalRoof', pitch: 0.35 });
-      add([[920, -150], [1170, -150], [1170, 0], [920, 0]], 32, { mat: 'concrete', color: '#cfcab9' });
-      add([[1296, -24], [1520, -224], [1584, -180], [1370, 60]], 34, { mat: 'metalRoof', color: '#aab1ac', roof: 'flat' });
-      add([[1344, 230], [1576, -4], [1636, 40], [1630, 110], [1420, 310]], 34, { mat: 'metalRoof', color: '#a7aeaa', roof: 'flat' });
-      add([[1330, -520], [1460, -570], [1520, -490], [1440, -390]], 30, { mat: 'concrete', color: '#cdc8b8' });
-      add([[1206, -744], [1256, -744], [1260, -610], [1216, -610]], 16, { mat: 'concrete', color: '#d2cdbd' });
-      add([[1480, -740], [1550, -740], [1550, -670], [1480, -670]], 16, { mat: 'concrete', color: '#d2cdbd' });
-      add([[1240, -1000], [1480, -1000], [1420, -850], [1270, -880]], 30, { mat: 'concrete', color: '#c9bf9f' });
+      add([[650, -910], [950, -980], [956, -860], [670, -820]], 36, { style: 'retail', color: '#b9b09a' });
+      add([[1010, -1056], [1124, -1040], [1070, -790], [710, -680], [690, -750], [990, -830], [1016, -960]], 38, { style: 'retail', color: '#b6ad98' });
+      for (const [x, z] of [[610, -1160], [760, -1190], [880, -1256], [1016, -1324]]) add(rect(x, z, 70, 70, 20), 24, { style: 'house' });
+      add(rect(1140, -1160, 80, 50, 20), 18, { style: 'house' });
+      add([[920, -1800], [1000, -1804], [1100, -1440], [1020, -1416]], 22, { style: 'warehouse' });
+      add([[1160, -1840], [1220, -1844], [1300, -1590], [1240, -1570]], 22, { style: 'warehouse' });
+      add([[1290, -1460], [1420, -1570], [1490, -1510], [1340, -1390]], 22, { style: 'warehouse' });
+      add([[1136, -1400], [1240, -1456], [1324, -1320], [1240, -1276]], 22, { style: 'warehouse' });
+      add([[240, -1850], [350, -1890], [380, -1830], [280, -1800]], 60, { style: 'hotel', color: '#8f8a7c' });
+      add([[920, -150], [1170, -150], [1170, 0], [920, 0]], 32, { style: 'garage' });
+      add([[1296, -24], [1520, -224], [1584, -180], [1370, 60]], 34, { style: 'industrial' });
+      add([[1344, 230], [1576, -4], [1636, 40], [1630, 110], [1420, 310]], 34, { style: 'industrial' });
+      add([[1330, -520], [1460, -570], [1520, -490], [1440, -390]], 30, { style: 'warehouse' });
+      add([[1206, -744], [1256, -744], [1260, -610], [1216, -610]], 16, { style: 'retail' });
+      add([[1480, -740], [1550, -740], [1550, -670], [1480, -670]], 16, { style: 'retail' });
+      add([[1240, -1000], [1480, -1000], [1420, -850], [1270, -880]], 30, { style: 'warehouse' });
       E.buildings(low ? B.filter((b) => b.height >= 36 || (b.roof === 'hip' ? false : b.poly.length > 4)) : B);   // phones: the larger buildings only
 
       // --- trees: woods, the creek park, street rows
@@ -633,7 +640,8 @@ export default {
 
     // ------------------------------------------------------------------ extra camera stops
     const [gx, , gz] = W(150, 760), [glx, , glz] = W(150, 500);
-    views.gate = { pos: [gx, 42, gz], look: [glx, 56, glz], label: 'North Arcade' };
+    const [gx2, , gz2] = W(150, 830);
+    views.gate = { pos: [gx2, 22, gz2], look: [glx, 85, glz], label: 'North Arcade' };
     const [rx, , rz] = W(640, -330);
     views.roof = { pos: [rx, 360, rz], look: [0, 0, -190], orbit: true, label: 'Roof & Tracks' };
     views.aerial.pos = [dims.maxR * 0.85, dims.maxR * 1.0, 330]; views.aerial.dir = undefined;
@@ -641,7 +649,7 @@ export default {
     const rfb = tools.wallAt(31, 58, 117);
     // level 5: wider neighborhood view from the south-west (creek, boulevard, Texas Live! block, the old ballpark) and a street-level stop
     views.district.pos = [-1250, 1250, 1750]; views.district.look = [-80, 0, -420]; views.district.orbit = true;
-    views.street = { pos: [650, 16, 40], look: [60, 70, -120], label: 'East Street' };
+    views.street = { pos: [716, 8, -60], look: [60, 95, -150], label: 'East Street' };
     views.under = { pos: [up.x, up.y, up.z], look: [rfb.x, 100, rfb.z], label: 'Under the Roof' };
   },
 };

@@ -20,6 +20,13 @@ Other plates: Miami 5.49 and San Francisco 4.99 use the dark ink; the rest use t
 - Home Screen app: manifest, icons (SVG, 180, 192, 512), theme color, service worker (page and the two shared files cached, works offline).
 - Shared library: tokens.css and shell.js are loaded with literal fallbacks and guarded calls; resume and hub link wired.
 
+## Time and light control (3D view)
+- "Time & Light" button under "Back to the map" (aria-expanded, aria-controls) opens a small panel: the sun in words ("Sun 18° up, west-northwest" or "Sun is down"), a date select (Opening Day, the longest day, July 4, late September, the World Series, "Other date…" with a date field), a time slider (5-minute steps; clock label and aria-valuetext with the sun), quick buttons Day game (1:05 pm), Night game (7:05 pm), Now (the present date and time at the park), Play the day (hidden and stopped under reduced motion), and the lights mode Auto / On / Off (aria-pressed).
+- Open by default on iPads and computers; closed by default on phones (the phone layout of up to 900 px and short landscape). On phones the panel sits above the park bar at full width; in short landscape it sits at the top right beside the button.
+- A round north arrow beside the button turns with the camera.
+- Same inks, paper, fonts, borders and focus ring as the view buttons; 12 px minimum text; 44 px targets on touch. Arrow keys on the slider no longer move the walking camera (the 3D key handler ignores form fields).
+- URL state: `t=M-D-H` (local time at the park, only when not the default July 4, 5:00 pm) and `lt=on|off|auto` (only when not the park's default), together with `v=3d`. The saved state does not keep the time: each park opens on July 4, 5:00 pm.
+
 ## What remains
 - Low items from the audit are not done.
 - Walking in 3D needs W A S D; there is no touch control yet.

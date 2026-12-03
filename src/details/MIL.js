@@ -41,6 +41,9 @@
 //  hangers, column positions and angles, gate positions and bay rhythm, terrace tier depth curves and the exact upper deck height behind home
 //  (about 109 ft), upper-deck rim along the foul lines, right-field board position along the arc and its height (104 ft), clock tower height,
 //  facade colors, exact tower spacing (photo 7 gives 144-152 ft), the home-side glass lean.
+// LEVEL 6: own box cars removed (shared stall cars, game-day fill 0.5-0.7 near the park, 2026 era); lamp banks use the lamp kind (glow at night);
+//  clock faces no longer unlit; neighbourhood buildings use styles (house, civic, industrial, warehouse, apartment) in place of plain mats;
+//  views: centre and mound dropped (mostly grass), Interstate street view added. Still estimated: I-94 view position, car fill shares, roof closed not rendered.
 // LEVEL 5 (surroundings and real materials; the shared sun, shadows and ctx.mat library):
 //  A SURROUNDINGS (everything in ctx.parts.surroundings, drawn with ctx.tools.env). Traced from wide_plain.png (wide mosaic, 1.64 ft/px, registered
 //    to the module's plan: the roof stacks, the mound and the old-stadium-site diamond line up in the overlay checks). Measured by tracing crops with a
@@ -182,7 +185,7 @@ export default {
     const M5 = ctx.mat;
     const mBrick = M5('brick', BRICK), mCream = M5('precast', CREAM), mStone = M5('stone', '#a69a82'), mSteel = M5('steel', STEEL);
     const mGlass = M5('glass', '#3f5a5c', { opacity: 0.72 });            // green curtain glass: dark, slightly see-through
-    const mDark = basic(DARK), mCopper = M5('metalRoof', COPPER, { scale: 0.6 }), mBrick2 = M5('brick', BRICK2);
+    const mDark = M5('steel', DARK), mCopper = M5('metalRoof', COPPER, { scale: 0.6 }), mBrick2 = M5('brick', BRICK2);
 
     // ---- remove generic parts that are replaced
     ctx.remove(parts.lights); ctx.remove(parts.scoreboard);
@@ -341,7 +344,7 @@ export default {
       }
       const mk = (geo, mat, list) => { const m = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((mx, i) => m.setMatrixAt(i, mx)); m.instanceMatrix.needsUpdate = true; G.add(m); return m; };
       mk(bx(), M5('steel', '#404946'), frames);
-      mk(new THREE.PlaneGeometry(1, 1), basic('#f4ecc8'), lamps.map((mx) => mx));
+      mk(new THREE.PlaneGeometry(1, 1), M5('lamp', '#f4ecc8'), lamps.map((mx) => mx));
     }
 
     // =============================================================================================
@@ -653,15 +656,16 @@ export default {
         ...SW([[650, 110], [555, 330], [515, 440], [520, 520], [560, 560], [545, 650], [520, 720], [535, 790], [600, 830]]),
         [-725, 1125], [-640, 1250], [-500, 1280], [-310, 1345], [0, 1457], [300, 1465], [600, 1435], [750, 1395], [850, 1370], [920, 1335], [957, 1285], [970, 1200], [964, 1075], [932, 955], [895, 810], [845, 735], [755, 690], [640, 642], [527, 592], [450, 505], [385, 310],
         ...[...HULL].reverse().slice(0, 8), [-478, -178], [-600, -60], [-690, 110]];
-      E.area(LOT_ALL, 'parking', { y: Y_LOT, color: '#bdb6a2', stripes: false });
+      E.config({ era: 2026, cars: 0.3, maxCars: 3000 });
+      E.area(LOT_ALL, 'parking', { y: Y_LOT, color: '#bdb6a2', stripes: false, cars: 0.5 });
       const LOT_A = [[-112, -665], [145, -668], [147, -540], [-112, -538]], LOT_B = [[175, -665], [275, -640], [275, -545], [178, -545]], LOT_C = [[400, -540], [485, -505], [490, -405], [420, -395]];
       const LOT_NE = NE([[300, 450], [420, 400], [500, 450], [520, 540], [450, 600], [350, 610], [310, 560]]);
       const LOT_WC = TW([[0, 420], [120, 230], [250, 150], [330, 230], [240, 430], [120, 600], [0, 640]]);
-      for (const l of [LOT_A, LOT_B, LOT_C, LOT_NE, LOT_WC]) E.area(l, 'parking', { y: Y_LOT, color: '#8f8c82' });
-      E.area(NW([[240, 830], [235, 745], [540, 520], [700, 430], [800, 430], [860, 480], [905, 570], [905, 640], [760, 775], [680, 860], [615, 950], [585, 1050], [420, 945]]), 'parking', { y: Y_LOT, color: '#bdb6a2', stripes: false });
-      E.area(NW([[700, 270], [870, 170], [975, 300], [880, 360], [720, 300]]), 'parking', { y: Y_LOT, color: '#b0a996', stripes: false });
-      E.area([[-337, -1000], [-196, -1075], [-33, -917], [-60, -870], [-250, -808], [-300, -840]], 'parking', { y: Y_LOT, color: '#b3ac99', stripes: false });
-      E.area([[-1500, -1500], [-1130, -1500], [-1000, -1370], [-960, -1337], [-960, -1250], [-1010, -1230], [-1130, -1100], [-1260, -940], [-1370, -830], [-1500, -720]], 'parking', { y: Y_LOT, color: '#b6ae9a', stripes: false });
+      for (const [l, c] of [[LOT_A, 0.7], [LOT_B, 0.65], [LOT_C, 0.6], [LOT_NE, 0.45], [LOT_WC, 0.2]]) E.area(l, 'parking', { y: Y_LOT, color: '#8f8c82', cars: c });
+      E.area(NW([[240, 830], [235, 745], [540, 520], [700, 430], [800, 430], [860, 480], [905, 570], [905, 640], [760, 775], [680, 860], [615, 950], [585, 1050], [420, 945]]), 'parking', { y: Y_LOT, color: '#bdb6a2', stripes: false, cars: 0.2 });
+      E.area(NW([[700, 270], [870, 170], [975, 300], [880, 360], [720, 300]]), 'parking', { y: Y_LOT, color: '#b0a996', stripes: false, cars: 0.15 });
+      E.area([[-337, -1000], [-196, -1075], [-33, -917], [-60, -870], [-250, -808], [-300, -840]], 'parking', { y: Y_LOT, color: '#b3ac99', stripes: false, cars: 0.3 });
+      E.area([[-1500, -1500], [-1130, -1500], [-1000, -1370], [-960, -1337], [-960, -1250], [-1010, -1230], [-1130, -1100], [-1260, -940], [-1370, -830], [-1500, -720]], 'parking', { y: Y_LOT, color: '#b6ae9a', stripes: false, cars: 0.1 });
       E.area(TW([[240, 590], [400, 330], [560, 300], [700, 480], [760, 620], [700, 760], [600, 850], [500, 970], [300, 950], [230, 780]]), 'gravel', { y: Y_LOT + 0.05, color: '#8d8470' });
       E.area(TW([[0, 780], [200, 800], [290, 980], [180, 1130], [0, 1200]]), 'gravel', { y: Y_LOT + 0.05, color: '#8a7f6a' });
       // grass dividers inside the lots (traced strips)
@@ -682,10 +686,10 @@ export default {
         E.area([P(18, 18), P(82, 18), P(82, 82), P(18, 82)], 'lawn', { y: Y_LOT + 0.28, color: '#6a8350' });
         E.area(ribbon([P(215, -10), ...Array.from({ length: 19 }, (_, k) => { const t = (k / 18) * Math.PI / 2; return P(215 * Math.cos(t), 215 * Math.sin(t)); }), P(-10, 215)], 8), 'gravel', { y: Y_LOT + 0.16, color: '#9a8466' });
         E.buildings([
-          { poly: TS([[610, 495], [650, 495], [655, 570], [615, 575]]), height: 20, mat: 'stucco', color: '#c8bda6', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
-          { poly: TS([[645, 235], [690, 235], [690, 290], [645, 290]]), height: 14, mat: 'stucco', color: '#c4bca6', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
-          { poly: TS([[365, 420], [425, 440], [420, 462], [362, 445]]), height: 11, mat: 'stucco', color: '#bdb6a0', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
-          { poly: TS([[655, 380], [690, 375], [695, 480], [660, 485]]), height: 30, mat: 'precast', color: '#b4b0a2', roofColor: '#8a8d86' },
+          { poly: TS([[610, 495], [650, 495], [655, 570], [615, 575]]), height: 20, style: 'house', color: '#c8bda6', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
+          { poly: TS([[645, 235], [690, 235], [690, 290], [645, 290]]), height: 14, style: 'house', color: '#c4bca6', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
+          { poly: TS([[365, 420], [425, 440], [420, 462], [362, 445]]), height: 11, style: 'house', color: '#bdb6a0', roof: 'gable', roofMat: 'metalRoof', roofColor: '#6c8a78', pitch: 0.2 },
+          { poly: TS([[655, 380], [690, 375], [695, 480], [660, 485]]), height: 30, style: 'industrial', color: '#b4b0a2', roofColor: '#8a8d86' },
         ]);
         E.trees(TS([[395, 215], [420, 235], [370, 245], [440, 100], [700, 40], [650, 20], [560, 140], [520, 20], [420, 60], [410, 480], [350, 500], [330, 480], [320, 625], [380, 640], [700, 540], [715, 520]]), { size: 34, seed: 31 });
       }
@@ -717,24 +721,24 @@ export default {
       const B = [];
       const bl = (poly, h, o = {}) => B.push({ poly, height: h, ...o });
       const MR = { roofMat: 'metalRoof', roofColor: '#6b7a73' };
-      bl(TNW([[785, 650], [850, 605], [890, 650], [830, 700]]), 24, { mat: 'brick', color: '#a8795e', roof: 'hip', roofMat: 'metalRoof', roofColor: '#79a090', pitch: 0.55 });     // pump house, copper roof
-      bl(TNW([[880, 610], [950, 585], [995, 640], [930, 690]]), 17, { mat: 'precast', color: '#b0aea2', roofColor: '#8f918a' });
-      for (const [cx, cz] of [[165, 815], [228, 757], [360, 622], [425, 562], [558, 425], [826, 153], [880, 98]]) bl(rect(-1500 + cx / 1.2, -1500 + cz / 1.2, 56, 40, -38), 14, { mat: 'precast', color: '#b3b0a3', roofColor: '#6f7774' });   // river-bank sheds
-      bl(rect(-198, -1354, 82, 62, -25), 22, { mat: 'stucco', color: '#bcb29a', roof: 'hip', roofMat: 'metalRoof', roofColor: '#52695c', pitch: 0.5 });
-      bl([[146, -571], [166, -571], [166, -533], [146, -533]], 10, { mat: 'precast', color: '#b6b0a0' });
-      bl(rect(23, -1707, 110, 90, 0), 18, { mat: 'precast', color: '#b5b1a3', roofColor: '#586b60' });
+      bl(TNW([[785, 650], [850, 605], [890, 650], [830, 700]]), 24, { style: 'civic', color: '#a8795e', roof: 'hip', roofMat: 'metalRoof', roofColor: '#79a090', pitch: 0.55 });     // pump house, copper roof
+      bl(TNW([[880, 610], [950, 585], [995, 640], [930, 690]]), 17, { style: 'industrial', color: '#b0aea2', roofColor: '#8f918a' });
+      for (const [cx, cz] of [[165, 815], [228, 757], [360, 622], [425, 562], [558, 425], [826, 153], [880, 98]]) bl(rect(-1500 + cx / 1.2, -1500 + cz / 1.2, 56, 40, -38), 14, { style: 'industrial', color: '#b3b0a3', roofColor: '#6f7774' });   // river-bank sheds
+      bl(rect(-198, -1354, 82, 62, -25), 22, { style: 'civic', color: '#bcb29a', roof: 'hip', roofMat: 'metalRoof', roofColor: '#52695c', pitch: 0.5 });
+      bl([[146, -571], [166, -571], [166, -533], [146, -533]], 10, { style: 'industrial', color: '#b6b0a0' });
+      bl(rect(23, -1707, 110, 90, 0), 18, { style: 'warehouse', color: '#b5b1a3', roofColor: '#586b60' });
       bl(rect(965, -537, 92, 48, 8), 21, { mat: 'steel', color: '#8b9693', roof: 'gable', roofMat: 'metalRoof', roofColor: '#818d8d', pitch: 0.3 });     // arched shed in the yard
-      bl(TE([[540, 420], [595, 395], [680, 490], [648, 525]]), 17, { mat: 'precast', color: '#b7b2a3', roofColor: '#6e716a' });
-      bl(TE([[595, 600], [685, 605], [655, 755], [578, 735]]), 17, { mat: 'precast', color: '#b7b2a3', roofColor: '#6e716a' });
-      bl(rect(1203, -392, 70, 30, 30), 14, { mat: 'stucco', color: '#c0b59c', roof: 'gable', roofMat: 'metalRoof', roofColor: '#7b6a58', pitch: 0.35 });
-      bl(TE([[845, 330], [890, 285], [965, 380], [915, 420]]), 52, { mat: 'brick', color: '#a9826a', roofColor: '#bdb4a2' });           // hospital block, about 4 floors
-      bl(TE([[915, 430], [985, 385], [1055, 500], [980, 540]]), 40, { mat: 'brick', color: '#a07c64', roof: 'hip', roofMat: 'metalRoof', roofColor: '#657a66', pitch: 0.45 });
+      bl(TE([[540, 420], [595, 395], [680, 490], [648, 525]]), 17, { style: 'warehouse', color: '#b7b2a3', roofColor: '#6e716a' });
+      bl(TE([[595, 600], [685, 605], [655, 755], [578, 735]]), 17, { style: 'warehouse', color: '#b7b2a3', roofColor: '#6e716a' });
+      bl(rect(1203, -392, 70, 30, 30), 14, { style: 'house', color: '#c0b59c', roof: 'gable', roofMat: 'metalRoof', roofColor: '#7b6a58', pitch: 0.35 });
+      bl(TE([[845, 330], [890, 285], [965, 380], [915, 420]]), 52, { style: 'apartment', color: '#a9826a', roofColor: '#bdb4a2' });           // hospital block, about 4 floors
+      bl(TE([[915, 430], [985, 385], [1055, 500], [980, 540]]), 40, { style: 'civic', color: '#a07c64', roof: 'hip', roofMat: 'metalRoof', roofColor: '#657a66', pitch: 0.45 });
       for (const [cx, cz, len, wid, ang, h] of [[1475, 187, 100, 70, 35, 56], [1362, 362, 120, 55, 35, 56], [1350, 475, 110, 50, 35, 56], [1437, 375, 100, 70, 35, 56], [1437, 550, 90, 60, 35, 50], [1392, 400, 60, 40, 35, 56]])
-        bl(rect(cx, cz, len, wid, ang), h, { mat: 'brick', color: '#a58a72', roof: 'hip', roofMat: 'metalRoof', roofColor: '#69776a', pitch: 0.5 });   // veterans' home cluster, about 4-5 floors
+        bl(rect(cx, cz, len, wid, ang), h, { style: 'apartment', color: '#a58a72', roof: 'hip', roofMat: 'metalRoof', roofColor: '#69776a', pitch: 0.5 });   // veterans' home cluster, about 4-5 floors
       for (const [cx, cz, len, wid, h] of [[1653, 268, 60, 40, 44], [1752, 356, 50, 40, 44], [1774, 101, 90, 60, 52], [1587, 483, 70, 40, 44], [1698, 540, 60, 45, 44], [1786, 664, 50, 40, 40], [1608, 741, 50, 40, 40], [1860, 420, 40, 30, 36]])
-        bl(rect(cx, cz, len, wid, 40), h, { mat: 'brick', color: '#a58a72', roof: 'hip', roofMat: 'metalRoof', roofColor: '#6b786b', pitch: 0.5 });
-      bl(rect(1230, 1160, 44, 36, 10), 22, { mat: 'stucco', color: '#c3b79e', roof: 'gable', roofMat: 'tile', roofColor: '#7c5e4b' });
-      bl(rect(1215, 1290, 40, 34, 10), 22, { mat: 'stucco', color: '#c3b79e', roof: 'gable', roofMat: 'tile', roofColor: '#7c5e4b' });
+        bl(rect(cx, cz, len, wid, 40), h, { style: 'apartment', color: '#a58a72', roof: 'hip', roofMat: 'metalRoof', roofColor: '#6b786b', pitch: 0.5 });
+      bl(rect(1230, 1160, 44, 36, 10), 22, { style: 'house', color: '#c3b79e', roof: 'gable', roofMat: 'tile', roofColor: '#7c5e4b' });
+      bl(rect(1215, 1290, 40, 34, 10), 22, { style: 'house', color: '#c3b79e', roof: 'gable', roofMat: 'tile', roofColor: '#7c5e4b' });
       E.buildings(B);
       parts.surroundings.userData.nBuildings = B.length;
       // ---- trees: hill woods (dense), parkland (sparse), lots and verges
@@ -743,7 +747,7 @@ export default {
       const P2 = px(500 - 640 * 2.2163, -500 - 400 * 2.2163, 2.2163), P4 = px(700 - 640 * 2.2163, 700 - 400 * 2.2163, 2.2163);   // traced on 1700 ft plan views (2.216 ft/px)
       road(P4([[1000, 80], [960, 170], [930, 250], [895, 300], [905, 340], [960, 365], [990, 420], [960, 470], [930, 520], [910, 620], [880, 700]]), 20, { lanes: 2, sidewalk: 3 });   // campus loop road
       road(P2([[665, 470], [760, 465], [830, 445], [890, 440], [940, 470], [965, 540], [1000, 590], [1080, 625], [1210, 610], [1280, 570]]), 20, { lanes: 2, sidewalk: 3 });      // service road past the yard
-      E.area(P4([[810, 420], [850, 395], [925, 430], [945, 470], [900, 480], [830, 470]]), 'parking', { y: Y_LOT, color: '#a09a8a', stripes: false });
+      E.area(P4([[810, 420], [850, 395], [925, 430], [945, 470], [900, 480], [830, 470]]), 'parking', { y: Y_LOT, color: '#a09a8a', stripes: false, cars: 0.5 });
       const circ = (b) => { const c = b.poly.reduce((a, q) => [a[0] + q[0] / b.poly.length, a[1] + q[1] / b.poly.length], [0, 0]), r = Math.max(...b.poly.map((q) => Math.hypot(q[0] - c[0], q[1] - c[1]))) + 22; return Array.from({ length: 10 }, (_, k) => [c[0] + r * Math.cos(k * 0.628), c[1] + r * Math.sin(k * 0.628)]); };
       const keep = [...B.map(circ), ribbon(sm(RING, 30), 34), YARD];
       E.trees(scatter(WOODS, 31, 41, keep), { size: 52, seed: 42 });
@@ -763,28 +767,9 @@ export default {
       }
       E.rail([[-1969, -411], [-1956, -234], [-1935, 32], [-1900, 200]], { tracks: 2 });
       const LOT_W2 = [[-640, 190], [-480, 230], [-330, 330], [-320, 400], [-480, 420], [-640, 330]];
-      E.area(LOT_W2, 'parking', { y: Y_LOT + 0.04, color: '#8f8c82' });
+      E.area(LOT_W2, 'parking', { y: Y_LOT + 0.04, color: '#8f8c82', stripes: false, cars: 0 });
       E.lamps(scatter(LOT_ALL, 210, 61, [ring0]).filter(([x, z]) => Math.hypot(x, z) > 560), { height: 38, seed: 9 });
 
-      // ---- cars on the north lots (instanced, not on phones)
-      if (!low) {
-        const R = rnd(77), mats = [], cols = [], tmp = new THREE.Object3D(), tc = new THREE.Color(), PAL = ['#4c5560', '#8a8f93', '#b6b2a6', '#6d3b36', '#2f3e52', '#c9c4b4', '#3d4a3f', '#5a5750'];
-        for (const [lot, occ] of [[LOT_A, 0.7], [LOT_B, 0.65], [LOT_C, 0.6], [LOT_NE, 0.55], [LOT_WC, 0.5], [LOT_W2, 0.5]]) {
-          let best = 0, ux = 1, uz = 0;
-          for (let i = 0; i < lot.length; i++) { const a = lot[i], b = lot[(i + 1) % lot.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L > best) { best = L; ux = (b[0] - a[0]) / L; uz = (b[1] - a[1]) / L; } }
-          const vx = -uz, vz = ux; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
-          for (const [x, z] of lot) { const u = x * ux + z * uz, v = x * vx + z * vz; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
-          for (let vb = v0 + 6; vb + 60 <= v1 + 1; vb += 60) for (const vc of [vb + 9, vb + 51]) for (let u = u0 + 10.5; u <= u1 - 6; u += 9) {
-            const x = u * ux + vc * vx, z = u * uz + vc * vz; if (R() > occ || !ins(lot, x, z) || !ins(lot, x + vx * 8, z + vz * 8) || !ins(lot, x - vx * 8, z - vz * 8)) continue;
-            tmp.position.set(x, -2.3 + 2.2, z); tmp.rotation.set(0, Math.atan2(vx, vz), 0); tmp.scale.set(6.2, 4.4, 14.5); tmp.updateMatrix(); mats.push(tmp.matrix.clone()); cols.push(PAL[Math.floor(R() * PAL.length)]);
-          }
-        }
-        if (mats.length) {
-          const im = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), M5('steel', '#ffffff'), mats.length);
-          mats.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, tc.set(cols[i])); }); im.userData.noCast = true; im.userData.envInst = true;
-          (parts.surroundings || G).add(im);
-        }
-      }
     }
 
     // =============================================================================================
@@ -795,6 +780,7 @@ export default {
     views.roof = { pos: [-760, 430, -560], look: [-20, 130, -60], orbit: true, label: 'Fan Roof' };
     views.lots = { pos: [95, 20, 720], look: [-20, 85, 280], label: 'Parking Lots' };      // street level in the south lots, old stadium site in front
     views.district = { pos: [-1050, 1150, 1650], look: [-60, 0, -200], orbit: true, label: 'Neighborhood' };
+    delete views.center; delete views.mound;
     views.stands = { pos: tools.foulAt(0.18, dims.deckAt.dL(Math.round(0.18 * dims.N1)) * 0.6, dims.deckAt.lowTop(Math.round(0.18 * dims.N1)) + 6).toArray(), look: [-20, 80, -415], label: 'Scoreboard' };
   },
 };

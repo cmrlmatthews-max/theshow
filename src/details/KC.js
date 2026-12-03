@@ -41,6 +41,8 @@
 //  flagpole positions and heights, the batter's-eye slope profile, jet layout. Earlier estimates: all heights (deck rises, facade 100 / 46 ft, roof 104 ft, panels 32 ft), fin spacing and window rhythm, light bank
 //  spacing, truss depth, jet layout, board leg layout, the waterfall tiers, outfield seat depths, lean-corrected x positions
 //  (+-15 ft). The two sides of the building are not exactly symmetric on the sheet; tables are symmetric about x = +8.
+// LEVEL 6: lamp faces use the lamp kind; foam is matte; cars (lots 30-80 %, I-70 and drives light traffic); explicit styles (retail, office) replace plain mats on the
+//  traced buildings; retail infill north-east of the Cutoff (generic, estimated); the dull centre view is removed. Home plate / infield position re-checked on the wide survey: matches.
 // LEVEL 5 (wide sheet wide.png, home plate px 1150,916, second base px 1209,865; checked: the two rear ramp drums land on the sheet drums):
 //  SURROUNDINGS traced from the sheet in section 7: I-70 (two carriageways and median, in a cut), the stadium loop drive (Blue Ridge Cutoff side),
 //   the south-east Blue Ridge Cutoff with its overpass of I-70, ramp loops, two tree-lined mall roads, cross drives, nine parking fields (stripes),
@@ -152,7 +154,7 @@ export default {
       }
       inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#c9c5b8'), posts);
       inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#8a9194'), backs);
-      if (lamps.length) inst(new THREE.BoxGeometry(1, 1, 1), basic('#fff1c4'), lamps);
+      if (lamps.length) inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#fff1c4'), lamps);
       // underside ribs: radial concrete beams from the facade to the front edge
       const rs = Math.max(1, Math.round((low ? 56 : 28) / I.step)), ribs = [];
       for (let i = 1; i < N - 1; i += rs) { const s = at(i, BW / 2); ribs.push(mat4(s.x, RY - 7.5, s.z, 1.8, 3.2, BW, s.ry)); }
@@ -241,7 +243,7 @@ export default {
       return [pts, nrm];
     };
     {
-      const stone = ctx.mat('stone', '#948f7e'), water = ctx.mat('water', '#6f98a0'), foam = basic('#d3e0e0'), panel = ctx.mat('concrete', '#a9bcc2'), roofc = ctx.mat('concrete', '#bdb7a6');
+      const stone = ctx.mat('stone', '#948f7e'), water = ctx.mat('water', '#6f98a0'), foam = lam('#d3e0e0'), panel = ctx.mat('concrete', '#a9bcc2'), roofc = ctx.mat('concrete', '#bdb7a6');
       // basin, right field: a shallow pool between the wall seating and the waterfall panels
       { const [p, nr] = tools.span(8, 36);
         ctx.add(sweepSolid(p, nr, () => [[16, 0], [16, 3.6], [100, 3.6], [100, 0]], [0, 0, 0, 0], 0), [stone]);
@@ -344,7 +346,7 @@ export default {
         inst(new THREE.BoxGeometry(1, 1, 1), steel, chords);
         inst(new THREE.BoxGeometry(1, 1, 1), steel, posts);
         inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('steel', '#5a6063'), backs);
-        if (lamps.length) inst(new THREE.BoxGeometry(1, 1, 1), basic('#fff1c4'), lamps);
+        if (lamps.length) inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#fff1c4'), lamps);
         // deeper centre section over the crown board: a rectangular frame
         { const c = ctx.add(new THREE.BoxGeometry(124, 14, 5), ctx.mat('steel', '#cfcabb')); c.position.set(0, TY + 3.5, zOf(0) + 0.2); }
         // pole cross braces near the top of each group (paired poles)
@@ -404,6 +406,7 @@ export default {
       const scatter = (poly, n) => { const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), out = []; for (let k = 0; k < n * 40 && out.length < n; k++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (tools.insidePoly(poly, x, z)) out.push([x, z]); } return out; };
 
       E.ground(2500, { color: '#7b7d6a' });
+      E.config({ cars: 0.55, traffic: 0.12 });
 
       // --- open land: dry prairie north-west and north, lawn belt behind the outfield, retention slopes inside the loops
       const prairie = '#a08a5e', scrubC = '#6f6a4a';
@@ -428,7 +431,7 @@ export default {
         [[-420, 425], [380, 425], [380, 700], [-420, 735]],                                                   // tailgate lot south of the ballpark
         [[-1900, 700], [-1650, 780], [-1500, 900], [-1700, 1000], [-1850, 900]],                              // far-west curved lot
       ];
-      lots.forEach((l) => E.area(l, 'parking'));
+      lots.forEach((l, i) => E.area(l, 'parking', { cars: i === 7 ? 0.8 : i === 4 || i === 5 ? 0.45 : 0.3 }));
       E.area([[-330, 120], [350, 120], [400, 410], [-380, 410]], 'pavers');                                   // plaza behind the ballpark
       E.area([[380, 410], [500, 410], [500, 700], [380, 700]], 'plaza');
       // lawn islands between parking rows
@@ -440,8 +443,8 @@ export default {
       const i70 = smooth([[-1450, -720], [-1200, -820], [-600, -1000], [0, -1150], [500, -1290], [1000, -1430], [1450, -1530]]);
       E.area(ribbon(i70, 150), 'lawn', { color: '#7a7a58', y: -2.9 });
       E.area(ribbon(i70, 34), 'lawn', { color: '#6f8052', y: -2.4 });
-      E.road(offs(i70, 36), 52, { sidewalk: 0, lanes: 4, oneWay: true });
-      E.road(offs(i70, -36), 52, { sidewalk: 0, lanes: 4, oneWay: true });
+      E.road(offs(i70, 36), 52, { sidewalk: 0, lanes: 4, oneWay: true, traffic: 0.3 });
+      E.road(offs(i70, -36), 52, { sidewalk: 0, lanes: 4, oneWay: true, traffic: 0.3 });
       // stadium loop drive (the Blue Ridge Cutoff side), two lanes each way
       const loop = [[-1000, 380], [-1000, -200], [-960, -200], [-800, -400], [-500, -620], [0, -790], [500, -800], [900, -760], [1200, -600], [1360, -400], [1420, -200], [1425, 100], [1470, 380], [1500, 480]];
       road(loop, 40, { lanes: 4 });
@@ -480,19 +483,22 @@ export default {
 
       // --- buildings around (heights: shadow of about 1.1 x height on the sheet, floor counts)
       E.buildings([
-        { poly: [[0, -1550], [300, -1656], [356, -1500], [76, -1364]], height: 34, mat: 'stucco', color: '#c9c6bb' },               // big-box store
-        { poly: rectAt(150, -1810, 120, 70, 0.3), height: 26, mat: 'stucco', color: '#c8c2b0' },
-        { poly: [[590, -1860], [640, -1880], [720, -1660], [670, -1640]], height: 96, mat: 'windows', color: '#55625f', floor: 12 },   // dark glass office
-        { poly: rectAt(1765, -1085, 140, 70, 0.55), height: 72, mat: 'windows', color: '#c9c3b2', floor: 12 },
-        { poly: rectAt(1790, -940, 160, 80, 0.5), height: 56, mat: 'windows', color: '#cfc7b4', floor: 12 },
-        { poly: rectAt(1420, -910, 90, 50, 0.6), height: 20, mat: 'stucco', color: '#c4baa4' },
-        { poly: rectAt(1530, -810, 70, 40, 0.6), height: 30, mat: 'windows', color: '#b6aa94', floor: 12 },
-        { poly: rectAt(1720, -700, 60, 40, 0.5), height: 20, mat: 'stucco', color: '#b9ad98' },
+        { poly: [[0, -1550], [300, -1656], [356, -1500], [76, -1364]], height: 34, style: 'retail', color: '#c9c6bb' },               // big-box store
+        { poly: rectAt(150, -1810, 120, 70, 0.3), height: 26, style: 'retail', color: '#c8c2b0' },
+        { poly: [[590, -1860], [640, -1880], [720, -1660], [670, -1640]], height: 96, style: 'office', color: '#55625f' },   // dark glass office
+        { poly: rectAt(1765, -1085, 140, 70, 0.55), height: 72, style: 'office', color: '#c9c3b2' },
+        { poly: rectAt(1790, -940, 160, 80, 0.5), height: 56, style: 'office', color: '#cfc7b4' },
+        { poly: rectAt(1420, -910, 90, 50, 0.6), height: 20, style: 'retail', color: '#c4baa4' },
+        { poly: rectAt(1530, -810, 70, 40, 0.6), height: 30, style: 'office', color: '#b6aa94' },
+        { poly: rectAt(1720, -700, 60, 40, 0.5), height: 20, style: 'retail', color: '#b9ad98' },
         { poly: [[410, 610], [500, 610], [500, 690], [410, 690]], height: 26, mat: 'precast', color: '#bfb8a6' },                // ticket / concession block
         { poly: [[280, 600], [410, 600], [410, 640], [280, 640]], height: 22, mat: 'precast', color: '#c6bfae' },
         { poly: rectAt(-330, 1700, 80, 44, 0), height: 26, mat: 'precast', color: '#c0b9a7' },
         { poly: rectAt(120, 1700, 150, 44, 0), height: 26, mat: 'precast', color: '#c0b9a7' },
       ]);
+
+      // --- commercial strip north-east of the Cutoff (sheet: retail pads, offices): generic retail infill, skipped on phones
+      if (!low) E.infill([[1450, -1500], [2000, -1250], [2000, -450], [1700, -450]], { type: 'retail', seed: 5, cars: 0.3, trees: false, avoid: [[[1380, -1000], [1700, -1000], [1700, -400], [1380, -400]]] });
 
       // --- trees: mall rows, plaza, stadium lawns, woods and brush
       if (!low) {
@@ -520,6 +526,7 @@ export default {
 
     // ---------- 6. Views
     {
+      delete views.center;                             // mostly bare grass
       views.gate = { pos: [XC, 26, 336 + 120], look: [XC, 50, 200], label: 'Gate' };
       views.roof = { pos: [-420, 170, 260], look: [60, 90, 60], label: 'Rim Roof' };
       views.district = { pos: [-780, 1250, 1850], look: [120, 0, 380], label: 'Neighborhood', orbit: true };

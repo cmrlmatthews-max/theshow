@@ -56,6 +56,9 @@
 //   with a half-round crown truss, plain name plate, nine pennants on the cornice. Flags also on the RF arcade roof.
 //  STILL ESTIMATED at level 4: the LF corner terraces (clipped by the sheet edge), the facade line west of x -363 north of z -200,
 //   row rise, the cove-side arcade width (26 ft), board elevations above the ground (hidden by bleachers in the photos), tower base size.
+// LEVEL 6: era 2026 config; styles (apartment, hotel, office, warehouse, retail, garage, industrial) replace plain mats on ordinary
+//  buildings; game-day cars in the lots, light traffic on King Street and the avenues. Still estimated: all styles
+//  and heights come from the satellite look, not from surveys; the Bay Bridge stays compressed.
 // LEVEL 5 (surroundings and real materials). Surroundings are built at the very end of build() with ctx.tools.env (after this module's
 //  own merge pass), in the SoMa grid frame (p, q') = model axes turned 45 degrees (grid streets run along p and q').
 //  A SURROUNDINGS. MEASURED on wide_survey/wide_plain (home plate and second base found on wide.png, 0.5 px/ft sheet; the park plan lines up):
@@ -970,6 +973,7 @@ export default {
       const WATER_Y = -0.9;
 
       E.ground(2500);
+      E.config({ era: 2026, cars: 0.3, traffic: 0.12 });
 
       // ------------------------------------------------------------------------------------------------ water
       // San Francisco Bay, McCovey Cove (China Basin) and the Mission Creek channel as one polygon (traced on wide_survey)
@@ -1000,15 +1004,15 @@ export default {
         E.area(RC(-520, 90, 470, 245), 'plaza', { y: -2.2, color: '#b9ae98' });
         // promenade and parking north of the park (South Beach waterfront)
         E.area([[-1500, -712], [66, -712], [66, -652], [-1500, -652]], 'plaza', { y: -2.2, color: '#b8ae9a' });
-        E.area([[-670, -570], [-330, -570], [-330, -500], [-300, -440], [-460, -410], [-670, -420]], 'parking', { y: -2.3 });
-        E.area([[-360, -660], [-150, -660], [-150, -610], [-360, -610]], 'parking', { y: -2.3 });
-        E.area([[-300, -515], [-160, -445], [-200, -412], [-310, -440]], 'parking', { y: -2.3 });
+        E.area([[-670, -570], [-330, -570], [-330, -500], [-300, -440], [-460, -410], [-670, -420]], 'parking', { y: -2.3, cars: 0.7 });
+        E.area([[-360, -660], [-150, -660], [-150, -610], [-360, -610]], 'parking', { y: -2.3, cars: 0.7 });
+        E.area([[-300, -515], [-160, -445], [-200, -412], [-310, -440]], 'parking', { y: -2.3, cars: 0.7 });
         E.area([[-1090, -648], [-800, -650], [-700, -560], [-640, -450], [-760, -430], [-860, -470], [-1000, -540], [-1090, -600]], 'lawn', { y: -2.3 });
         E.area([[-800, -540], [-740, -540], [-740, -480], [-800, -480]], 'pavers', { y: -2.2, color: '#6d8190' });  // round playground basin
         E.buildings([
-          [[[-665, -622], [-490, -622], [-490, -566], [-665, -566]], 30, { mat: 'metalRoof', color: '#8b9a9e', roofMat: 'metalRoof', roofColor: '#7f8d92' }],
-          [[[-410, -450], [-300, -450], [-300, -400], [-410, -400]], 24, { mat: 'concrete', color: '#b3a58b' }],
-          [[[-540, -430], [-480, -430], [-480, -380], [-540, -380]], 22, { mat: 'brick', color: '#9a5c44' }],
+          [[[-665, -622], [-490, -622], [-490, -566], [-665, -566]], 30, { style: 'industrial', color: '#8b9a9e' }],
+          [[[-410, -450], [-300, -450], [-300, -400], [-410, -400]], 24, { style: 'retail', color: '#b3a58b' }],
+          [[[-540, -430], [-480, -430], [-480, -380], [-540, -380]], 22, { style: 'warehouse', color: '#9a5c44' }],
         ]);
         // palms along the promenade and the walkway, trees in the lots
         E.treeRow([[-520, -652], [30, -652]], 38, { kind: 'palm', size: 34, seed: 11, offset: 8 });
@@ -1021,7 +1025,7 @@ export default {
       // ------------------------------------------------------------------------------------------------ streets (grid frame)
       {
         const BL = spline(pqLine([[-1560, 722], [-1500, 680], [-1400, 615], [-1300, 525], [-1200, 432], [-1000, 360], [-800, 318], [-500, 312], [0, 312], [900, 316], [1900, 322]]), 25);
-        E.road(BL, 148, { lanes: 6, sidewalk: 12, lines: false });
+        E.road(BL, 148, { lanes: 6, sidewalk: 12, lines: false, traffic: 0.18 });
         // median with Muni tracks (two tracks) and a line of trees each side
         const MED = spline(pqLine([[-1560, 722], [-1500, 680], [-1400, 615], [-1300, 525], [-1200, 432], [-1000, 360], [-800, 318], [-500, 312], [0, 312], [900, 316], [1900, 322]]), 25);
         E.area(stripPoly(MED, 42), 'sidewalk', { y: -1.7, color: '#a89f8b' });
@@ -1030,13 +1034,13 @@ export default {
         for (const o of [-28, 28]) E.treeRow(off(MED, o), 32, { kind: 'deciduous', size: 30, seed: 21 + o });
         E.lamps(off(MED, 0).filter((_, i) => i % 4 === 0), { height: 30, seed: 5 });
         // cross streets and avenues
-        E.road(pqLine([[-1170, 715], [-450, 715], [1900, 715]]), 58, { lanes: 4 });
+        E.road(pqLine([[-1170, 715], [-450, 715], [1900, 715]]), 58, { lanes: 4, traffic: 0.15 });
         E.road(pqLine([[-1100, 1340], [1900, 1340]]), 82, { lanes: 6, sidewalk: 12 });
         E.road(pqLine([[-455, 1005], [420, 1005]]), 30, { lanes: 2, sidewalk: 8 });
         E.road(pqLine([[440, 45], [1330, 45]]), 40, { lanes: 2, sidewalk: 14 });
         E.road(pqLine([[-470, 385], [-470, 1900]]), 56, { lanes: 4 });
-        E.road(pqLine([[430, 1900], [430, -135]]), 64, { lanes: 4 });
-        E.road(pqLine([[1350, 1500], [1350, -255]]), 84, { lanes: 6, sidewalk: 12 });
+        E.road(pqLine([[430, 1900], [430, -135]]), 64, { lanes: 4, traffic: 0.2 });
+        E.road(pqLine([[1350, 1500], [1350, -255]]), 84, { lanes: 6, sidewalk: 12, traffic: 0.2 });
         E.road(pqLine([[-810, 1700], [-810, 725]]), 34, { lanes: 2, sidewalk: 8 });
         E.road(pqLine([[-1170, 720], [-1100, 600], [-1020, 440]]), 36, { lanes: 2, sidewalk: 8 });
         // roads of the Mission Rock side (axis aligned in the model)
@@ -1107,18 +1111,18 @@ export default {
       {
         E.area([[650, -700], [860, -700], [850, -400], [640, -380], [640, -520]], 'lawn', { y: -2.3 });
         E.area([[748, -690], [830, -690], [830, -560], [748, -560]], 'gravel', { y: -2.2, color: '#a39a88' });
-        E.area([[1200, -700], [1400, -700], [1400, -440], [1200, -440]], 'parking', { y: -2.3 });
+        E.area([[1200, -700], [1400, -700], [1400, -440], [1200, -440]], 'parking', { y: -2.3, cars: 0.5 });
         E.area([[920, -640], [1060, -640], [1060, -480], [920, -480]], 'plaza', { y: -2.2 });
         E.buildings([
-          [[[840, -410], [1040, -410], [1040, -290], [840, -290]], 150, { color: '#a4a49c' }],
-          [[[1030, -485], [1230, -485], [1230, -400], [1030, -400]], 110, { color: '#b2ab98' }],
-          [[[1070, -260], [1350, -260], [1350, -40], [1070, -40]], 115, { color: '#a9a69b' }],
-          [[[985, -170], [1065, -170], [1065, -35], [985, -35]], 190, { color: '#8a4a3a', base: { mat: 'brick', height: 20, color: '#8a4a3a' } }],
-          [[[800, -160], [985, -160], [985, -40], [800, -40]], 90, { color: '#b6ac98' }],
-          [[[900, 70], [1050, 60], [1130, 150], [1100, 250], [1000, 200], [910, 130]], 95, { color: '#b1ab9c' }],
-          [[[1160, 40], [1340, 40], [1340, 180], [1180, 180]], 110, { color: '#aeb0a8' }],
-          [[[1140, 260], [1270, 230], [1360, 420], [1380, 490], [1250, 490], [1160, 340]], 100, { color: '#b9b2a0' }],
-          [[[1400, 70], [1560, 70], [1560, 230], [1400, 230]], 95, { color: '#a8a395' }],
+          [[[840, -410], [1040, -410], [1040, -290], [840, -290]], 150, { style: 'office', color: '#a4a49c' }],
+          [[[1030, -485], [1230, -485], [1230, -400], [1030, -400]], 110, { style: 'office', color: '#b2ab98' }],
+          [[[1070, -260], [1350, -260], [1350, -40], [1070, -40]], 115, { style: 'office', color: '#a9a69b' }],
+          [[[985, -170], [1065, -170], [1065, -35], [985, -35]], 190, { style: 'apartment', color: '#8a4a3a', base: { mat: 'brick', height: 20, color: '#8a4a3a' } }],
+          [[[800, -160], [985, -160], [985, -40], [800, -40]], 90, { style: 'apartment', color: '#b6ac98' }],
+          [[[900, 70], [1050, 60], [1130, 150], [1100, 250], [1000, 200], [910, 130]], 95, { style: 'hotel', color: '#b1ab9c' }],
+          [[[1160, 40], [1340, 40], [1340, 180], [1180, 180]], 110, { style: 'office', color: '#aeb0a8' }],
+          [[[1140, 260], [1270, 230], [1360, 420], [1380, 490], [1250, 490], [1160, 340]], 100, { style: 'apartment', color: '#b9b2a0' }],
+          [[[1400, 70], [1560, 70], [1560, 230], [1400, 230]], 95, { style: 'office', color: '#a8a395' }],
         ]);
         E.treeRow([[900, -300], [900, 20]], 34, { kind: 'deciduous', size: 26, seed: 51 });
         E.treeRow([[690, -380], [700, -20]], 30, { kind: 'deciduous', size: 22, seed: 52 });
@@ -1140,7 +1144,7 @@ export default {
           [1375, 100, 1490, 270, 170, { color: '#b9b3a2' }],
           [510, -80, 1285, 25, 95, { color: '#c5bba5' }], [560, -250, 1330, -95, 60, { color: '#bdb5a0' }],
           [-1340, 740, -1110, 940, 75], [-1070, 745, -800, 910, 75], [-1340, 420, -1100, 660, 70], [-1060, 590, -820, 660, 70],
-          [-440, 750, -300, 1000, 65, { mat: 'concrete', color: '#a79f8d' }],
+          [-440, 750, -300, 1000, 65, { style: 'garage', color: '#a79f8d' }],
         ];
         T.forEach(([p0, q0, p1, q1, h, o]) => B.push([RC(p0, q0, p1, q1), h, o || {}]));
         // procedural infill of the remaining blocks: lots of 110-210 ft along p, one or two rows deep, seeded heights
@@ -1156,7 +1160,7 @@ export default {
               const pc = (c[0] + c[1]) * S2, qc = (c[1] - c[0]) * S2;
               if (inSheet(p, qa) && inSheet(p + w, qb) && !(c[0] > 15 && c[0] < 500 && c[1] > -700 && c[1] < 175 && false)) {
                 const r0 = rnd(), h = r0 < 0.12 ? 110 + rnd() * 70 : r0 < 0.55 ? 62 + rnd() * 24 : 34 + rnd() * 24;
-                const o = rnd() < 0.18 ? { mat: 'brick', color: ['#9a5c44', '#8d5a47', '#a66a50'][Math.floor(rnd() * 3)], floor: 12 } : rnd() < 0.15 ? { mat: 'concrete', color: '#aaa393' } : {};
+                const o = rnd() < 0.3 ? { style: 'apartment', color: ['#9a5c44', '#8d5a47', '#a66a50'][Math.floor(rnd() * 3)] } : rnd() < 0.2 ? { style: 'warehouse' } : rnd() < 0.15 ? { style: 'garage' } : {};
                 B.push([poly, h, o]);
               }
               p += w;

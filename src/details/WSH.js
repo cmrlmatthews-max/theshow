@@ -56,6 +56,11 @@
 //   per material and primitives lose their face groups, so draw calls are one per material.
 //  STILL ESTIMATED (level 5): all building heights, the Audi Field far end and stands (the pitch is cut off by the sheet), row-house footprints
 //   (grouped strips), tree positions inside blocks, the far river bank, the bridge arch rise, the Capitol's size and place.
+// LEVEL 6: lamp faces (roof banks, scoreboard lamp frame) use the 'lamp' kind and glow at night; plain-material neighborhood buildings now use styles
+//  (rowhouse strips, apartment/office for tall blocks, garage, warehouse, retail, industrial); era 2026 cars in the lots (south lot fuller) and light
+//  traffic on South Capitol; Audi Field rebuilt as a rounded bowl with raked stands, outer wall and roof ring (view 'Audi Field'); 'Neighborhood'
+//  view steepened so that the map ground edge stays out of frame; view 'center' removed to stay at 12 views. Field direction re-checked on the
+//  survey sheet: bearing 33.6 lines up (centre line vertical). STILL ESTIMATED: Audi Field size and position (beyond the sheet), building styles.
 const D2R = Math.PI / 180;
 const UT = [0.05, 0.95];                 // upper-deck extent along the foul line (t)
 const BASE_H = 18, GLASS_H = 60, BAND_H = 78;   // stone base, glass wall top, metal band top (photo 1)
@@ -256,6 +261,7 @@ export default {
       // blocks [x, z, width, depth, height, rotation (rad)]
       const blocks = [[95, 258, 85, 30, 30, -0.33], [172, 238, 82, 36, 28, -0.45], [265, 192, 60, 28, 30, -0.61], [-160, 245, 60, 90, 40, 0.0], [-75, 252, 100, 62, 34, 0.0]];
       blocks.forEach(([x, z, w, d, h, r]) => whiteB.push(mat4(x, h / 2, z, w, h, d, r)));
+      blocks.forEach(([x, z, w, d, h, r]) => glassB.push(mat4(x, h * 0.47, z, w + 0.7, h * 0.5, d + 0.7, r)));   // level 6: a band of glass around each block (they were blank boxes at the gate)
       // gray gate block outside the first-base facade, axis from (365,38) to (240,155) before the lean correction
       const gx = 302 + LEAN[0], gz = 96 + LEAN[1], gy = Math.atan2(-125, 117);
       granLB.push(mat4(gx, 28, gz, 28, 56, 170, gy));
@@ -328,7 +334,7 @@ export default {
       box(FW + 4, 36, 8, mBack, XM, Y0 + 6, -5);                                     // back structure behind the face
       box(170, 30, 22, mTerr, 0, 15, -16);                                           // concrete base
       // lamp frame over the left panels (photo 7): 74 x 22 ft, lamp face in front
-      box(74, 22, 3, mSteel, -48, 143, 0); box(70, 17, 0.5, basic('#f2e8b6'), -48, 143, 1.8);
+      box(74, 22, 3, mSteel, -48, 143, 0); box(70, 17, 0.5, M5('lamp', '#f2e8b6'), -48, 143, 1.8);
       for (const x of [-84, -12]) steel.push(beam(W(x, 120, -1), W(x, 132, -1), 1.4));
       // right lattice mast and truss frame over the right panels, flagpole beside
       const lat = (x0, x1, y0, y1, z) => {                                          // zig-zag lattice between two chords
@@ -363,7 +369,7 @@ export default {
         inst(ub, M5('steel', '#50585e'), lampHouse);
     inst(ub, M5('metalRoof', '#7d3b3b'), canopyRoofB);
     inst(ub, M5('steel', '#a2463c'), canopyFascB);
-    inst(ub, basic('#f2e8b6'), lampFace);
+    inst(ub, M5('lamp', '#f2e8b6'), lampFace);
 
     // =====================================================================================================
     // LEVEL 5 / A. SURROUNDINGS: streets, plazas, lots, buildings, the Anacostia, the rail spur, the Douglass bridge, trees.
@@ -380,7 +386,7 @@ export default {
         const closed = (a) => [...a, a[0]];
         const rr = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
         const clampR = (p, R) => { const l = Math.hypot(p[0], p[1]); return l > R ? [p[0] * R / l, p[1] * R / l] : p; };
-        E.ground(2500);
+        E.ground(2500); E.config({ era: 2026, cars: 0.5, traffic: 0.1 });
 
         // ---- water: the Anacostia River east and south of the park (shore traced; far edge pushed out to 2,400 ft)
         const shore = [[2500, 900], [2240, 903], [2180, 905], [2040, 915], [1700, 1050], [1560, 1112], [1505, 1130], [1500, 1250], [1470, 1235], [1330, 1370], [1260, 1500], [1200, 1600], [1150, 1700], [1090, 1800], [1040, 2000]];
@@ -391,7 +397,7 @@ export default {
 
         // ---- streets (widths from the sheet; sidewalks 10-14 ft)
         const R = (pts, w, o = {}) => E.road(OP(pts), w, o);
-        R([[922, 0], [925, 700], [925, 1262]], 92, { lanes: 6, sidewalk: 14 });                               // South Capitol Street
+        R([[922, 0], [925, 700], [925, 1262]], 92, { lanes: 6, sidewalk: 14, traffic: 0.2 });                               // South Capitol Street
         R(closed(ellipse(925, 1455, 100, 187, 28, Math.PI * 1.5)), 46, { lanes: 4, sidewalk: 6 });                  // oval around the star plaza (open ring)
         R([[405, 1604], [520, 1548], [640, 1492], [760, 1445], [830, 1425]], 84, { lanes: 6, sidewalk: 14 });   // boulevard from the south-west
         R([[1035, 1325], [1130, 1262], [1250, 1192], [1380, 1130], [1470, 1088]], 72, { lanes: 4, sidewalk: 14 }); // Potomac Ave toward Half Street
@@ -418,7 +424,7 @@ export default {
         // ---- plazas, lots, lawns
         E.area(OP([[975, 625], [1468, 625], [1468, 1062], [1400, 1086], [1260, 1135], [1120, 1132], [1000, 1022], [975, 900]]), 'plaza', { y: -2.4 });
         E.area(RC(1165, 508, 1262, 626), 'plaza', { y: -2.35 });
-        E.area(OP([[1060, 1140], [1215, 1140], [1222, 1236], [1078, 1242]]), 'parking');                        // south lot
+        E.area(OP([[1060, 1140], [1215, 1140], [1222, 1236], [1078, 1242]]), 'parking', { cars: 0.8 });                        // south lot
         E.area(RC(1598, 695, 1692, 835), 'parking'); E.area(RC(1510, 340, 1648, 460), 'parking'); E.area(RC(1100, 95, 1195, 225), 'parking');
         E.area(RC(650, 1090, 700, 1200), 'parking');
         E.area(RC(1700, 695, 1832, 815), 'gravel'); E.area(RC(680, 1490, 815, 1600), 'gravel'); E.area(RC(690, 1690, 900, 1800), 'gravel');
@@ -436,8 +442,18 @@ export default {
 
         // ---- buildings: [x0, y0, x1, y1, height, opts] as rectangles on the sheet; heights from the shadow ratio (see header) or floors
         const bl = [];
-        const B = (x0, y0, x1, y1, h, o = {}) => bl.push([RC(x0, y0, x1, y1), h, o]);
-        const BP = (pts, h, o = {}) => bl.push([OP(pts), h, o]);
+        // level 6: explicit plain materials become styles; untyped tall blocks alternate apartment / office
+        const sty = (h, o) => {
+          const m = o.mat; if (!m) { if (o.style) return o; const st = h >= 95 ? (bl.length % 2 ? 'office' : 'apartment') : h >= 60 ? 'apartment' : null; return st ? { ...o, style: st } : o; }
+          const { mat, ...r } = o;
+          if (m === 'brick') return { ...r, style: h > 60 ? 'apartment' : 'rowhouse' };
+          if (m === 'stucco') return { ...r, style: h > 38 ? 'apartment' : 'retail' };
+          if (m === 'concrete') return { ...r, style: h <= 50 && h > 40 ? 'garage' : 'warehouse' };
+          if (m === 'metalRoof') return { ...r, style: 'industrial' };
+          return o;
+        };
+        const B = (x0, y0, x1, y1, h, o = {}) => bl.push([RC(x0, y0, x1, y1), h, sty(h, o)]);
+        const BP = (pts, h, o = {}) => bl.push([OP(pts), h, sty(h, o)]);
         const P0 = { mat: 'precast' }, BR = { mat: 'brick' };
         // north of the park: the two long gray-roofed blocks either side of the north plaza
         B(980, 505, 1165, 625, 82, { color: '#9c9d96', roofColor: '#44494d', floor: 13 }); B(1262, 505, 1460, 625, 82, { color: '#9c9d96', roofColor: '#44494d', floor: 13 });
@@ -470,17 +486,28 @@ export default {
         B(2005, 735, 2065, 800, 48, { color: '#c8b89a' });
         // Audi Field (soccer stadium) at the bottom edge of the sheet: pitch, four raked stands, a roofed east stand (the far end is beyond the sheet and estimated)
         E.area(RC(212, 1760, 342, 1985), 'lawn', { color: '#6a8c4d', y: -2.2 });
-        B(172, 1692, 348, 1756, 46, { mat: 'concrete', color: '#aba89a' }); B(164, 1700, 210, 2000, 66, { mat: 'concrete', color: '#b4b0a2' }); B(206, 1986, 346, 2045, 50, { mat: 'concrete', color: '#aba89a' });
-        B(346, 1726, 505, 2000, 62, { mat: 'metalRoof', color: '#e0ded6', roofColor: '#d6d8d4', roofMat: 'metalRoof' }); B(298, 1662, 376, 1690, 28, { mat: 'stucco', color: '#e4e0d4' }); B(292, 1704, 382, 1750, 38, { mat: 'stucco', color: '#e0dccf' });
+        {   // Audi Field (2018, soccer): a rounded-rectangle bowl around the pitch, raked stands, outer wall, roof ring (sheet ends inside it; extent estimated)
+          const cx = 277, cy = 1872, sg = (v) => Math.sign(v) * Math.sqrt(Math.abs(v)), NA = low ? 28 : 56;
+          const ring = (ax, ay) => Array.from({ length: NA }, (_, k) => { const a = k / NA * Math.PI * 2; return O(cx + ax * sg(Math.cos(a)), cy + ay * sg(Math.sin(a))); });
+          const rows = [[ring(84, 132), 2], [ring(124, 170), 52], [ring(128, 174), 54], [ring(128, 174), -3], [ring(92, 140), 60]];   // pitch edge, stand top, outer lip, ground, roof inner edge
+          const pos = [], idx = [];
+          rows.forEach(([r, y]) => r.forEach((q) => pos.push(q[0], y, q[1])));
+          for (const [a, b] of [[0, 1], [1, 2], [2, 3], [2, 4]]) for (let k = 0; k < NA; k++) { const k2 = (k + 1) % NA; idx.push(a * NA + k, b * NA + k, a * NA + k2, a * NA + k2, b * NA + k, b * NA + k2); }
+          const mk = (ids) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ids); g.computeVertexNormals(); return g; };
+          const part = (lo, hi) => idx.slice(lo * NA * 6, hi * NA * 6);
+          ctx.add(mk(part(0, 1)), M5('concrete', '#7f8798'));        // raked stands
+          ctx.add(mk([...part(1, 2), ...part(2, 3)]), M5('concrete', '#b4b0a2'));   // lip and outer wall
+          ctx.add(mk(part(3, 4)), M5('metalRoof', '#dedcd4'));       // roof ring
+        }
         // west: the arts building, the school and the big white-roofed hall
         B(40, 280, 185, 440, 44, { mat: 'stucco', color: '#e4e0d4' }); BP(ellipse(288, 385, 52, 44, 16), 48, { mat: 'stucco', color: '#ebe8de' });
         // brick row houses in grouped strips (3 storeys) and white rows
         const rows = [[545, 115, 572, 265], [545, 285, 572, 455], [607, 115, 632, 460], [425, 285, 442, 455], [495, 285, 512, 455], [455, 115, 482, 150], [420, 175, 505, 198], [420, 232, 505, 255],
           [320, 515, 400, 535], [430, 515, 540, 535], [550, 515, 630, 535], [305, 568, 365, 590], [420, 568, 480, 590], [488, 568, 512, 640], [545, 568, 575, 655], [285, 622, 360, 640], [545, 680, 570, 780], [345, 670, 366, 830], [425, 815, 585, 832]];
-        rows.forEach(([a, b, c, d], k) => B(a, b, c, d, 33, { ...BR, color: ['#8d5a47', '#96604b', '#84584a', '#a06a52'][k % 4], roof: 'flat' }));
+        rows.forEach(([a, b, c, d], k) => B(a, b, c, d, 33, { style: 'rowhouse', color: ['#8d5a47', '#96604b', '#84584a', '#a06a52'][k % 4] }));
         [[680, 115, 712, 455], [740, 115, 775, 450], [805, 115, 835, 460]].forEach(([a, b, c, d], k) => B(a, b, c, d, 44, { mat: 'stucco', color: ['#d6d2c4', '#cfc9b8', '#dad5c8'][k] }));
         [[570, 750, 590, 790, 36], [622, 740, 636, 780, 36], [680, 740, 705, 800, 38], [727, 740, 750, 800, 38], [575, 830, 595, 870, 36], [620, 830, 640, 870, 36], [680, 830, 705, 880, 38], [727, 830, 750, 880, 38]].forEach(([a, b, c, d, h], k) => B(a, b, c, d, h, { mat: 'stucco', color: ['#d6d2c4', '#cfc9b8'][k % 2] }));
-        [[130, 905, 245, 925], [165, 975, 250, 1015], [345, 905, 390, 940], [410, 905, 470, 925], [425, 990, 500, 1010], [440, 1085, 505, 1105], [500, 1090, 555, 1110], [585, 1090, 640, 1110], [160, 1090, 245, 1110], [165, 1135, 240, 1155], [430, 1150, 490, 1170]].forEach(([a, b, c, d], k) => B(a, b, c, d, 30, { ...BR, color: ['#9a6a52', '#8d5a47', '#a37358'][k % 3] }));
+        [[130, 905, 245, 925], [165, 975, 250, 1015], [345, 905, 390, 940], [410, 905, 470, 925], [425, 990, 500, 1010], [440, 1085, 505, 1105], [500, 1090, 555, 1110], [585, 1090, 640, 1110], [160, 1090, 245, 1110], [165, 1135, 240, 1155], [430, 1150, 490, 1170]].forEach(([a, b, c, d], k) => B(a, b, c, d, 30, { style: 'rowhouse', color: ['#9a6a52', '#8d5a47', '#a37358'][k % 3] }));
         E.buildings(bl);
 
         // ---- trees: avenue rows, plaza rows, and the shaded row-house district
@@ -504,7 +531,9 @@ export default {
         E.bridge(OP([[1480, 1792], [1780, 1950]]), { type: 'arch', width: 100, height: 25, rise: 70, color: '#ecebe4', deckColor: '#b9b3a4' });
 
         // ---- views: Neighborhood from the south over the oval and the river (Capitol far up the left), and a street-level view from the pier
-        views.district = { pos: [420, 900, 1750], look: [-120, 10, -300], orbit: true, label: 'Neighborhood' };
+        views.district = { pos: [300, 2200, 800], look: [-60, 0, -100], orbit: true, label: 'Neighborhood' };
+        { const [ax, az] = O(277, 1872); views.audi = { pos: [ax + 250, 330, az - 300], look: [ax, 0, az + 60], orbit: true, label: 'Audi Field' }; }
+        delete views.center; delete views.mound;        // both show mostly grass; 12 views stay
         { const [px, pz] = O(1630, 1395); views.river = { pos: [px, 18, pz], look: [-40, 45, -60], label: 'River Pier' }; }
         // ---- the Capitol, far to the north (6,200 ft away, outside the sheet): a forced-perspective model at 38 % scale placed 2,350 ft out on the true bearing
         {

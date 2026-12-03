@@ -41,6 +41,8 @@
 //  MATERIALS: facade arcade = ashlar stone, trim = precast, gate towers = brick with green standing-seam hip roofs, canopy = standing-seam
 //  metal roof (made 3 ft thick against light leaks), light towers, boards, trusses, arches = painted steel, boards' windows = dark glass,
 //  fountain basin = stone, water = library water, bullpen turf = grass; seats keep the seat-row texture.
+// LEVEL 6: Ford Field roof stepped in four tiers (lighter roof colour); extra generic infill (row houses south-west, downtown south-east of
+//  Woodward) on bare ground; styles from level 5 kept; lamp faces already use the lamp kind. Still estimated: infill lots, Ford Field roof profile.
 // STILL ESTIMATED: heights of all surrounding buildings (storeys from shaded faces, no true scale), building colours and materials by type, roof
 //  shapes (all flat except the row houses), the exact edge lines of the trench and the lane count, tram tracks in Woodward (left out), tree
 //  positions (random inside the traced parks), lamp rows, the far skyline beyond 1,500 ft, the rim of the Ford Field roof (one bowl volume).
@@ -292,7 +294,7 @@ export default {
     const low = ctx.lod === 'low';
     const N1 = bPts.length - 1;
     const lam = ctx.lam;
-    const lampM = new THREE.MeshBasicMaterial({ color: '#f1ead0' }), boardM = new THREE.MeshBasicMaterial({ color: '#1d2a26' });
+    const lampM = ctx.mat('lamp', '#f1ead0'), boardM = new THREE.MeshBasicMaterial({ color: '#1d2a26' });
     // level 5 materials: library kinds tinted with the module's muted colours (photos 1-8)
     const mt = ctx.mat;
     const creamL = mt('precast', '#e0d6b6'), penM = mt('concrete', '#cdbf9c'), dirtM = lam(C.dirt), basinM = mt('stone', '#c8c0a4'), waterM = mt('water', '#79a2ac'), jetM = lam('#e8f0ec'), carM = lam('#d8cfae');
@@ -633,8 +635,12 @@ export default {
       });
 
       // 3. areas, roads, rails
-      for (const [poly, kind, o] of SUR.areas) E.area(poly, kind, o);
-      for (const [pts, w, o] of SUR.roads) { if (low && w < 40) continue; E.road(pts, w, o); }
+      E.config({ cars: 0.35, traffic: 0.1 });
+      for (const [poly, kind, o] of SUR.areas) {
+        const near = poly.every((q) => Math.hypot(q[0], q[1]) < 1000) && kind === 'parking';      // game-day lots of the park
+        E.area(poly, kind, near ? { ...o, cars: 0.8 } : o);
+      }
+      for (const [pts, w, o] of SUR.roads) { if (low && w < 40) continue; E.road(pts, w, w >= 100 ? { traffic: 0.3, ...o } : o); }
       if (!low) for (const [pts, o] of SUR.rails) E.rail(pts, o);
       if (!low) E.rail(SUR.mover, { tracks: 1, elevated: 30, color: '#77786f' });          // People Mover guideway
       // fountains and basins of the two Grand Circus parks
@@ -644,8 +650,34 @@ export default {
       }
 
       // 4. buildings
-      const list = SUR.blds.filter(([poly, h]) => !low || h >= 90 || polyArea(poly) >= 14000);
+      const DECKS = ['-455,138', '-495,225', '50,337', '505,495'];
+      const restyle = ([poly, h, o], i) => {
+        if (i < 5 || poly.length > 8) return [poly, h, o];                     // Ford Field and its annexes, the arena: explicit shapes
+        const xs = poly.map((q) => q[0]), zs = poly.map((q) => q[1]);
+        const w = Math.max(...xs) - Math.min(...xs), d = Math.max(...zs) - Math.min(...zs), ar = w * d, n = { color: o.color };
+        if (o.roofColor && !o.roof) n.roofColor = o.roofColor;
+        if (DECKS.includes(poly[0].join(','))) return [poly, h, { style: 'garage' }];
+        if (o.roof === 'gable') return [poly, h, { style: Math.max(w, d) >= 90 ? 'rowhouse' : 'house' }];
+        if (o.mat === 'windows') return [poly, h, { ...n, style: 'office' }];
+        if (o.mat === 'concrete') return [poly, h, { style: 'garage' }];
+        if (o.mat === 'brick') return [poly, h, { ...n, style: h <= 36 ? 'retail' : (ar > 12000 && h < 60 ? 'warehouse' : 'apartment') }];
+        if (o.mat === 'precast') return [poly, h, { ...n, style: h >= 80 ? 'hotel' : (h >= 50 ? 'civic' : 'retail') }];
+        return [poly, h, { ...n, style: 'retail' }];                         // stucco, low
+      };
+      const list = SUR.blds.map(restyle).filter(([poly, h]) => !low || h >= 90 || polyArea(poly) >= 14000);
+      // Ford Field: the inner volume gets a stepped roof (outer eaves, a raised centre) instead of one box
+      for (const b of list) if (b[1] === 124) b[2] = { ...b[2], roofColor: '#d9d6cb', tiers: [[0.42, 0], [0.62, 14], [0.84, 42], [1, 96]] };
       E.buildings(list);
+
+      // 4b. generic city fabric on the bare ground beyond the traced area (desktop only; the park, Ford Field and the trench stay clear)
+      if (!low) {
+        const keep = [P.slice(0, -1), [[-1290, -700], [-440, -700], [-440, 0], [-1290, 0]], hole];
+        E.infill([[-1450, -2350], [1500, -2350], [1500, -1560], [-1450, -1560]], { type: 'downtown', seed: 3, avoid: keep, trees: true });
+        E.infill([[1450, -1550], [2300, -1550], [2300, 520], [1450, 520]], { type: 'downtown', seed: 5, avoid: keep });
+        E.infill([[-300, 1430], [1400, 1430], [1400, 2100], [-300, 2100]], { type: 'rowhouse', seed: 7, avoid: keep });
+        E.infill([[-1000, 1400], [-300, 1400], [-300, 2100], [-1000, 2100]], { type: 'rowhouse', seed: 9, avoid: keep });
+        E.infill([[1100, 520], [1450, 520], [1450, 1450], [1100, 1450]], { type: 'downtown', seed: 11, avoid: keep });
+      }
 
       // 5. trees and lamps (not on phones: the tools add nothing there)
       if (!low) {

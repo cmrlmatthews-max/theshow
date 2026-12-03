@@ -64,6 +64,11 @@
 //    warehouse core is brick with a precast cornice and membrane roof; the batter's eye is dark precast; lounge brick with a metal roof;
 //    bullpens stone, grass and gravel; plaza decks concrete. One instanced draw call per material kind. The warehouse window planes keep the
 //    painted window texture. Lamp panels and the clock hands stay unlit.
+// LEVEL 6: lamp faces now use the 'lamp' material (glow with the park lights); warehouse core is brickWindows (floor 14 ft) instead of
+//  a painted plane; surroundings use styles (office, hotel, apartment, warehouse, retail, industrial, civic) in place of explicit mats; row
+//  houses use style 'rowhouse'; Camden Station and Bromo Seltzer use brickWindows / stoneWindows; cars (south lot 85 %, other lots 40-55 %,
+//  light traffic on roads 44 ft and wider); downtown infill north of the park (high only); views 'center' and 'mound' re-aimed.
+//  STILL ESTIMATED: style per traced building, infill extent and type, Bromo tower position, harbor, skyline, bearing kept at 31.5.
 const D2R = Math.PI / 180;
 // Roof outer edge, right-field end -> behind home -> left-field end -> end of the left-field diagonal. [x, z]
 const ROOF_OUT = [[344, -128], [320, -88], [292, -40], [262, -5], [236, 28], [205, 66], [172, 112], [135, 155], [95, 190], [50, 212],
@@ -309,25 +314,12 @@ export default {
       const nE = new THREE.Vector2(-d.y, d.x); if (nE.x < 0) nE.multiplyScalar(-1);   // pointing east, away from the park
       const at = (t, o) => new THREE.Vector2(WH.a[0], WH.a[1]).addScaledVector(d, t).addScaledVector(nE, o);
       const mid = at(WH.t0 + WH.len / 2, WH.w / 2), ry = Math.atan2(d.x, d.y);
-      kit(mat4(mid.x, (WH.h - 3) / 2, mid.y, WH.w, WH.h + 3, WH.len, ry), brickCol, 'brick');       // brick core (from the ground, y = -3)
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('brickWindows', brickCol, { floor: 14 }), [mat4(mid.x, (WH.h - 3) / 2, mid.y, WH.w, WH.h + 3, WH.len, ry)]);   // brick core with punched windows (level 6)
       kit(mat4(mid.x, WH.h + 1.2, mid.y, WH.w + 2, 2.6, WH.len + 2, ry), '#cfc3a4', 'precast');     // cornice / parapet
       kit(mat4(mid.x, WH.h + 3.6, mid.y, WH.w - 8, 2.2, WH.len - 8, ry), '#4a5558', 'membrane');    // dark roof
       const west = at(WH.t0 + WH.len / 2, -6);
       kit(mat4(west.x, 17, west.y, 12, 1.6, WH.len, ry), '#3d4a47', 'steel');                                // replica ground-floor canopy
       for (const t of [WH.t0 + 120, WH.t0 + WH.len / 2, WH.t0 + WH.len - 120]) { const c = at(t, WH.w / 2); kit(mat4(c.x, WH.h + 12, c.y, 14, 18, 14, ry), creamCol, 'precast'); }
-      // window faces: two long planes (west face looks at the park, east face at the street)
-      const sideTex = rep(textTexture((g, w, h) => {      // brick with 7 rows of windows, one bay per 20 ft
-        g.fillStyle = brickCol; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(40,20,10,0.2)';
-        for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 1);
-        g.fillStyle = '#2b363c';
-        for (let r = 0; r < 7; r++) g.fillRect(14, 10 + r * 17, 36, 11);
-        g.fillStyle = '#d2c6a8'; g.fillRect(0, h - 5, w, 5); g.fillRect(0, 0, w, 3);
-      }, 64, 128), WH.len / 20, 1);
-      const mWs = new THREE.MeshLambertMaterial({ map: sideTex, side: THREE.DoubleSide });
-      const pw = at(WH.t0 + WH.len / 2, -0.15), pe = at(WH.t0 + WH.len / 2, WH.w + 0.15);
-      const m1 = new THREE.Matrix4().compose(new THREE.Vector3(pw.x, WH.h / 2, pw.y), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(-nE.x, -nE.y), 0)), new THREE.Vector3(WH.len, WH.h, 1));
-      const m2 = new THREE.Matrix4().compose(new THREE.Vector3(pe.x, WH.h / 2, pe.y), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.atan2(nE.x, nE.y), 0)), new THREE.Vector3(WH.len, WH.h, 1));
-      inst(new THREE.PlaneGeometry(1, 1), mWs, [m1, m2]);
     }
 
     // ======================================================================================================
@@ -420,10 +412,7 @@ export default {
     // ======================================================================================================
     {
       const H = 165, BL = 40;                                              // mast height, half bank length
-      const lampMat = new THREE.MeshBasicMaterial({ map: rep(textTexture((g, w, h) => {
-        g.fillStyle = '#3b4643'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf0c6';
-        for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) { g.beginPath(); g.arc(5 + i * 10, 6 + j * 10, 3.4, 0, 7); g.fill(); }
-      }, 128, 32), 1, 1) });
+      const lampMat = ctx.mat('lamp', '#fbf0c6');                          // lamp faces: pale lens by day, glow with the park lights on
       const lamps = [];
       for (const [lx, lz] of (low ? [[326, -150], [-210, -468], [-402, -250]] : [[326, -150], [-210, -468], [-402, -250], [-372, -60]])) {
         const ry = Math.atan2(-lx, -(lz + 150)), ux = Math.cos(ry), uz = -Math.sin(ry), nx = Math.sin(ry), nz = Math.cos(ry);
@@ -476,6 +465,7 @@ export default {
       const areaOf = (p) => { let a = 0; for (let i = 0, j = p.length - 1; i < p.length; j = i++) a += (p[j][0] + p[i][0]) * (p[j][1] - p[i][1]); return Math.abs(a / 2); };
 
       E.ground(2500, { color: '#8d8a82' });
+      E.config({ cars: 0.4, traffic: 0.12 });
 
       // ---- ground surfaces around the park (plaza, Eutaw Street promenade, parking and gravel lots, lawns, water)
       E.area([[-430, -570], [-300, -600], [-120, -615], [100, -575], [230, -490], [300, -380], [345, -250], [392, -130], [430, -30], [455, 50], [430, 120], [340, 250], [250, 330], [150, 340], [60, 425], [-30, 440], [-130, 400], [-250, 350], [-300, 230], [-345, 100], [-400, -100], [-440, -300]], 'plaza', { color: '#c9bda2', y: -2.45 });
@@ -483,11 +473,11 @@ export default {
       E.area(rectAt(...UVp(-690, 372), 120, 150), 'plaza', { color: '#c4b79c', y: -2.15 });                                                // north plaza at the Camden Street end
       E.area([[-104, 336], [-100, 356], [-78, 376], [-59, 381], [-30, 376], [-10, 356], [-14, 336], [-30, 296], [-59, 291], [-90, 300]], 'pavers', { color: '#b8ab92', y: -2.15 });  // plaza circle behind home
       E.area([[-84, 336], [-72, 322], [-59, 318], [-46, 322], [-34, 336], [-46, 350], [-59, 354], [-72, 350]], 'gravel', { color: '#8a6a50', y: -2.0 });
-      E.area([[5, 430], [150, 300], [375, 258], [450, 320], [420, 430], [345, 600], [250, 690], [165, 760], [120, 759], [80, 704], [10, 520]], 'parking', { color: '#6f6e6a', y: -2.3 });    // south parking lot
+      E.area([[5, 430], [150, 300], [375, 258], [450, 320], [420, 430], [345, 600], [250, 690], [165, 760], [120, 759], [80, 704], [10, 520]], 'parking', { color: '#6f6e6a', y: -2.3, cars: 0.85 });    // south parking lot (game-day fill)
       E.area([[360, 780], [380, 650], [450, 600], [540, 570], [620, 560], [690, 610], [700, 720], [685, 790], [520, 815], [380, 830]], 'gravel', { color: '#a7a397', y: -2.3 });             // gravel lot inside the loop ramp
       E.area([[335, 960], [560, 925], [800, 910], [800, 1300], [330, 1300]], 'gravel', { color: '#a09c90', y: -2.3 });                                                                   // gravel lot south of the viaduct
       E.area([[423, 45], [509, 36], [573, 136], [536, 218], [445, 173]], 'gravel', { color: '#9a6e55', y: -2.3 });                                                                      // clay lot east of the park
-      E.area([[750, -670], [900, -670], [900, -500], [750, -500], [740, -600]], 'parking', { color: '#72716d', y: -2.3 });
+      E.area([[750, -670], [900, -670], [900, -500], [750, -500], [740, -600]], 'parking', { color: '#72716d', y: -2.3, cars: 0.55 });
       E.area([[1100, -100], [1230, -150], [1430, 230], [1250, 280], [1160, 150]], 'parking', { color: '#6f6e6a', y: -2.3 });                                                              // lot beside the east industrial block
       E.area([[-330, 430], [-200, 470], [-100, 640], [-60, 830], [-290, 900], [-370, 820], [-400, 600]], 'lawn', { color: '#7a7d54', y: -2.3 });                                           // wooded lot west of Russell Street
       E.area([[-1100, -440], [-840, -400], [-720, -270], [-760, -250], [-1000, -230], [-1090, -310]], 'gravel', { color: '#8f8a7c', y: -2.3 });                                           // yard block west of the park
@@ -510,7 +500,7 @@ export default {
         { p: [[-1020, 300], [-1012, 640]], w: 40, lanes: 2 },
         { p: [[-1286, 955], [-1150, 800], [-1041, 654]], w: 40, lanes: 2 },
       ];
-      RD.forEach((r) => E.road(r.p, r.w, { lanes: r.lanes, lines: r.lines, sidewalk: r.w > 60 ? 12 : 9 }));
+      RD.forEach((r) => E.road(r.p, r.w, { lanes: r.lanes, lines: r.lines, sidewalk: r.w > 60 ? 12 : 9, traffic: r.w >= 44 ? 0.12 : 0.05 }));
       // elevated I-395 viaduct on the south side, and the loop ramps
       const rampUp = (s) => Math.min(28, s * 0.06);
       E.viaduct([[-900, 805], [-700, 870], [-520, 935], [-318, 960], [-182, 945], [0, 914], [227, 877], [500, 845], [800, 832], [1050, 820]], 95, rampUp, { lanes: 6, spacing: 90 });
@@ -562,38 +552,40 @@ export default {
   {p:[[427,-445],[473,-465],[527,-409],[473,-350]],h:30,m:'precast',c:'#d9d4c6'}
 ];
       const bigEnough = (b) => !low || b.h >= 100 || areaOf(b.p) > 18000;
-      E.buildings(SB.filter(bigEnough).map((b) => ({ poly: b.p, height: b.h, mat: b.m, color: b.c, floor: b.f || 12, base: b.m === 'windows' && b.h > 150 ? { mat: 'stone', height: 24, color: '#b3a68e' } : undefined, roof: 'flat' })));
+      const sbStyle = (b) => b.m === 'windows' ? 'office' : b.m === 'brick' ? (b.h >= 50 ? 'apartment' : 'warehouse') : b.m === 'concrete' ? 'industrial'
+        : b.h >= 80 ? 'hotel' : b.h >= 45 ? (b.p[0][0] < -1000 ? 'apartment' : 'office') : (b.p[0][0] > 800 ? 'warehouse' : 'retail');
+      E.buildings(SB.filter(bigEnough).map((b) => ({ poly: b.p, height: b.h, style: sbStyle(b) })));
       // Convention Center (long low halls)
       E.buildings([
-        { poly: rectAt(547, -1030, 740, 300), height: 70, mat: 'precast', color: '#cfd0cb', roof: 'flat' },
-        { poly: rectAt(960, -1495, 230, 620), height: 55, mat: 'precast', color: '#d2d3ce', roof: 'flat' },
-        { poly: rectAt(990, -1745, 120, 260), height: 40, mat: 'precast', color: '#cdcdc8', roof: 'flat' },
+        { poly: rectAt(547, -1030, 740, 300), height: 70, style: 'civic' },
+        { poly: rectAt(960, -1495, 230, 620), height: 55, style: 'retail' },
+        { poly: rectAt(990, -1745, 120, 260), height: 40, style: 'retail' },
       ]);
       // Camden Station: red brick, cream base, hipped metal roof and corner towers
       {
         const cs = [200, -790];
-        E.building(rectAt(cs[0], cs[1], 80, 200), 58, { mat: 'windows', floor: 18, color: '#9d6049', base: { mat: 'precast', height: 16, color: '#cdbf9f' }, roof: 'hip', pitch: 0.22, roofMat: 'metalRoof', roofColor: '#5f6f68' });
+        E.building(rectAt(cs[0], cs[1], 80, 200), 58, { mat: 'brickWindows', floor: 11, color: '#9d6049', base: { mat: 'precast', height: 16, color: '#cdbf9f' }, roof: 'hip', pitch: 0.22, roofMat: 'metalRoof', roofColor: '#5f6f68' });
         for (const t of [-85, 0, 85]) { const c = [cs[0] + t * E2[0] + (t === 0 ? 34 : 0) * E1[0], cs[1] + t * E2[1] + (t === 0 ? 34 : 0) * E1[1]]; E.building(rectAt(c[0], c[1], 26, 26), t === 0 ? 112 : 96, { mat: 'brick', color: '#94583f', base: { mat: 'precast', height: 20, color: '#cdbf9f' }, roof: 'hip', pitch: 1.1, roofMat: 'metalRoof', roofColor: '#5f6f68' }); }
       }
       // Bromo Seltzer clock tower (289 ft, estimated position from the bearing in photograph 2; it lies past the sheet edge)
       {
         const bt = [225, -2060];
-        E.building(rectAt(bt[0], bt[1], 46, 46), 150, { mat: 'brick', color: '#b7a88c', roof: 'flat' });
-        E.building(rectAt(bt[0], bt[1], 38, 38), 55, { mat: 'brick', color: '#b9ab90', y: 147, roof: 'flat' });
+        E.building(rectAt(bt[0], bt[1], 46, 46), 150, { mat: 'stoneWindows', color: '#cfc5aa', roof: 'flat' });
+        E.building(rectAt(bt[0], bt[1], 38, 38), 55, { mat: 'stoneWindows', color: '#d4cab0', y: 147, roof: 'flat' });
         E.building(rectAt(bt[0], bt[1], 44, 44), 36, { mat: 'precast', color: '#cfc5aa', y: 202, roof: 'flat' });                 // clock stage (plain)
         E.building(rectAt(bt[0], bt[1], 34, 34), 50, { mat: 'metalRoof', color: '#6f7d74', y: 238, roof: 'hip', pitch: 1.6, roofMat: 'metalRoof', roofColor: '#6f7d74' });
       }
       // Inner Harbor shore: a row of mid-rise hotels and offices on the promenade (estimated, past the sheet edge)
       E.buildings([[-700, 120, 70], [-520, 90, 150], [-330, 130, 110], [-120, 90, 200], [60, 110, 90], [250, 80, 130], [420, 120, 170], [640, 90, 100]]
-        .filter((b) => !low || b[2] >= 110).map(([u, a, h], i) => [rectAt(...UVp(u, 2230), a, 100), h, { mat: i % 3 === 1 ? 'precast' : 'windows', color: ['#a4aaa6', '#bdb7a6', '#98a1a3'][i % 3], floor: 12 }]));
+        .filter((b) => !low || b[2] >= 110).map(([u, a, h], i) => [rectAt(...UVp(u, 2230), a, 100), h, { style: i % 3 === 1 ? 'hotel' : 'office' }]));
       // downtown skyline north of the sheet (estimated heights and positions; glass and stone towers)
       E.buildings([
-        [rectAt(-1450, -1650, 90, 80), 390, { mat: 'windows', color: '#9aa4a6', floor: 12 }], [rectAt(-1050, -1850, 100, 90), 470, { mat: 'windows', color: '#aab0ad', floor: 12 }],
-        [rectAt(-700, -2000, 80, 80), 330, { mat: 'windows', color: '#b4b0a2', floor: 12 }], [rectAt(-300, -2150, 110, 100), 540, { mat: 'windows', color: '#a2aaa8', floor: 12 }],
-        [rectAt(60, -2220, 120, 90), 300, { mat: 'windows', color: '#aaa89a', floor: 12 }], [rectAt(440, -2150, 90, 80), 410, { mat: 'windows', color: '#9ea8aa', floor: 12 }],
-        [rectAt(800, -2050, 100, 90), 360, { mat: 'windows', color: '#b0ada0', floor: 12 }], [rectAt(1150, -1860, 90, 90), 280, { mat: 'windows', color: '#aaaea8', floor: 12 }],
-        [rectAt(-1250, -1950, 120, 90), 250, { mat: 'precast', color: '#c2bba8', floor: 12 }], [rectAt(-560, -2250, 110, 100), 260, { mat: 'precast', color: '#c6bfac', floor: 12 }],
-        [rectAt(640, -2250, 120, 90), 230, { mat: 'precast', color: '#c2bba8', floor: 12 }],
+        [rectAt(-1450, -1650, 90, 80), 390, { style: 'office' }], [rectAt(-1050, -1850, 100, 90), 470, { style: 'office' }],
+        [rectAt(-700, -2000, 80, 80), 330, { style: 'office' }], [rectAt(-300, -2150, 110, 100), 540, { style: 'office' }],
+        [rectAt(60, -2220, 120, 90), 300, { style: 'office' }], [rectAt(440, -2150, 90, 80), 410, { style: 'office' }],
+        [rectAt(800, -2050, 100, 90), 360, { style: 'office' }], [rectAt(1150, -1860, 90, 90), 280, { style: 'office' }],
+        [rectAt(-1250, -1950, 120, 90), 250, { style: 'hotel' }], [rectAt(-560, -2250, 110, 100), 260, { style: 'hotel' }],
+        [rectAt(640, -2250, 120, 90), 230, { style: 'hotel' }],
       ].filter((b) => !low || b[1] > 250));
 
       // ---- row houses (brick, three floors): blocks of two rows on the Pigtown / Ridgely's Delight street grid, filled where the sheet shows houses
@@ -625,7 +617,7 @@ export default {
               if (vv > 30 && insidePoly(R.p, ctr[0], ctr[1]) && clear(ctr) && ends.every(clear)) {
                 const h = 28 + Math.floor(rnd() * 3) * 5 + (rnd() < 0.1 ? 12 : 0);
                 const pt = rnd() < 0.85;
-                houses.push({ poly: R.swap ? rectAt(ctr[0], ctr[1], vv, 44) : rectAt(ctr[0], ctr[1], 44, vv), height: h, mat: pt ? 'brick' : 'stucco', color: pt ? BRK[Math.floor(rnd() * BRK.length)] : PNT[Math.floor(rnd() * PNT.length)], roof: 'flat', roofColor: ROOFS[Math.floor(rnd() * ROOFS.length)] });
+                houses.push({ poly: R.swap ? rectAt(ctr[0], ctr[1], vv, 44) : rectAt(ctr[0], ctr[1], 44, vv), height: h, style: 'rowhouse', seed: Math.floor(rnd() * 1000) });
                 if (rnd() < 0.55) { const t = mk(cu + (ru ? 34 : -34), cv + (rnd() - 0.5) * vv * 0.6); if (clear(t)) hTrees.push(t); }
               }
               v += vv + 4 + rnd() * 6;
@@ -652,10 +644,19 @@ export default {
       }
     }
 
+    // ---- level 6: generic downtown fabric north of the park, kept clear of everything drawn above and of the bowl
+    if (!low) {
+      const E = tools.env;
+      E.infill([[-1000, -650], [-560, -600], [-330, -1000], [-120, -1300], [-60, -1150], [120, -740], [-300, -560], [-700, -430]].map(([x, z]) => [x, z]),
+        { type: 'downtown', seed: 5, era: 2026, avoid: [[[-440, -300], [440, -300], [460, 460], [-440, 460]]] });
+    }
+
     // ---------- extra views
     { const f = homeGate.f; views.gate = { pos: [f.x + f.nx * 125, 10, f.z + f.nz * 125], look: [f.x + f.nx * 6, 52, f.z + f.nz * 6], label: 'Gate' }; }
     views.district = { pos: [-1250, 1150, 1500], look: [120, 20, -700], orbit: true, label: 'Neighborhood' };
     views.street = { pos: [236, 13, -1075], look: [214, 48, -790], label: 'Howard Street' };
+    views.center = { pos: [0, 30, -300], look: [0, 40, 120], label: 'Center Field' };
+    views.mound = { pos: [0, 16, -8], look: [0, 4, 200], label: 'Mound' };
     views.roof = { pos: [-120, 150, 330], look: [-60, 80, 120], label: 'Roof', orbit: false };
     views.eutaw = { pos: [292, 9, -260], look: [246, 40, -349], label: 'Eutaw Street' };
   },

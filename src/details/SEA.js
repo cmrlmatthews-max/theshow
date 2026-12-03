@@ -53,6 +53,11 @@
 //  columns, trusses, girders, gantry and video board, metal roof (retractable roof panels, shade canopy, rotunda roof), membrane
 //  (terrace roofs), glass (rotunda, back wall, restaurant), brick LF block. The roof panels are now closed solids 1.8 ft thick (no light
 //  leaks); the facade starts at the street level (-3 ft) so no gap shows under it. Seat rows and the generic seating are unchanged.
+// LEVEL 6: lamp faces (canopy banks, roof-girder banks) now use the 'lamp' material and glow with the park lights; surrounding buildings
+//  use styles (office / hotel / apartment / retail by height, warehouse / industrial for the SoDo sheds, one garage) in place of the plain
+//  window material; parking lots carry game-day cars (70 % within 1,000 ft, 30 % beyond) and the main streets light traffic; one industrial
+//  infill block north-east of the east yard (desktop only); the 'center' view is now an overhead look into the football stadium (the
+//  'stands' camera moved off a column). Styles per building are estimated from height and the sheet's wall type; infill type is generic.
 export default {
   config(rec) {
     return {
@@ -265,7 +270,7 @@ export default {
         const d = dE(i) + 2, x = uP[i][0] + uN[i][0] * d, z = uP[i][1] + uN[i][1] * d;
         lamps.push(mat4(x, hT(i) + 18, z, 1, 1, 1, Math.atan2(uN[i][0], uN[i][1])));
       }
-      inst(nog(new THREE.BoxGeometry(14, 6, 2.2)), basic('#eee9d0'), lamps);
+      inst(nog(new THREE.BoxGeometry(14, 6, 2.2)), mt('lamp', '#f3e9c6'), lamps);
     }
 
     // ================= 4. RETRACTABLE ROOF (arched trusses) =================
@@ -355,7 +360,7 @@ export default {
         for (let z = lz0 + 30; z <= 380; z += low ? 66 : 33) lampMats.push(mat4(lx - side * 7.5, GIRD_LO - 3, z, 1, 1, 1, side > 0 ? -Math.PI / 2 : Math.PI / 2));
       }
       inst(nog(new THREE.BoxGeometry(7, 1, 7)), mt('steel', steel), colMats, railG);
-      inst(nog(new THREE.BoxGeometry(2.4, 7, 16)), basic('#eee9d0'), lampMats, railG);
+      inst(nog(new THREE.BoxGeometry(2.4, 7, 16)), mt('lamp', '#f3e9c6'), lampMats, railG);
       // end towers at the east end: A-frame legs under the girder ends
       const legs = [];
       for (const lx of [LX1 + 6, LX0 - 6]) for (const lz of [lz1 - 10, lz1 - 70]) legs.push(mat4(lx, GIRD_LO / 2, lz, 1, GIRD_LO, 1));
@@ -488,9 +493,13 @@ export default {
       const PL = (pts) => pts.map(([u, v]) => P(u, v));
       const interp = (tab, s) => lerpTab(tab, s);
       E.ground(2500, { color: '#a09d95' });
+      E.config({ cars: 0.4, traffic: 0.12, maxCars: 1600 });          // level 6: game-day lots and light traffic
 
       // ---------- flat areas: lots, lawns, gravel, water ----------
-      for (const a of SD.areas) E.area(PL(a.p), a.k, a.k === 'parking' ? { stripes: a.s === 1 } : (a.k === 'lawn' ? { color: '#76894f' } : {}));
+      for (const a of SD.areas) {
+        const pp = PL(a.p), cx = pp.reduce((q, r) => q + r[0], 0) / pp.length, cz = pp.reduce((q, r) => q + r[1], 0) / pp.length;
+        E.area(pp, a.k, a.k === 'parking' ? { stripes: a.s === 1, cars: Math.hypot(cx, cz) < 1000 ? 0.7 : 0.3 } : (a.k === 'lawn' ? { color: '#76894f' } : {}));
+      }
 
       // ---------- streets, cut at the through streets so sidewalks do not run across each other ----------
       const cutIv = (a0, a1, cuts, half) => {                 // intervals of [a0, a1] left after removing each cut centre +- half
@@ -501,22 +510,25 @@ export default {
       const ewW = (v) => SD.EW.find((e) => e.v === v).w / 2, nsW = (u) => SD.NS.find((n) => n.u === u).w / 2;
       for (const s of SD.EW) {
         const cuts = (s.cut || []).map((u) => [u, nsW(u)]);
-        for (const [a, b] of cutIv(s.u0, s.u1, cuts)) E.road([P(a, s.v), P(b, s.v)], s.w, { lanes: s.l, sidewalk: 10 });
+        for (const [a, b] of cutIv(s.u0, s.u1, cuts)) E.road([P(a, s.v), P(b, s.v)], s.w, { lanes: s.l, sidewalk: 10, traffic: s.w >= 44 ? 0.15 : 0.08 });
       }
       for (const s of SD.NS) {
         const cuts = (s.cut || []).map((v) => [v, ewW(v)]);
-        for (const [a, b] of cutIv(s.v0, s.v1, cuts)) E.road([P(s.u, a), P(s.u, b)], s.w, { lanes: s.l, sidewalk: s.sw ?? 10 });
+        for (const [a, b] of cutIv(s.v0, s.v1, cuts)) E.road([P(s.u, a), P(s.u, b)], s.w, { lanes: s.l, sidewalk: s.sw ?? 10, traffic: s.w >= 44 ? 0.15 : 0.06 });
       }
       for (const s of SD.RF) E.road(PL(s.p), s.w, { lanes: s.l, sidewalk: 8 });
 
       // ---------- buildings ----------
-      const bl = SD.B.map((b) => {
+      // level 6: styles from the sheet and the photographs (SoDo: brick and block warehouses, metal sheds, a few mid-rise offices and hotels)
+      const STY = { 0: null, 1: 'industrial', 6: 'apartment', 10: 'warehouse', 13: 'retail', 19: 'garage', 26: 'warehouse', 50: 'warehouse', 53: 'office' };
+      const bl = SD.B.map((b, k) => {
         const o = { color: b.c || undefined };
-        if (b.m === 'win') { o.mat = 'windows'; o.floor = b.h > 60 ? 11 : 12; o.base = { mat: 'brick', height: b.h > 40 ? 16 : 12, color: '#9a7a62' }; }
-        else if (b.m === 'brick') o.mat = 'brick';
-        else if (b.m === 'precast') o.mat = 'precast';
-        else if (b.m === 'wh') o.mat = 'precast';
-        else o.mat = 'concrete';
+        let st = k in STY ? STY[k] : null;
+        if (st === null && !(k in STY)) {
+          if (b.m === 'win') st = b.h >= 80 ? 'office' : b.h >= 55 ? 'hotel' : b.h >= 42 ? 'apartment' : 'retail';
+          else st = (b.g || k % 3 === 0) ? 'industrial' : 'warehouse';
+        }
+        if (st) o.style = st;
         if (b.rc) o.roofColor = b.rc;
         if (b.g) { o.roof = 'gable'; o.pitch = 0.1; o.roofMat = 'metalRoof'; o.roofColor = b.rc || '#b9bbb4'; }
         return { poly: PL(b.p), height: b.h, ...o };
@@ -668,9 +680,13 @@ export default {
         const im = new THREE.InstancedMesh(nog(new THREE.BoxGeometry(1, 1, 1)), ctx.mat('steel', '#b4694a'), g.length); g.forEach((m, i) => im.setMatrixAt(i, m)); sur().add(im);
       }
 
+      // ---------- level 6 infill: SoDo industrial lots on the bare ground north-east of the east yard (keeps clear of everything drawn above) ----------
+      if (!low) E.infill(PL([[450, -1000], [1450, -1000], [1450, -600], [450, -600]]), { type: 'industrial', seed: 5 });
+
       // ---------- views ----------
       { const [dx, dz] = P(1700, 380); views.district = { pos: [dx, 1250, dz], look: [0, 0, -180], orbit: true, label: 'Neighborhood' };
-        const [sx, sz] = P(372, 338), [lx, lz] = P(200, 235); views.street = { pos: [sx, 6.5, sz], look: [lx, 52, lz], label: 'Street Corner' }; }
+        const [sx, sz] = P(372, 338), [lx, lz] = P(200, 235); views.street = { pos: [sx, 6.5, sz], look: [lx, 52, lz], label: 'Street Corner' };
+        const [fx, fz] = P(-860, -250), [tx, tz] = P(-1455, -320); views.center = { pos: [fx, 190, fz], look: [tx, 10, tz], label: 'Football Stadium' }; }
 
     }
 
@@ -679,7 +695,7 @@ export default {
     const home = tools.foulAt(0.5, lerpTab(facOff, 0.5), 0);
     views.gate = { pos: [home.x + 60, 26, home.z + 150], look: [home.x, 55, home.z], label: 'Home Gate' };
     views.roof = { pos: [-250, 90, -150], look: [260, 230, -330], label: 'Roof' };
-    const sp = tools.foulAt(0.2, dims.d0 + 20, 70);
+    const sp = tools.foulAt(0.27, dims.d0 + 12, 70);
     views.stands = { pos: [sp.x, 72, sp.z], look: [-60, 30, -200], label: 'RF Upper' };
   },
 };

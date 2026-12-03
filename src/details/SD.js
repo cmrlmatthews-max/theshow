@@ -40,6 +40,9 @@
 // NOT BUILT: right-field board (photographs show none), flagpoles (none clearly shown), ribbon boards on the deck fascias.
 //  Level 5 removed the two painted names (gate pavilion and Western Metal band): the bands are blank now (no text on any building).
 //
+// LEVEL 6: lamp faces use the 'lamp' kind (glow at night); ordinary buildings use styles (apartment brick blocks with shop bases, retail, garage,
+//  industrial) instead of explicit materials; cars on the lots (0.55) and light traffic; view 'roof' removed (12 views). Heights remain estimates (+-25%).
+//
 // LEVEL 5 (surroundings + real materials)
 // A. SURROUNDINGS (section 6, all in ctx.parts.surroundings through ctx.tools.env). Traced on wide_plain.png (wide mosaic rectified to model
 //  coordinates, home plate/second base picked on the enlarged infield; the park outline and the module plan line up on it). Traced by eye at
@@ -458,7 +461,7 @@ export default {
       solid(new THREE.CylinderGeometry(3, 6, 1.6, 12), '#b58258', place(-81, 1, -404));
     }
 
-    inst(BOX, basic('#fff0c0'), lampM);
+    inst(BOX, ctx.mat('lamp', '#fff0c0'), lampM);   // lamp faces glow when the park lights are on
     if (SLITS.length) inst(BOX, ctx.mat('glass', '#2b2a28'), SLITS);
     if (FQP.length) {
       const gt = textTexture((g, w, h) => { g.fillStyle = '#1b232a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#2f3d49'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); }, 32, 32);
@@ -475,6 +478,7 @@ export default {
     {
       const E = tools.env;
       E.ground(2500, { color: '#8e8b83' });
+      E.config({ cars: 0.55, traffic: 0.12, maxCars: 1800 });
       const S = parts.surroundings;
       const R = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
       // offset a polyline sideways (positive = toward +z side for a line running to +x) and make a band between two offsets
@@ -561,7 +565,7 @@ export default {
       const BL = [];
       const Bd = (x0, z0, x1, z1, h, o = {}) => BL.push({ poly: R(x0, z0, x1, z1), height: h, ...o });
       const Bp = (pts, h, o = {}) => BL.push({ poly: pts, height: h, ...o });
-      const BR = { mat: 'brick', floor: 11, base: { mat: 'stone', height: 14, color: '#b8a98c' } }, CONC = { mat: 'concrete', roof: 'flat', color: '#b4afa3' };
+      const BR = { style: 'apartment', color: '#9a5f4a', base: { mat: 'storefront', height: 16 } }, CONC = { style: 'retail' };   // Gaslamp-type brick blocks, big low blocks
       // far west strip and the blocks west of the garage
       Bd(-1790, -1490, -1520, -1400, 70); Bd(-1700, -1230, -1500, -1000, 160); Bd(-1700, -990, -1500, -840, 90); Bd(-1700, -820, -1510, -720, 80);
       Bd(-1140, -470, -960, -250, 95); Bd(-900, -480, -810, -340, 100); Bd(-1700, -640, -1520, -560, 60, BR);
@@ -584,7 +588,7 @@ export default {
       Bd(240, -1485, 360, -1290, 100); Bd(365, -1400, 470, -1290, 120); Bd(340, -1160, 465, -1000, 260); Bd(240, -1060, 340, -910, 130); Bd(240, -1190, 340, -1065, 90);
       Bd(-320, -830, -215, -730, 70, BR); Bd(-35, -830, 70, -775, 50, BR);
       Bd(300, -800, 455, -690, 110); Bd(245, -835, 300, -675, 70, BR); Bd(240, -625, 340, -520, 110); Bd(340, -625, 440, -520, 95); Bd(235, -705, 350, -640, 80, BR); Bd(350, -720, 470, -650, 60);
-      Bd(-290, 110, -200, 200, 60, { mat: 'stucco', roof: 'flat', color: '#b79d7c' });
+      Bd(-290, 110, -200, 200, 60, { style: 'retail' });
       // east of the park
       Bd(510, -770, 660, -625, 280); Bd(665, -760, 740, -540, 60); Bd(507, -620, 635, -520, 90, BR); Bd(635, -620, 735, -520, 70);
       Bd(520, -450, 625, -300, 40, CONC); Bd(630, -420, 800, -210, 125); Bd(745, -200, 830, -100, 130);
@@ -599,16 +603,16 @@ export default {
       Bd(1085, -1200, 1185, -1050, 70); Bd(1185, -1150, 1300, -1060, 70); Bd(1085, -1050, 1300, -920, 65); Bd(1360, -1190, 1500, -1090, 80); Bd(1360, -1090, 1500, -900, 90);
       Bd(1080, -810, 1190, -720, 70); Bp([[1190, -725], [1305, -715], [1255, -560], [1130, -545]], 220); Bd(1360, -750, 1465, -520, 140);
       Bd(790, 330, 985, 500, 45, CONC); Bd(615, 535, 710, 610, 60); Bd(1070, 430, 1280, 600, 200); Bd(1010, 470, 1090, 560, 90);
-      Bp([[940, 710], [1130, 720], [1140, 860], [1100, 900], [900, 780]], 45, { mat: 'metalRoof', color: '#b49b7a', roof: 'flat' });
+      Bp([[940, 710], [1130, 720], [1140, 860], [1100, 900], [900, 780]], 45, { style: 'industrial' });
       Bd(1340, 715, 1500, 860, 55, CONC); Bd(1320, 1070, 1500, 1300, 60, CONC);
       // south of the rail yard, the bay side, and the left-field side
-      Bp([[-185, 880], [5, 1030], [-95, 1190], [-300, 1200], [-330, 1130]], 120, { mat: 'precast', color: '#c3beb0' });
+      Bp([[-185, 880], [5, 1030], [-95, 1190], [-300, 1200], [-330, 1130]], 120, { style: 'garage' });
       Bd(-60, 1120, 120, 1260, 30, CONC); Bd(150, 1190, 250, 1260, 30, CONC); Bd(-620, 1100, -500, 1400, 330);
-      Bd(-1350, 850, -1285, 900, 25, { mat: 'stucco', color: '#b08a62' });
+      Bd(-1350, 850, -1285, 900, 25, { style: 'retail' });
       Bp([[-640, -95], [-345, -100], [-340, 20], [-390, 60], [-470, 100], [-560, 130], [-620, 60]], 270, { color: '#a7b2b8' });
-      Bd(-540, 90, -420, 170, 45, { mat: 'stucco', color: '#e0d8c4' });
-      Bd(-200, 115, -160, 175, 50, { mat: 'stucco', color: '#c8ad84' }); Bd(-170, 185, -90, 255, 50, { mat: 'stucco', color: '#c8ad84' });
-      Bd(-330, 205, -250, 255, 40, { mat: 'stucco', color: '#c8ad84' }); Bd(-260, 215, -200, 275, 30, { mat: 'stucco', color: '#b79d7c' }); Bd(-150, 250, -60, 300, 55, { mat: 'stucco', color: '#c8ad84' });
+      Bd(-540, 90, -420, 170, 45, { style: 'retail' });
+      Bd(-200, 115, -160, 175, 50, { style: 'retail' }); Bd(-170, 185, -90, 255, 50, { style: 'retail' });
+      Bd(-330, 205, -250, 255, 40, { style: 'retail' }); Bd(-260, 215, -200, 275, 30, { style: 'retail' }); Bd(-150, 250, -60, 300, 55, { style: 'retail' });
       // San Diego Convention Center: long low hall with a taller ballroom, and the white-sailed pavilion beside it
       Bp([[-1352, -4], [-652, 445], [-660, 627], [-829, 927], [-1498, 327], [-1509, 227]], 72, { mat: 'precast', color: '#b8b3a5', roofColor: '#85888a', roof: 'flat' });
       Bp([[-1491, 252], [-1352, 12], [-1144, 210], [-1275, 404], [-1360, 389]], 100, { mat: 'precast', color: '#c4bfb1', roofColor: '#9a9c9a', roof: 'flat' });
@@ -662,7 +666,7 @@ export default {
     // ======================================================================================================
     if (parts.batterEye) parts.batterEye.traverse((m) => { if (m.isMesh) m.material = ctx.mat('concrete', '#56635a'); });   // dark green wall, not black
     for (const p of parts.poles) if (p.material && p.material.color) p.material.color.set('#e0bd3f');   // yellow foul poles
-    views.roof = { pos: [0, 42, -118], look: [-10, 88, 185], label: 'Sail Roof' };
+    delete views.roof;   // 12-view limit; the sail roof shows in the home, mound and upper views
     // aerial: moved a little further south so the tower beside the left-field side does not fill the frame; district: the whole sheet
     views.aerial = { ...views.aerial, pos: [-150, 470, 520] };
     views.district = { pos: [1250, 1150, 1500], look: [-350, 0, -50], orbit: true, label: 'Neighborhood' };

@@ -14,6 +14,10 @@
 // ESTIMATED: wall heights, wall corners between the poles and CF, deck depths/rakes, roof, tower positions and heights, facade rhythm,
 //  scoreboard size, building heights and the shapes of surrounding blocks (today's footprints, not 1970 ones), rowhouse blocks,
 //  Union Terminal size and distance, all colours. No advertising: billboards are blank panels.
+// LEVEL 6: terrace widened/raised with a dirt strip; lamp faces use the lamp kind; era 1970 styles (warehouse/industrial/retail/rowhouse) replace
+//  plain mats; cars on a measured lot; light traffic; industrial infill within 1,100 ft (hi only); views: Neighborhood re-aimed over the
+//  expressway toward Union Terminal (moved to 2,050 ft, scaled 1.8, estimated), Right Field view replaces the wall-facing generic one,
+//  Findlay Street eye-height view replaces the terminal view. Still estimated: lot position, infill types, factory styles.
 const D2R = Math.PI / 180;
 
 // Wide-sheet pixel helper: display pixels of wide.png shown at 2000 px wide, home plate at (725,1150), CF bearing 45 deg.
@@ -52,7 +56,7 @@ export default {
     {
       const [pts, nrm] = tools.span(-45, -6);
       const pos = [], idx = [];
-      const W = 22, RISE = 5.5;
+      const W = 36, RISE = 9.6;
       pts.forEach((p, i) => {
         const n = nrm[i];
         pos.push(p[0] - n[0] * W, 0.15, p[1] - n[1] * W, p[0], RISE, p[1]);
@@ -60,7 +64,12 @@ export default {
       });
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
-      const m = ctx.add(g, ctx.mat('grass', '#6d8a52', { scale: 0.7 })); m.userData.noCast = true;
+      const m = ctx.add(g, ctx.mat('grass', '#8d9c55', { scale: 0.7 })); m.userData.noCast = true;
+      // pale dirt strip at the foot of the slope so the 15-degree rise reads
+      const pos2 = [], idx2 = [];
+      pts.forEach((p, i) => { const n = nrm[i]; pos2.push(p[0] - n[0] * (W + 3), 0.2, p[1] - n[1] * (W + 3), p[0] - n[0] * W, 0.2, p[1] - n[1] * W); if (i) { const a = 2 * (i - 1); idx2.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } });
+      const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.Float32BufferAttribute(pos2, 3)); g2.setIndex(idx2); g2.computeVertexNormals();
+      ctx.add(g2, ctx.lam('#b79f78')).userData.noCast = true;
     }
 
     // ---------------- Right-field goat run: low box seats along the wall ----------------
@@ -83,7 +92,7 @@ export default {
       bx(54, 2.5, 7, 0, 46.5, -4, ctx.lam('#cfc7b0'));             // cornice
       bx(26, 5, 5, 0, 50, -4, brick);                              // stepped crown
       bx(12, 4, 4, 0, 54, -4, brick);
-      const clk = ctx.add(new THREE.CylinderGeometry(3.6, 3.6, 1.2, 24), new THREE.MeshBasicMaterial({ color: '#efe6cc' }), g);
+      const clk = ctx.add(new THREE.CylinderGeometry(3.6, 3.6, 1.2, 24), ctx.lam('#efe6cc'), g);
       clk.rotation.x = Math.PI / 2; clk.position.set(0, 58.5, -1.4);
       bx(0.5, 3, 0.4, 0, 59.2, -2.2, ctx.lam('#222')); bx(2.2, 0.5, 0.4, 0.9, 58.5, -2.2, ctx.lam('#222'));
       bx(1, 12, 1, 0, 66, -4, steel);                              // flagpole-like mast
@@ -119,7 +128,7 @@ export default {
       const mk = (geo, mat, list) => { const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m)); im.instanceMatrix.needsUpdate = true; ctx.G.add(im); im.userData.noCast = !hi; return im; };
       mk(new THREE.CylinderGeometry(0.45, 0.45, 1, 5), steel, legs);
       mk(new THREE.BoxGeometry(1, 1, 1), steel, rings);
-      mk(new THREE.BoxGeometry(1, 1, 1), ctx.lam('#6c6f68'), banks);
+      mk(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#e8e4c8'), banks);
     }
 
     // ---------------- Facade: white-painted brick wall along the street side, with a gate and the ballpark name ----------------
@@ -140,34 +149,35 @@ export default {
 
     // ---------------- Surroundings (display-pixel coordinates on the wide sheet via P) ----------------
     E.ground(2500);
+    E.config({ era: 1970, cars: 0.5, traffic: 0.12 });
     E.area(R(650, 965, 945, 1225), 'pavers');                          // the lot
     // streets
     E.road([P(560, 1235), P(925, 1226), P(1250, 1246), P(1520, 1268)], 36, { lanes: 2 });                          // Findlay St
     E.road([P(560, 975), P(945, 975)], 30, { lanes: 2 });                                                           // York St
     E.road([P(860, 150), P(960, 330), P(985, 480), P(950, 800), P(945, 1100), P(925, 1226), P(895, 1500)], 38, { lanes: 2 }); // Western Ave
     E.road([P(640, 300), P(650, 700), P(655, 1230)], 26, { lanes: 2 });                                             // lane west of the lot
-    E.road([P(935, -40), P(990, 300), P(1100, 520), P(1250, 800), P(1380, 1000), P(1450, 1230), P(1540, 1560)], 150, { lanes: 8, sidewalk: 0 }); // I-75 Mill Creek Expressway
+    E.road([P(935, -40), P(990, 300), P(1100, 520), P(1250, 800), P(1380, 1000), P(1450, 1230), P(1540, 1560)], 150, { lanes: 8, sidewalk: 0, traffic: 0.3 }); // I-75 Mill Creek Expressway
     E.rail([P(40, -100), P(120, 700), P(210, 1560)], { tracks: 7, tiesWithin: 1200 });                              // yard
     E.rail([P(260, -100), P(380, 700), P(520, 1560)], { tracks: 5, tiesWithin: 1200 });
     E.area(R(150, 100, 235, 1500), 'gravel');
     // factories, warehouses, the "laundry" (brick, blank roof sign) behind left field
     const B = (r, h, o) => ({ poly: R(...r), height: h, ...o });
-    const laundry = B([680, 895, 800, 962], 78, { mat: 'brick', color: '#8f5a48', roof: 'flat' });
+    const laundry = B([680, 895, 800, 962], 78, { style: 'warehouse', color: '#8f5a48', roof: 'flat' });
     const blds = [
       laundry,
-      B([810, 905, 900, 962], 52, { mat: 'brick', color: '#a4694f' }),
-      B([700, 790, 800, 870], 62, { color: '#b9ac90' }),
-      B([820, 770, 925, 860], 48, { mat: 'brick', color: '#8a6a58' }),
-      B([710, 440, 800, 520], 60, { color: '#9d9686' }), B([720, 310, 830, 370], 50, { color: '#a79f8a' }),
-      B([850, 455, 920, 525], 40, { color: '#b8ad94' }), B([700, 540, 820, 620], 56, { color: '#a69a82' }),
-      B([700, 630, 790, 715], 46, { mat: 'brick', color: '#98604c' }),
-      B([990, 705, 1130, 800], 46, { color: '#c6bda6' }), B([1000, 650, 1060, 690], 40, { color: '#a9a08a' }),
-      B([980, 880, 1050, 960], 48, { mat: 'brick', color: '#94624e' }), B([1130, 970, 1250, 1040], 42, { color: '#b2a78f' }),
-      B([1100, 880, 1160, 945], 32, { color: '#a89d86' }), B([1150, 1160, 1215, 1215], 34, { color: '#b5aa90' }),
-      B([720, 1275, 890, 1370], 54, { mat: 'brick', color: '#8c5b48' }), B([930, 1250, 1150, 1440], 72, { color: '#b0a690' }),
-      B([1240, 1275, 1420, 1450], 60, { color: '#c8c0ac' }), B([970, 1020, 1060, 1100], 44, { mat: 'brick', color: '#9a6652' }),
-      B([500, 340, 660, 720], 46, { color: '#aba291' }), B([490, 740, 620, 960], 44, { color: '#a49c8a' }),
-      B([670, 1010, 760, 1060], 30, { mat: 'brick', color: '#935d4a' }),
+      B([810, 905, 900, 962], 52, { style: 'warehouse', color: '#a4694f' }),
+      B([700, 790, 800, 870], 62, { style: 'warehouse', color: '#b9ac90' }),
+      B([820, 770, 925, 860], 48, { style: 'warehouse', color: '#8a6a58' }),
+      B([710, 440, 800, 520], 60, { style: 'industrial', color: '#9d9686' }), B([720, 310, 830, 370], 50, { style: 'retail', color: '#a79f8a' }),
+      B([850, 455, 920, 525], 40, { style: 'warehouse', color: '#b8ad94' }), B([700, 540, 820, 620], 56, { style: 'industrial', color: '#a69a82' }),
+      B([700, 630, 790, 715], 46, { style: 'warehouse', color: '#98604c' }),
+      B([990, 705, 1130, 800], 46, { style: 'retail', color: '#c6bda6' }), B([1000, 650, 1060, 690], 40, { style: 'warehouse', color: '#a9a08a' }),
+      B([980, 880, 1050, 960], 48, { style: 'warehouse', color: '#94624e' }), B([1130, 970, 1250, 1040], 42, { style: 'industrial', color: '#b2a78f' }),
+      B([1100, 880, 1160, 945], 32, { style: 'retail', color: '#a89d86' }), B([1150, 1160, 1215, 1215], 34, { style: 'warehouse', color: '#b5aa90' }),
+      B([720, 1275, 890, 1370], 54, { style: 'warehouse', color: '#8c5b48' }), B([930, 1250, 1150, 1440], 72, { style: 'industrial', color: '#b0a690' }),
+      B([1240, 1275, 1420, 1450], 60, { style: 'retail', color: '#c8c0ac' }), B([970, 1020, 1060, 1100], 44, { style: 'warehouse', color: '#9a6652' }),
+      B([500, 340, 660, 720], 46, { style: 'industrial', color: '#aba291' }), B([490, 740, 620, 960], 44, { style: 'industrial', color: '#a49c8a' }),
+      B([670, 1010, 760, 1060], 30, { style: 'warehouse', color: '#935d4a' }),
     ];
     E.buildings(blds);
     // rowhouse blocks east of the expressway (seeded)
@@ -179,7 +189,7 @@ export default {
         const x0 = 1590 + c * 33, y0 = 230 + r * 60 + (c % 2) * 6;
         if (x0 > 1960 || y0 > 1040) continue;
         if (rnd() < 0.12) continue;
-        rows.push({ poly: R(x0, y0, x0 + 26, y0 + 46), height: 24 + Math.floor(rnd() * 3) * 10, color: rnd() < 0.5 ? '#8f6552' : '#8a7e6c', roof: 'gable', mat: 'brick' });
+        rows.push({ poly: R(x0, y0, x0 + 26, y0 + 46), height: 24 + Math.floor(rnd() * 3) * 10, color: rnd() < 0.5 ? '#8f6552' : '#8a7e6c', style: 'rowhouse' });
       }
       E.buildings(rows);
     }
@@ -187,8 +197,8 @@ export default {
 
     // Cincinnati Union Terminal: art-deco half dome with wings, SW of the park (about 2,350 ft out; scaled up so it reads)
     {
-      const bx = -499, bz = 2347, ang = Math.atan2(bx, bz);
-      const g = new THREE.Group(); ctx.G.add(g); g.position.set(bx, -3, bz); g.rotation.y = ang; g.scale.setScalar(1.25);
+      const bx = -440, bz = 2050, ang = Math.atan2(bx, bz);
+      const g = new THREE.Group(); ctx.G.add(g); g.position.set(bx, -3, bz); g.rotation.y = ang; g.scale.setScalar(1.8);
       const cmat = ctx.mat('stucco', '#d9cfb8');
       const dome = ctx.add(new THREE.SphereGeometry(105, 28, 14, 0, Math.PI, 0, Math.PI / 2), cmat, g);
       dome.scale.set(1, 1, 1);
@@ -199,13 +209,22 @@ export default {
       ctx.add(new THREE.BoxGeometry(260, 12, 70), conc, g).position.set(0, 6, -50);
     }
 
+    // game-day lot behind third base (satellite sheet: lot at about x -410..-290, z 20..230)
+    E.area([[-410, 20], [-290, 20], [-290, 230], [-410, 230]], 'parking', { cars: 0.6 });
+    if (hi) {
+      const c = [0, -150], ring = [];
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; ring.push([c[0] + 520 * Math.cos(a), c[1] + 520 * Math.sin(a)]); }
+      E.infill([[-1100, -1100], [1100, -1100], [1100, 1100], [-1100, 1100]], { type: 'industrial', seed: 3, avoid: [ring], era: 1970, trees: false });
+    }
+
     // ---------------- Views ----------------
     const v = ctx.views;
     const gd = (ctx.dims.dEnd || 140), gp = tools.foulAt(0.5, gd + 95, 30), gl = tools.foulAt(0.5, gd, 28);
     v.gate = { pos: [gp.x, gp.y || 34, gp.z], look: [gl.x, 26, gl.z], label: 'Findlay Street Gate' };
-    v.district = { pos: [-120, 520, 880], look: [100, 0, -300], orbit: true, label: 'Neighborhood' };
-    v.terrace = { pos: [95, 20, -190], look: [-250, 9, -300], label: 'Left-Field Terrace' };
-    v.terminal = { pos: [-120, 110, 330], look: [-499, 60, 2347], label: 'Union Terminal' };
+    v.district = { pos: [650, 640, -1150], look: [-100, 0, 600], orbit: true, label: 'Neighborhood' };
+    v.bleachers = { pos: [40, 18, -60], look: [235, 14, -260], label: 'Right Field' };
+    v.terrace = { pos: [90, 14, -110], look: [-125, 5, -345], label: 'Left-Field Terrace' };
+    v.terminal = { pos: [-150, 8, 330], look: [-300, 14, 110], label: 'Third Base Lot' };
     v.sundeck = { pos: [-60, 36, -210], look: [200, 28, -350], label: 'Scoreboard & Sun Deck' };
   },
 };

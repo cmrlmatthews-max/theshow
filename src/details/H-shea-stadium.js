@@ -16,6 +16,12 @@
 // ESTIMATED: field axis bearing and exact home-plate pixel (+-100 ft), the wall corner angles, deck depth tables (four levels merged into
 //  two decks), facade pattern rhythm, heights (rim 108 ft), Citi Field as a ring of blank segments, all surrounding buildings (massing only),
 //  parking lot outlines. Not built: Unisphere (about 3,800 ft away), LaGuardia runways (beyond 2,500 ft), people, signs, logos.
+//
+// LEVEL 6: seats banded by height (orange field, blue loge, green mezzanine, red upper; colours estimated from photos of the 2008 park);
+//  ramp bays now hold sloped ramp runs and a lighter back wall; lamp banks (rim and masts) use the 'lamp' kind; surroundings use styles
+//  (industrial/warehouse/garage for Willets Point and Corona Yard, apartment/rowhouse for Corona), era 2008, game-day cars only in the
+//  lots outside the bowl, light traffic, generic industrial infill (estimated) west and east; view 'bay' now shows Flushing Bay.
+//  Still estimated: seat band heights, ramp geometry, infill extents, lot outlines.
 const D2R = Math.PI / 180;
 
 export default {
@@ -35,7 +41,7 @@ export default {
       upper: { overhang: OVH, rise: RISE, depth: rows.map((r) => [r.t, r.dU]), slope: SU, extent: [0.02, 0.98] },
       outfield: { depth: 40, slope: 0.4, spans: [], eye: [-16, 14], eyeHeight: 30, eyeDepth: 8 },
       skip: { canopy: true, scoreboard: true, lights: true },
-      colors: { seat: '#bd5f3e', facade: '#2f4a80', wall: '#1f2d4d', cream: '#d9d3c0' },
+      colors: { seat: '#ffffff', facade: '#2f4a80', wall: '#1f2d4d', cream: '#d9d3c0' },
     };
   },
 
@@ -75,7 +81,7 @@ export default {
     const Fo = (i, d) => [F[i][0] + bN[i][0] * d, F[i][1] + bN[i][1] * d];         // offset from the facade line (outward +)
     const S = [0]; for (let i = 1; i <= N1; i++) S.push(S[i - 1] + Math.hypot(F[i][0] - F[i - 1][0], F[i][1] - F[i - 1][1]));
     const sHome = S[Math.round(N1 / 2)];
-    const BLUE = '#4f72b6', BLUE2 = '#3e5d9a', WHITE = '#dedacb', DARK = '#454a54', GREY = '#7d8590';
+    const BLUE = '#4f72b6', BLUE2 = '#3e5d9a', WHITE = '#dedacb', DARK = '#8d9096', GREY = '#7d8590', RAMP = '#b8b3a4';
     const isRamp = (s) => { const u = Math.abs(s - sHome); if (u < 55) return false; return ((u - 55) % 200) < 110; };
     const AF = acc(), AC = acc(), AL = acc();
     const LV = [8, 25, 42, 59, 76, 92];
@@ -90,6 +96,14 @@ export default {
           const a2 = Fo(i, -13), b2 = Fo(i + 1, -13);
           quad(AC, [a2[0], y + 2.4, a2[1]], [b2[0], y + 2.4, b2[1]], [B0[0], y + 2.4, B0[1]], [A0[0], y + 2.4, A0[1]], '#aaa79d');
         }
+        // sloped ramp runs between the slabs, alternating direction by level
+        const tb = (u) => Math.min(1, Math.max(0, ((Math.abs(u - sHome) - 55) % 200) / 110));
+        const t0 = tb(S[i]), t1 = tb(S[i + 1]), r0 = Fo(i, -3), r1 = Fo(i + 1, -3), r2 = Fo(i, -10), r3 = Fo(i + 1, -10);
+        LV.forEach((y, k) => {
+          if (k > 4) return;
+          const up = k % 2 ? 1 : 0, ya = y + 2.4 + 14.6 * (up ? 1 - t0 : t0), yb = y + 2.4 + 14.6 * (up ? 1 - t1 : t1);
+          quad(AC, [r0[0], ya, r0[1]], [r1[0], yb, r1[1]], [r3[0], yb, r3[1]], [r2[0], ya, r2[1]], RAMP);
+        });
         quad(AF, [A0[0], 0, A0[1]], [B0[0], 0, B0[1]], [B0[0], 2.2, B0[1]], [A0[0], 2.2, A0[1]], BLUE2);
         quad(AF, [A0[0], 92, A0[1]], [B0[0], 92, B0[1]], [B0[0], YR, B0[1]], [A0[0], YR, A0[1]], BLUE);   // blue band above the bays
       } else {
@@ -127,7 +141,7 @@ export default {
     }
     flush(AF, dbl('#ffffff'));
     flush(AC, ctx.mat('concrete', '#ffffff', { vertexColors: true }));
-    flush(AL, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    flush(AL, ctx.mat('lamp', '#efe6c5', { vertexColors: true }));
 
     // plain ballpark name on the blue band behind home plate (white letters on blue; no other lettering)
     {
@@ -146,6 +160,24 @@ export default {
       flush(A, dbl('#ffffff'));
     }
 
+    // 1b. seat colours by level (2008): orange field level, blue loge, green mezzanine, red upper deck (banded by world height)
+    {
+      const cs = ['#c9743f', '#4d6fa6', '#5f8b57', '#b24c3c'].map((h) => { const c = new THREE.Color(h); return `vec3(${c.r.toFixed(3)},${c.g.toFixed(3)},${c.b.toFixed(3)})`; });
+      const old = ctx.M[ctx.MAT.SEAT];
+      const sm = new THREE.MeshStandardMaterial({ map: old.map, color: '#ffffff', side: THREE.DoubleSide, roughness: 0.8, metalness: 0 });
+      sm.onBeforeCompile = (sh) => {
+        sh.vertexShader = 'varying float vSY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSY = (modelMatrix * vec4(transformed, 1.0)).y;');
+        sh.fragmentShader = 'varying float vSY;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+          vec3 sb = mix(${cs[0]}, ${cs[1]}, smoothstep(11.0, 13.0, vSY));
+          sb = mix(sb, ${cs[2]}, smoothstep(47.0, 49.0, vSY));
+          sb = mix(sb, ${cs[3]}, smoothstep(71.0, 73.0, vSY));
+          diffuseColor.rgb *= sb;`);
+      };
+      sm.customProgramCacheKey = () => 'shea-seat-bands';
+      const swap = (mesh) => { if (!mesh) return; mesh.traverse((o) => { if (Array.isArray(o.material)) o.material = o.material.map((m) => (m === old ? sm : m)); else if (o.material === old) o.material = sm; }); };
+      swap(parts.lowerDeck); swap(parts.upperDeck); (parts.outfieldSeats || []).forEach(swap);
+    }
+
     // ======================================================================================================
     // 2. LIGHT MASTS at the outfield ends (rim lamps are above)
     // ======================================================================================================
@@ -158,7 +190,7 @@ export default {
         box(A, p.x, 128, p.z, 44, 20, 3, ry, '#6e7480');
         for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { const o = (a - 1.5) * 10; box(L, p.x + Math.cos(ry) * o, 130 + b * 6, p.z - Math.sin(ry) * o, 7, 4, 1.4, ry, '#f1ead0'); }
       }
-      flush(A, dbl('#ffffff')); flush(L, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      flush(A, dbl('#ffffff')); flush(L, ctx.mat('lamp', '#efe6c5', { vertexColors: true }));
     }
 
     // ======================================================================================================
@@ -218,12 +250,17 @@ export default {
     // 4. SURROUNDINGS OF 2008 (model coords: CF axis = bearing 80 deg; compass north is toward -x)
     // ======================================================================================================
     E.ground(2500, { color: '#6c6a63' });
+    E.config({ era: 2008, cars: 0.45, traffic: 0.12 });
     const rect = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
     let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
     // parking lots, plazas, park lawns
-    E.area([[-780, -470], [-90, -460], [470, -420], [470, 700], [200, 760], [-300, 690], [-740, 380]], 'parking');
-    E.area([[-80, -1410], [310, -1400], [340, -850], [-70, -860]], 'parking');
-    E.area([[640, -1050], [1150, -1000], [1180, 380], [700, 380]], 'parking', { stripes: false });
+    E.area([[-780, -470], [-90, -460], [470, -420], [470, 700], [200, 760], [-300, 690], [-740, 380]], 'parking', { cars: 0 });
+    // game-day cars only in the lots outside the bowl (west, south, east strips)
+    E.area([[-780, -470], [-560, -465], [-560, 400], [-740, 380]], 'parking', { cars: 0.6, y: -2.2 });
+    E.area([[-620, 400], [330, 400], [470, 400], [470, 700], [200, 760], [-300, 690], [-620, 540]], 'parking', { cars: 0.6, y: -2.2 });
+    E.area([[390, -420], [470, -420], [470, 400], [390, 400]], 'parking', { cars: 0.6, y: -2.2 });
+    E.area([[-80, -1410], [310, -1400], [340, -850], [-70, -860]], 'parking', { cars: 0.5 });
+    E.area([[640, -1050], [1150, -1000], [1180, 380], [700, 380]], 'parking', { stripes: false, cars: 0.2 });
     E.area([[-1000, -480], [-720, -480], [-760, 800], [-1000, 800]], 'lawn');
     E.area([[-760, 700], [300, 830], [300, 1000], [-900, 920]], 'lawn');
     E.area(rect(-750, 1350, -380, 1700), 'lawn');
@@ -235,16 +272,16 @@ export default {
     // Corona rail yard east of the viaduct
     for (const dx of [0, 40, 80, 120, 160]) E.rail([[760 + dx, -1250], [900 + dx, -300], [1050 + dx, 500]], { tracks: 1, color: '#5a5448' });
     E.buildings([
-      { poly: [[610, -1480], [820, -1450], [830, -1000], [620, -980]], height: 38, mat: 'precast', color: '#6b6f73' },
-      { poly: [[602, -1900], [717, -1921], [1112, -1379], [987, -1317]], height: 44, mat: 'metalRoof', color: '#dcdad0' },
-      { poly: [[748, -796], [873, -796], [873, -504], [748, -504]], height: 30, mat: 'precast', color: '#6f7377' },
+      { poly: [[610, -1480], [820, -1450], [830, -1000], [620, -980]], height: 38, style: 'industrial' },
+      { poly: [[602, -1900], [717, -1921], [1112, -1379], [987, -1317]], height: 44, style: 'industrial', color: '#c9c6b8' },
+      { poly: [[748, -796], [873, -796], [873, -504], [748, -504]], height: 30, style: 'warehouse' },
     ]);
     // highways: Grand Central Parkway / Van Wyck interchange west of the lots; boulevards along the south
     E.viaduct([[-1283, -754], [-1220, -130], [-1137, 392], [-1096, 912], [-1033, 1329]], 110, 16, { lanes: 8 });
     E.viaduct([[-1380, -1500], [-1330, -754]], 80, 14, { lanes: 6 });
     E.road([[-929, 871], [-137, 1038], [592, 1121], [1100, 1200]], 100, { lanes: 8, sidewalk: 4 });
     E.road([[-940, 1100], [-100, 1280], [600, 1330]], 70, { lanes: 6, sidewalk: 4 });
-    E.road([[-450, -1400], [300, -1390], [900, -1330]], 60, { lanes: 4 });
+    E.road([[-450, -1400], [300, -1390], [900, -1330]], 60, { lanes: 4, traffic: 0.15 });
     E.road([[-1000, -480], [-1000, 800]], 40, { lanes: 2 });
     // Flushing Bay with its marina, north of the parkways
     E.area([[-2650, -1900], [-2020, -1800], [-1990, -200], [-2030, 1200], [-2650, 1700]], 'water');
@@ -256,7 +293,7 @@ export default {
       for (let ix = 0; ix < 5; ix++) for (let iz = 0; iz < 9; iz++) {
         const x = -1330 + ix * 70 + rnd() * 10, z = -1950 + iz * 56 + rnd() * 8;
         if (rnd() < 0.2) continue;
-        list.push({ poly: rect(x, z, x + 36 + rnd() * 18, z + 28 + rnd() * 14), height: 16 + rnd() * 16, roof: 'flat', mat: rnd() < 0.5 ? 'stucco' : 'brick', color: ['#a39a86', '#8f8a7c', '#9c8670', '#b3ab98'][Math.floor(rnd() * 4)] });
+        list.push({ poly: rect(x, z, x + 36 + rnd() * 18, z + 28 + rnd() * 14), height: 16 + rnd() * 16, roof: 'flat', style: rnd() < 0.5 ? 'garage' : 'industrial' });
       }
       E.buildings(list);
       E.road([[-1400, -1850], [-1260, -1300]], 34, { lanes: 2 });
@@ -268,7 +305,7 @@ export default {
         const x = 120 + ix * 90 + iz * 15, z = 1330 + iz * 100;
         if (Math.hypot(x, z) > 2400 || rnd() < 0.1) continue;
         const big = rnd() < 0.2;
-        list.push({ poly: rect(x, z, x + (big ? 64 : 38), z + (big ? 80 : 62)), height: big ? 70 : 28 + rnd() * 10, roof: 'flat', mat: 'windows', color: ['#b5a58c', '#9a7f6a', '#a88d72', '#bdb09a'][Math.floor(rnd() * 4)], base: { mat: 'brick', height: 12, color: '#8f6a55' } });
+        list.push({ poly: rect(x, z, x + (big ? 64 : 38), z + (big ? 80 : 62)), height: big ? 70 : 28 + rnd() * 10, roof: 'flat', style: big ? 'apartment' : 'rowhouse' });
       }
       E.buildings(list);
       for (let iz = 0; iz < 7; iz++) E.road([[100, 1300 + iz * 100 + 82], [1200, 1330 + iz * 100 + 82]], 26, { lanes: 2, sidewalk: 6 });
@@ -294,12 +331,16 @@ export default {
     E.treeRow([[430, -400], [620, 300]], 50, { offset: -10 });
     E.lamps([[-600, -420], [-200, -410], [250, -400], [-600, 600], [-100, 650], [300, 600], [-60, -1300], [240, -1300]], { height: 40 });
 
+    // generic Willets Point sheds beyond the traced shops, and small industrial lots east of the 7 line (kept clear of everything drawn above)
+    E.infill([[-1900, -2000], [-1380, -2000], [-1380, -1500], [-1900, -1500]], { type: 'industrial', seed: 3, era: 2008 });
+    E.infill([[1150, 300], [1500, 300], [1500, 900], [1150, 900]], { type: 'industrial', seed: 5, era: 2008 });
+
     // ======================================================================================================
     // 5. VIEWS
     // ======================================================================================================
     views.gate = { pos: [90, 24, 640], look: [0, 48, 270], label: 'Main Gate' };
     views.district = { pos: [-1250, 900, 1300], look: [-100, 0, -300], label: 'Neighborhood', orbit: true };
     views.train = { pos: [620, 70, 520], look: [60, 50, 0], label: 'From the 7 Train' };
-    views.bay = { pos: [-1750, 260, 150], look: [0, 40, 0], label: 'Across the Parkway', orbit: true };
+    views.bay = { pos: [-1200, 300, 300], look: [-2250, -30, -100], label: 'Flushing Bay' };
   },
 };

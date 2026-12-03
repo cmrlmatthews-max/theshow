@@ -11,7 +11,7 @@
 //   sloped roof lip on the upper deck with a white railing on its inner edge and light banks on it, the glass rotunda (three rings
 //   of glazing), the frieze of arches with a pierced balustrade above the outfield board band, flagpoles along the frieze, the
 //   green-black fence, the black batter's eye in centre, River Avenue under the steel viaduct of the 4 train (photo 5).
-// FROM THE WIDE SHEET (wide.png rotated to bearing 105 deg from home plate to centre field; home plate = the infield of the
+// FROM THE WIDE SHEET (wide.png as first traced at bearing 105 deg; since LEVEL 6 fix 2 the bearing is 75 and all surroundings are turned, see below from home plate to centre field; home plate = the infield of the
 //   Heritage Field diamond at wide pixel 1084,890): the elevated line (heading 23 deg, ~600 ft behind centre field), the station
 //   crossing, 161st Street on the left-field side, the Bronx County Courthouse block, the apartment rows north of the el, the rail
 //   yard and parking behind first base, Macombs Dam Bridge with its approach, the Major Deegan, the Harlem River and its far bank,
@@ -20,9 +20,18 @@
 // ESTIMATED: bearing (105 deg: from the el line and the replica diamond, not from a source); bleacher depth, back-wall and frieze
 //   heights (53 and 63 ft); deck depths and rake; rotunda size and position; light bank count and size; the wall height (7 ft); the
 //   bullpen shapes; building heights and rows; the 2008 new-stadium massing; the position of the far river bank; the viaduct heights.
+// BEARING FIX (level 6, second pass): bearing 75 (Baseball-Reference: first base side on East 157th St, third base side on Ruppert Place, 161st St
+//   beyond left field; the old stadium was parallel to the new one, measured 75.1). Every surrounding point goes through P(), which now shifts
+//   by (150, 70) and turns 30 deg clockwise about home plate (bowl, field and park parts unchanged); views district and riverAve were re-aimed.
+//   Still estimated: home plate pixel (about 100 ft), no extra shift used (DX = DZ = 0); no explicit East 157th St / Ruppert Place roads exist.
+// LEVEL 6: ballpark-name letters re-cut (14 cells of 8 ft centred on home plate, lit material); lamp faces use the lamp kind; flags and
+//   letters no longer self-lit; neighbourhood styled (apartment rows, civic courthouse, garages, warehouse, retail box) with era 2008, cars in the
+//   lots and light traffic on the main roads; River Avenue view moved from under the el to the kerb; Gate view re-aimed at letters and rotunda.
+//   STILL ESTIMATED: bearing 105 (unverified; the shared table gives the new stadium 75.1, see REPORT.md), home plate position, retail box footprint.
 const D2R = Math.PI / 180;
 const WALL = [[-45, 318], [-40, 334], [-36, 350], [-28, 379], [-20, 399], [-11, 408], [0, 408], [9, 405], [14, 396], [20, 385], [27, 368], [33, 353], [39, 333], [45, 314]];
-const SX = 150, SZ = 70;                                       // shift of the surroundings
+const SX = 150, SZ = 70;                                       // shift of the surroundings (old sheet frame, before the 30 deg turn)
+const DX = 0, DZ = 0;                                          // extra shift after the turn (fit to the bowl)
 const elZ = (x) => -876 + 0.1495 * (x + 1742);                 // elevated line, pre-shift sheet coordinates
 
 export default {
@@ -30,6 +39,7 @@ export default {
     const wall = WALL.map(([deg, r]) => ({ deg, r, h: 7 }));
     return {
       wall,
+      bearing: 75,
       foulScale: 1,
       backstop: 80,
       lower: { depth: [[0, 52], [0.1, 68], [0.25, 86], [0.4, 92], [0.5, 94], [0.6, 92], [0.75, 86], [0.9, 68], [1, 52]], slope: 0.42, extent: [0, 1] },
@@ -142,7 +152,7 @@ export default {
         fc.push(new THREE.Color(['#9c7a62', '#5b6f8a', '#cfc9b6', '#7b8a6a', '#a88f6a'][k % 5]));
       });
       inst(new THREE.CylinderGeometry(0.5, 0.5, 1, 6), lam('#cfcabb'), poles);
-      const fm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), basic('#ffffff'), flags.length);
+      const fm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), lam('#ffffff'), flags.length);
       flags.forEach((m, i) => { fm.setMatrixAt(i, m); fm.setColorAt(i, fc[i]); }); fm.instanceMatrix.needsUpdate = true; G.add(fm);
     }
 
@@ -180,23 +190,27 @@ export default {
       F.forEach((q) => { const g = Math.round(i0 + q.i + q.f), d = dEnd(g), h = hTop(g); fin.push(mat4(q.x + q.nx * (d + 1.4), h - 8.5, q.z + q.nz * (d + 1.4), 2.2, 9, 4.6, Math.atan2(q.nx, q.nz))); });
       inst(new THREE.BoxGeometry(1, 1, 1), white, fin);
     }
-    {  // plain ballpark name across the upper facade over home plate
-      const tA = 0.435, tB = 0.565;
-      const a = Math.max(i0, Math.round(tA * N1)), b = Math.min(i1, Math.round(tB * N1));
+    {  // plain ballpark name across the upper facade over home plate: 14 cells of 8 ft, centred on home plate
+      const mid = Math.round(0.5 * N1), want = 112;
+      let a = mid, b = mid, len = 0;
+      while (len < want && (a > i0 + 1 || b < i1 - 1)) {
+        if (a > i0 + 1) { len += Math.hypot(bPts[a][0] - bPts[a - 1][0], bPts[a][1] - bPts[a - 1][1]); a--; }
+        if (b < i1 - 1) { len += Math.hypot(bPts[b + 1][0] - bPts[b][0], bPts[b + 1][1] - bPts[b][1]); b++; }
+      }
       const P = bPts.slice(a, b + 1), cum = cumLen(P), L = cum[cum.length - 1];
       const tex = textTexture((g, w, h) => {
-        g.clearRect(0, 0, w, h); g.fillStyle = '#3d5b8c'; g.font = `bold ${Math.round(h * 0.92)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.clearRect(0, 0, w, h); g.fillStyle = '#3d5b8c'; g.font = `bold ${Math.round(h * 0.72)}px Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
         const word = 'YANKEE STADIUM'; const n = word.length;
         for (let k = 0; k < n; k++) if (word[k] !== ' ') g.fillText(word[k], (w * (k + 0.5)) / n, h * 0.54);
-      }, 2048, 96);
+      }, 1792, 224);
       const pos = [], uv = [], idx = [];
       P.forEach((q, k) => {
-        const g = a + k, d = dEnd(g) + 3.3, h = hTop(g), nx = bN[g][0], nz = bN[g][1], u = cum[k] / L;
-        pos.push(q[0] + nx * d, h - 16, q[1] + nz * d, q[0] + nx * d, h - 6.5, q[1] + nz * d); uv.push(1 - u, 0, 1 - u, 1);
+        const g = a + k, d = dEnd(g) + 3.4, h = hTop(g), nx = bN[g][0], nz = bN[g][1], u = cum[k] / L;
+        pos.push(q[0] + nx * d, h - 21, q[1] + nz * d, q[0] + nx * d, h - 7, q[1] + nz * d); uv.push(1 - u, 0, 1 - u, 1);
         if (k) { const o = (k - 1) * 2; idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }
       });
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx);
-      ctx.add(geo, new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: THREE.DoubleSide, toneMapped: false }));
+      ctx.add(geo, lam('#ffffff', { map: tex, transparent: true, alphaTest: 0.35 }));
     }
     {  // light banks on the roof lip: two lattice masts and three rows of lamp panels per bank
       const KIT = [], KC = [], LAMP = [];
@@ -210,7 +224,7 @@ export default {
       });
       const km = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), lam('#ffffff'), KIT.length);
       KIT.forEach((m, i) => { km.setMatrixAt(i, m); km.setColorAt(i, KC[i]); }); km.instanceMatrix.needsUpdate = true; G.add(km);
-      inst(new THREE.BoxGeometry(1, 1, 1), basic('#e9e4c6'), LAMP);
+      inst(new THREE.BoxGeometry(1, 1, 1), ctx.mat('lamp', '#e9e4c6'), LAMP);
     }
     // the rotunda at the gate on the third-base side: three rings of glazing, a dark entrance base, a flat roof
     let rot = null;
@@ -227,28 +241,32 @@ export default {
     // ======================================================================================================
     // 3. SURROUNDINGS (2008), from the wide sheet
     // ======================================================================================================
-    const P = (x, z) => [x + SX, z + SZ];
+    // all surroundings were traced on the bearing-105 sheet: shift by (SX, SZ), then turn 30 deg clockwise about home plate (bearing 75)
+    const RC = Math.cos(30 * D2R), RS = Math.sin(30 * D2R);
+    const P = (x, z) => { const a = x + SX, b = z + SZ; return [a * RC - b * RS + DX, a * RS + b * RC + DZ]; };
     const PP = (a) => a.map(([x, z]) => P(x, z));
     E.ground(2500, { color: '#8b8b86' });
+    E.config({ era: 2008, cars: 0.3, traffic: 0.15 });
     // elevated line along River Avenue (heading 23 deg), curving away to the north-east behind right field
     const elPre = [[-2500, elZ(-2500)], [-1200, elZ(-1200)], [0, elZ(0)], [300, elZ(300)], [546, -534], [700, -575], [850, -650], [1000, -760], [1150, -900]];
     const elPts = PP(elPre);
-    E.road(elPts, 62, { sidewalk: 14, lanes: 3 });
+    E.road(elPts, 62, { sidewalk: 14, lanes: 3, traffic: 0.2 });
     E.rail(elPts, { tracks: 2, elevated: 34, color: '#2f4a41' });
     // 161st Street on the left-field side (south part) and north of the station
-    E.road(PP([[-468, -564], [-550, -378], [-676, -110], [-778, 118], [-924, 388], [-1050, 640]]), 70, { sidewalk: 12 });
+    E.road(PP([[-468, -564], [-550, -378], [-676, -110], [-778, 118], [-924, 388], [-1050, 640]]), 70, { sidewalk: 12, traffic: 0.2 });
     E.road(PP([[-500, -560], [-480, -1100], [-420, -1600], [-380, -2200]]), 74, { sidewalk: 12 });
     // rail yard behind first base, parking and a low building
     E.rail(PP([[-250, 760], [256, 388], [692, 180], [1064, -26], [1500, -200]]), { tracks: 3 });
-    E.area(PP([[318, -470], [850, -380], [870, -230], [330, 90]]), 'parking');
-    E.buildings([{ poly: PP([[350, 150], [692, -110], [764, 46], [422, 284]]), height: 32, mat: 'precast', color: '#a49f92' },
-      { poly: PP([[-902, 470], [-634, 346], [-488, 594], [-758, 740]]), height: 46, mat: 'precast', color: '#b3ae9f' },
-      { poly: PP([[-1606, -1124], [-1090, -1124], [-1090, -854], [-1606, -854]]), height: 40, mat: 'precast', color: '#b3ae9f' }]);
+    E.area(PP([[318, -470], [850, -380], [870, -230], [330, 90]]), 'parking', { cars: 0.85 });
+    E.buildings([{ poly: PP([[350, 150], [692, -110], [764, 46], [422, 284]]), height: 32, style: 'warehouse' },
+      { poly: PP([[-902, 470], [-634, 346], [-488, 594], [-758, 740]]), height: 46, style: 'garage' },
+      { poly: PP([[-1606, -1124], [-1090, -1124], [-1090, -854], [-1606, -854]]), height: 40, style: 'garage' },
+      { poly: PP([[940, -270], [1390, -270], [1390, 270], [940, 270]]), height: 48, style: 'retail' }]);
     // Macombs Dam Park: lawn west of 161st Street
     E.area(PP([[-1700, 150], [-1250, -150], [-1000, 120], [-1050, 420], [-1450, 520]]), 'lawn');
     if (!low) E.trees(PP([[-1500, 200], [-1400, 100], [-1300, 20], [-1200, 40], [-1150, 200], [-1300, 330], [-1450, 400], [-1100, 300], [-1250, 150]]), { kind: 'deciduous', size: 1, seed: 5 });
     // Major Deegan, Harlem River, far bank, bridge
-    E.road(PP([[-2400, 1500], [-1172, 1216], [-282, 610], [300, 540], [1000, 470], [1700, 420], [2500, 380]]), 150, { sidewalk: 0, lanes: 8 });
+    E.road(PP([[-2400, 1500], [-1172, 1216], [-282, 610], [300, 540], [1000, 470], [1700, 420], [2500, 380]]), 150, { sidewalk: 0, lanes: 8, traffic: 0.35 });
     E.rail(PP([[-2400, 1700], [-1100, 1330], [-300, 960], [400, 800], [1100, 690], [2000, 560]]), { tracks: 3 });
     E.area(PP([[-2600, 1850], [-1110, 1500], [-34, 1320], [900, 1080], [1520, 874], [2600, 700], [2600, 1130], [1520, 1200], [900, 1410], [-34, 1650], [-1110, 1830], [-2600, 2180]]), 'water');
     E.road(PP([[-2400, 2250], [-1100, 1880], [-34, 1690], [900, 1450], [1520, 1240], [2500, 1080]]), 100, { sidewalk: 0, lanes: 6 });
@@ -269,7 +287,7 @@ export default {
           const w = 60 + rnd() * 70, gap = 12 + rnd() * 26; let skip = false;
           for (const [a, b, c, d] of parks) if (s + w > a && s < b && n1 > c && n0 < d) skip = true;
           if (n1 > 575 && n0 < 880 && s + w > -400 && s < -40) skip = true;      // courthouse block
-          if (!skip && (low ? rnd() < 0.7 : true)) list.push({ poly: quad(s, s + w, n0, n1), height: h0 + rnd() * (h1 - h0), color: cols[Math.floor(rnd() * cols.length)], base: { mat: 'brick', height: 14, color: '#8d6a58' } });
+          if (!skip && (low ? rnd() < 0.7 : true)) list.push({ poly: quad(s, s + w, n0, n1), height: h0 + rnd() * (h1 - h0), style: 'apartment', color: cols[Math.floor(rnd() * cols.length)], base: null });
           s += w + gap + (Math.floor(s / 420) !== Math.floor((s + w + gap) / 420) ? 40 : 0);
         }
       }
@@ -278,7 +296,7 @@ export default {
       if (!low) E.trees(parks.flatMap(([a, b, c, d]) => { const r = []; for (let k = 0; k < 14; k++) r.push(at(a + 40 + rnd() * (b - a - 80), c + 30 + rnd() * (d - c - 60))); return r; }), { kind: 'deciduous', size: 1.2, seed: 9 });
       // cross streets
       for (const s of [-1620, -1200, -780, -380, 40, 440, 860, 1280]) E.road([at(s, 30), at(s, 1500)], 40, { sidewalk: 9 });
-      E.buildings([{ poly: quad(-380, -60, 585, 880), height: 110, mat: 'stone', color: '#cfc7b2', roof: 'flat' }]);       // Bronx County Courthouse
+      E.buildings([{ poly: quad(-380, -60, 585, 880), height: 110, style: 'civic', color: '#cfc7b2', tiers: [[0.35, 0], [1, 30]] }]);       // Bronx County Courthouse
     }
     // the new stadium under construction across 161st Street (simple massing, 2008)
     {
@@ -292,17 +310,20 @@ export default {
     }
     // far bank: Manhattan housing towers
     E.buildings([[[-900, 1950], [-800, 1950], [-800, 2020], [-900, 2020]], [[-420, 2040], [-320, 2040], [-320, 2110], [-420, 2110]], [[100, 2120], [200, 2120], [200, 2190], [100, 2190]],
-      [[560, 2000], [660, 2000], [660, 2070], [560, 2070]], [[1000, 1800], [1100, 1800], [1100, 1870], [1000, 1870]]].map((poly) => ({ poly: PP(poly), height: 190, color: '#a8846e' })));
+      [[560, 2000], [660, 2000], [660, 2070], [560, 2070]], [[1000, 1800], [1100, 1800], [1100, 1870], [1000, 1870]]].map((poly) => ({ poly: PP(poly), height: 190, style: 'apartment', color: '#a8846e' })));
 
     // ======================================================================================================
     // 4. VIEWS
     // ======================================================================================================
     {
       const gx = rot.x, gz = rot.z, ox = rot.nx, oz = rot.nz;
-      views.gate = { pos: [gx + ox * 150 + oz * 40, 24, gz + oz * 150 - ox * 40], look: [gx, 34, gz], label: 'Gate' };
-      views.district = { pos: [-900, 1150, 1100], look: [0, 0, -250], label: 'Neighborhood', orbit: true };
-      const x0 = 330, z0 = elZ(x0 - SX) + SZ + 24;
-      views.riverAve = { pos: [x0, 16, z0], look: [x0 - 500, 40, elZ(x0 - 500 - SX) + SZ - 20], label: 'River Avenue' };
+      {
+        const g0 = Math.round(0.5 * N1), q0 = bPts[g0], n0 = bN[g0], d0 = dEnd(g0), h0 = hTop(g0);
+        views.gate = { pos: [q0[0] + n0[0] * (d0 + 300) + n0[1] * 40, 30, q0[1] + n0[1] * (d0 + 300) - n0[0] * 40], look: [q0[0] + n0[0] * d0 - n0[1] * 55, h0 - 18, q0[1] + n0[1] * d0 + n0[0] * 55], label: 'Gate' };
+      }
+      views.district = { pos: [-700, 1150, 1300], look: [150, 0, -450], label: 'Neighborhood', orbit: true };
+      const e0 = 180, pa = P(e0, elZ(e0) + 50), pb = P(e0 - 500, elZ(e0 - 500) + 6);
+      views.riverAve = { pos: [pa[0], 7, pa[1]], look: [pb[0], 24, pb[1]], label: 'River Avenue' };
       views.frieze = { pos: [-70, 8, -70], look: [30, 46, -430], label: 'Frieze', walk: true };
     }
   },
